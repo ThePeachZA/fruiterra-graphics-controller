@@ -51,7 +51,9 @@ use tracing::{debug, info, warn};
 
 use crate::assets_io::format_bytes;
 use crate::remote_access;
-use crate::server::{SCENE_OVERLAY_FILES, ServerController, project_outbound, server_config};
+use crate::server::{
+    SCENE_OVERLAY_FILES, ServerController, project_outbound, remote_data_json, server_config,
+};
 use crate::tailscale::{ServeState, TailscaleState, TailscaleStatus};
 
 /// How often dirty state is written to disk.
@@ -621,6 +623,7 @@ impl AppStore {
             ControlAction::ForceUpdate => self.force_update(),
             ControlAction::SetScene(file) => {
                 if SCENE_OVERLAY_FILES.contains(&file.as_str()) {
+                    self.set_auto_overlay_included(&file, true);
                     self.set_auto_overlay_active(&file);
                 }
             }
@@ -809,20 +812,34 @@ impl AppStore {
                 });
             }
             ControlAction::SetMapName { index, value } => {
+                let mode = self.catalog.peek().game_mode_for_map_name(&value);
                 self.with_match_undo(undo, move || {
                     self.update_match(move |current| {
-                        let mode = current
-                            .maps
-                            .get(index)
-                            .map(|map| map.game_mode_name.clone())
-                            .unwrap_or_default();
                         set_map_name(current, index, &value, &mode);
                     });
                 });
             }
             ControlAction::SetMapMode { index, mode } => {
+                let use_derived = mode.trim().is_empty();
+                let (name, derived) = {
+                    let state = self.state.peek();
+                    let name = state
+                        .current_match
+                        .as_ref()
+                        .and_then(|current| current.maps.get(index))
+                        .map(|map| map.name.clone())
+                        .unwrap_or_default();
+                    let derived = self.catalog.peek().game_mode_for_map_name(&name);
+                    (name, derived)
+                };
                 self.with_match_undo(undo, move || {
-                    self.update_match(move |current| set_map_mode(current, index, &mode));
+                    if use_derived {
+                        self.update_match(move |current| {
+                            set_map_name(current, index, &name, &derived);
+                        });
+                    } else {
+                        self.update_match(move |current| set_map_mode(current, index, &mode));
+                    }
                 });
             }
             ControlAction::SetMapScores {
@@ -899,6 +916,7 @@ impl AppStore {
         if let Some(frame) = auto_overlay_outbound(&included, active.as_deref()) {
             self.server.broadcast(frame);
         }
+        self.server.set_remote_data(self.remote_data_snapshot());
     }
 
     /// Number of bundled and user assets in the current catalogue.
@@ -3331,6 +3349,7 @@ impl AppStore {
         let (config, base_url, outbound) = self.server_plan();
         let token = self.server.control_token();
         let remote_enabled = self.remote_control_enabled();
+        let remote_data = self.remote_data_snapshot();
         let store = *self;
         self.server.set_base_url(base_url.clone());
         self.server.start(
@@ -3339,6 +3358,7 @@ impl AppStore {
             outbound,
             token,
             remote_enabled,
+            remote_data,
             move |receiver| {
                 store.spawn_control_receiver(receiver);
             },
@@ -3357,6 +3377,7 @@ impl AppStore {
         let (config, base_url, outbound) = self.server_plan();
         let token = self.server.control_token();
         let remote_enabled = self.remote_control_enabled();
+        let remote_data = self.remote_data_snapshot();
         let store = *self;
         self.server.set_base_url(base_url.clone());
         self.server.restart(
@@ -3365,6 +3386,7 @@ impl AppStore {
             outbound,
             token,
             remote_enabled,
+            remote_data,
             move |receiver| {
                 store.spawn_control_receiver(receiver);
             },
@@ -3483,6 +3505,16 @@ impl AppStore {
     fn reproject(&self) {
         self.server
             .project(&self.state.peek(), &self.catalog.peek());
+        self.server.set_remote_data(self.remote_data_snapshot());
+    }
+
+    fn remote_data_snapshot(&self) -> String {
+        remote_data_json(
+            &self.state.peek(),
+            &self.catalog.peek(),
+            &self.auto_overlay_included(),
+            self.auto_overlay_active().as_deref(),
+        )
     }
 
     fn set_asset_busy(&self, busy: bool) {

@@ -68,6 +68,8 @@ pub(crate) struct SharedState {
     pub(crate) shutdown: CancellationToken,
     /// Authenticated control bridge, installed by the application.
     control: RwLock<Option<Arc<ControlBridge>>>,
+    /// JSON snapshot used only by the authenticated remote control page.
+    remote_data: RwLock<Option<String>>,
     /// Replay and rate-limit state for the control endpoint.
     control_guard: ControlGuard,
     /// Lifecycle marker.
@@ -88,6 +90,7 @@ impl SharedState {
             blob_dir: config.blob_dir,
             shutdown: CancellationToken::new(),
             control: RwLock::new(None),
+            remote_data: RwLock::new(None),
             control_guard: ControlGuard::default(),
             status: Mutex::new(Lifecycle::Starting),
         }
@@ -153,6 +156,23 @@ impl SharedState {
             message_type: "state".to_owned(),
             source,
         })
+    }
+
+    /// Replaces the JSON snapshot served to the remote control page.
+    pub(crate) fn set_remote_data(&self, body: String) {
+        let mut data = match self.remote_data.write() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        *data = Some(body);
+    }
+
+    /// Returns the latest remote control snapshot, when one has been pushed.
+    pub(crate) fn remote_data(&self) -> Option<String> {
+        match self.remote_data.read() {
+            Ok(guard) => guard.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        }
     }
 
     /// Sends one already-serialised frame to every subscriber.

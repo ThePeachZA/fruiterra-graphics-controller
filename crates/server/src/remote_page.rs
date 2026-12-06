@@ -23,408 +23,805 @@ const HTML: &str = r####"<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Fruiterra remote control</title>
+<title>Fruiterra match control</title>
 <style>
+  @font-face {
+    font-family: "Archivo";
+    src: url("assets/fonts/archivo-300.woff2") format("woff2");
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Archivo";
+    src: url("assets/fonts/archivo-400.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Archivo";
+    src: url("assets/fonts/archivo-500.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Archivo";
+    src: url("assets/fonts/archivo-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Archivo";
+    src: url("assets/fonts/archivo-900.woff2") format("woff2");
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
     color-scheme: dark;
-    --bg: #0b0d12;
-    --panel: #151922;
+    --surface: #0b0d12;
+    --raised: #11151d;
+    --muted-surface: #151922;
     --line: #2a3140;
+    --line-strong: #3a4356;
     --text: #eef2f8;
-    --muted: #8d99ad;
+    --text-muted: #8d99ad;
+    --text-faint: #6b7688;
     --accent: #ff7a1a;
-    --accent-soft: rgb(255 122 26 / 14%);
+    --accent-strong: #ff9346;
+    --accent-soft: rgb(255 122 26 / 16%);
     --success: #3ecf8e;
+    --warning: #f5b84b;
     --danger: #ef5b5b;
-    --radius: 0.7rem;
-    --shadow: 0 12px 32px rgb(0 0 0 / 28%);
-    --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+    --team-a: #2f6feb;
+    --team-b: #df4450;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --font-display: "Archivo", "Segoe UI", system-ui, sans-serif;
     --font-mono: "Cascadia Mono", "Consolas", monospace;
+    --shadow: 0 18px 40px rgb(0 0 0 / 32%);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body {
-    background: var(--bg);
+    background:
+      radial-gradient(1100px 560px at 88% -12%, rgb(255 122 26 / 11%), transparent 62%),
+      radial-gradient(820px 460px at -12% 0%, rgb(47 111 235 / 9%), transparent 58%),
+      var(--surface);
     color: var(--text);
-    font: 400 1rem/1.5 var(--font-ui);
+    font: 400 1rem/1.5 var(--font-display);
     -webkit-font-smoothing: antialiased;
   }
-  .shell {
-    width: min(100%, 52rem);
-    margin: 0 auto;
-    padding: clamp(1rem, 4vw, 2.5rem);
-    display: grid;
-    gap: 1rem;
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 2.4%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 2.4%) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 78%);
+    opacity: 0.55;
   }
-  .head { display: grid; gap: 0.35rem; }
+  .shell {
+    position: relative;
+    width: min(100%, 68rem);
+    margin: 0 auto;
+    padding: clamp(0.85rem, 2.4vw, 2rem);
+    display: grid;
+    gap: clamp(0.7rem, 1.5vw, 1.05rem);
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0 0.35rem;
+  }
+  .brand { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+  .brand-mark {
+    flex: none;
+    width: 0.55rem;
+    height: 2.7rem;
+    background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+    clip-path: polygon(34% 0, 100% 0, 66% 100%, 0 100%);
+    box-shadow: 0 0 22px rgb(255 122 26 / 45%);
+  }
+  .brand-text { min-width: 0; }
   .eyebrow {
     margin: 0;
     color: var(--accent);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
   }
-  h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.1; }
-  h2 { margin: 0; font-size: 1.05rem; }
-  .lede, .hint, .foot { margin: 0; color: var(--muted); font-size: 0.875rem; }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: clamp(1rem, 3vw, 1.5rem);
-    display: grid;
-    gap: 1rem;
-    min-width: 0;
+  h1 {
+    margin: 0.12rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 4.6vw, 2.3rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
   }
-  .unlock, .scene-form { display: grid; gap: 0.5rem; min-width: 0; }
-  label { font-size: 0.875rem; font-weight: 600; }
+  h2 {
+    margin: 0.1rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgb(17 21 29 / 82%);
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .connection-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--warning);
+    box-shadow: 0 0 0 3px rgb(245 184 75 / 15%);
+  }
+  .connection[data-state="online"] { color: var(--success); border-color: rgb(62 207 142 / 45%); }
+  .connection[data-state="online"] .connection-dot {
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgb(62 207 142 / 15%);
+  }
+  .connection[data-state="offline"] { color: var(--danger); border-color: rgb(239 91 91 / 45%); }
+  .connection[data-state="offline"] .connection-dot {
+    background: var(--danger);
+    box-shadow: 0 0 0 3px rgb(239 91 91 / 15%);
+  }
+  .session-card, .panel {
+    background: linear-gradient(180deg, rgb(21 25 34 / 88%), rgb(11 13 18 / 94%));
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+  .session-card {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+  }
+  .session-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .session-head .hint { margin-top: 0.2rem; }
+  .session-state {
+    padding: 0.28rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .session-state[data-state="on"] {
+    color: var(--success);
+    border-color: rgb(62 207 142 / 45%);
+    background: rgb(62 207 142 / 8%);
+  }
+  .unlock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.55rem;
+    align-items: end;
+  }
+  .field { display: grid; gap: 0.32rem; min-width: 0; }
+  label {
+    display: block;
+    margin: 0 0 0.32rem;
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    line-height: 1.25;
+    text-transform: uppercase;
+  }
+  .field label { margin: 0; }
   input, select {
     width: 100%;
     min-width: 0;
     min-height: 44px;
-    padding: 0.55rem 0.75rem;
+    padding: 0.55rem 0.7rem;
     color: var(--text);
-    background: var(--bg);
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius);
-    font: inherit;
+    border-radius: var(--radius-sm);
+    font: 500 0.9rem/1.3 var(--font-display);
+    transition: border-color 120ms ease, background-color 120ms ease;
   }
-  input { font-family: var(--font-mono); font-size: 0.85rem; }
+  input::placeholder { color: var(--text-faint); }
+  input[type="password"], input[type="text"], input[type="number"], input[type="datetime-local"] {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--raised); color: var(--text); }
   button {
     min-height: 44px;
-    padding: 0.6rem 1rem;
+    padding: 0.58rem 0.9rem;
     color: var(--text);
-    background: var(--accent-soft);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    font: inherit;
-    font-weight: 650;
+    background: var(--muted-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
-  button:hover:not(:disabled) { background: var(--accent); color: #140b04; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
-  button.ghost:hover:not(:disabled) { background: var(--panel); color: var(--text); }
+  button:hover:not(:disabled) {
+    color: var(--accent-strong);
+    background: rgb(255 122 26 / 8%);
+    border-color: var(--accent);
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary, #unlock {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #140b04;
+  }
+  button.primary:hover:not(:disabled), #unlock:hover:not(:disabled) {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: #140b04;
+  }
+  button.ghost {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--text-muted);
+  }
+  button.ghost:hover:not(:disabled) { background: var(--muted-surface); color: var(--text); }
+  button.team-a {
+    border-color: rgb(47 111 235 / 55%);
+    background: rgb(47 111 235 / 12%);
+    color: #bcd0f7;
+  }
+  button.team-a:hover:not(:disabled) { background: var(--team-a); border-color: var(--team-a); color: #fff; }
+  button.team-b {
+    border-color: rgb(223 68 80 / 55%);
+    background: rgb(223 68 80 / 12%);
+    color: #f7c3c7;
+  }
+  button.team-b:hover:not(:disabled) { background: var(--team-b); border-color: var(--team-b); color: #fff; }
+  button.undo {
+    border-color: rgb(245 184 75 / 55%);
+    color: var(--warning);
+    background: rgb(245 184 75 / 8%);
+  }
+  button.undo:hover:not(:disabled) { background: var(--warning); border-color: var(--warning); color: #1a1205; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .status, .alert {
+    margin: 0;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .status {
+    background: rgb(17 21 29 / 72%);
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+  }
+  .status[data-tone="success"] {
+    color: var(--success);
+    border-color: rgb(62 207 142 / 50%);
+    background: rgb(62 207 142 / 8%);
+  }
+  .alert {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--danger);
+    background: rgb(239 91 91 / 12%);
+    color: #ffc7c7;
+  }
+  .session { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; min-width: 0; }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.5rem;
     min-width: 0;
   }
   .grid button { width: 100%; }
-  .status, .alert, .ok {
-    margin: 0;
-    padding: 0.7rem 0.9rem;
-    border-radius: var(--radius);
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
+  .tabs {
+    position: sticky;
+    top: 0.4rem;
+    z-index: 20;
+    display: flex;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    overflow-x: auto;
+    background: rgb(9 11 16 / 88%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(10px);
+    scrollbar-width: thin;
   }
-  .status { background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
-  .status[data-tone="success"] { border-color: var(--success); color: var(--success); }
-  .alert { background: rgb(239 91 91 / 12%); border: 1px solid var(--danger); color: #ffc7c7; }
-  .ok { background: rgb(62 207 142 / 10%); border: 1px solid var(--success); color: var(--success); }
-  .session { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; min-width: 0; }
-  .session .ok { flex: 1 1 14rem; }
-  .scene-form { grid-template-columns: 1fr; }
-  .match-grid { display: grid; gap: 1rem; min-width: 0; }
-  .match-group {
+  .tabs .tab {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+  }
+  .tabs .tab:hover:not(:disabled) {
+    color: var(--text);
+    background: rgb(255 255 255 / 5%);
+    border-color: transparent;
+  }
+  .tabs .tab[aria-selected="true"] {
+    color: #140b04;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgb(255 122 26 / 32%);
+  }
+  .tabs .tab[aria-selected="true"]:hover { color: #140b04; background: var(--accent-strong); }
+  .match-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .match-toolbar .status { flex: 1 1 16rem; }
+  .panel {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.85rem;
+    padding: clamp(0.85rem, 2vw, 1.15rem);
+    border-top: 3px solid var(--accent);
     min-width: 0;
-    margin: 0;
-    padding: 0.75rem 0 0;
-    border: 0;
-    border-top: 1px solid var(--line);
   }
-  .match-group legend { padding: 0 0.5rem 0 0; color: var(--accent); font-size: 0.85rem; font-weight: 700; }
-  .match-row { display: grid; gap: 0.5rem; min-width: 0; align-items: end; }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .sets { display: grid; gap: 0.55rem; min-width: 0; }
+  .set {
+    min-width: 0;
+    background: rgb(11 13 18 / 55%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .set > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.5rem 0.8rem;
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .set > summary::-webkit-details-marker { display: none; }
+  .set > summary::after {
+    content: "";
+    flex: none;
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-left: 0.15rem;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg);
+    transition: transform 160ms var(--ease), border-color 160ms var(--ease);
+  }
+  .set[open] > summary {
+    color: var(--accent-strong);
+    border-bottom: 1px solid var(--line);
+  }
+  .set[open] > summary::after {
+    transform: rotate(-135deg);
+    border-color: var(--accent);
+  }
+  .set-note {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+  }
+  .set-body { display: grid; gap: 0.7rem; padding: 0.8rem; min-width: 0; }
+  .match-row { display: grid; gap: 0.55rem; align-items: end; min-width: 0; }
   .match-row > * { min-width: 0; }
+  .match-row > div { display: grid; gap: 0.32rem; }
+  .scene-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.5rem;
+  }
+  .scene-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0.65rem 0.8rem;
+    text-align: left;
+    letter-spacing: 0.08em;
+  }
+  .scene-button[aria-pressed="true"] {
+    color: #140b04;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgb(255 122 26 / 32%);
+  }
+  .scene-button[aria-pressed="true"]:hover:not(:disabled) {
+    color: #140b04;
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
+  .scene-button .dot {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+  .scene-button[aria-pressed="true"] .dot { background: #140b04; }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: rgb(11 13 18 / 55%);
+  }
+  .switch-row .switch-copy { min-width: 0; }
+  .switch-row strong {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .switch-row small { color: var(--text-faint); font-size: 0.68rem; }
+  .switch {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border-radius: 999px;
+    background: var(--line);
+    border: 1px solid var(--line-strong);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .switch[aria-checked="true"] { background: rgb(255 122 26 / 25%); border-color: var(--accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent); }
+  .map-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .map-tools .status { flex: 1 1 14rem; }
+  .map-list { display: grid; gap: 0.65rem; }
+  .map-card {
+    display: grid;
+    gap: 0.7rem;
+    padding: 0.85rem;
+    background: linear-gradient(180deg, rgb(21 25 34 / 90%), rgb(11 13 18 / 92%));
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+  }
+  .map-card[data-current="true"] { border-left-color: var(--accent); }
+  .map-card[data-complete="true"] { border-left-color: var(--success); }
+  .map-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .map-title {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .map-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .badge {
+    padding: 0.15rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text-faint);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .badge[data-on="true"] { color: var(--accent); border-color: rgb(255 122 26 / 50%); }
+  .map-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.55rem;
+  }
+  .map-scores {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.45rem;
+    align-items: end;
+  }
+  .map-scores .vs {
+    padding-bottom: 0.7rem;
+    color: var(--text-faint);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .map-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .map-actions button { flex: 1 1 7rem; min-height: 40px; font-size: 0.68rem; }
+  .bans {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: rgb(9 11 16 / 45%);
+  }
+  .bans > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 42px;
+    padding: 0.45rem 0.7rem;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .bans > summary::-webkit-details-marker { display: none; }
+  .bans > summary::after { content: "+"; margin-left: auto; color: var(--accent); font-size: 0.9rem; }
+  .bans[open] > summary::after { content: "−"; }
+  .bans-body { display: grid; gap: 0.55rem; padding: 0.7rem; }
   .confirm-panel {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.6rem;
     min-width: 0;
-    padding: 0.9rem;
+    padding: 0.85rem 1rem;
     border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: var(--accent-soft);
+    border-left-width: 3px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, rgb(255 122 26 / 14%), rgb(21 25 34 / 94%));
+    box-shadow: var(--shadow);
   }
   .confirm-panel .session { justify-content: flex-start; }
-  .undo-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; min-width: 0; }
-  .foot { padding-bottom: 1rem; overflow-wrap: anywhere; }
+  .confirm-panel .hint { color: var(--accent-strong); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+  .empty { margin: 0; padding: 0.85rem; border: 1px dashed var(--line); border-radius: var(--radius-sm); color: var(--text-faint); font-size: 0.78rem; text-align: center; }
   [hidden] { display: none !important; }
   @media (min-width: 38rem) {
-    .scene-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
-    .match-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .match-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .match-row { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  }
+  @media (max-width: 37.99rem) {
+    .unlock { grid-template-columns: minmax(0, 1fr); }
+    .map-scores { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
   }
 </style>
 </head>
 <body>
 <main class="shell">
-  <header class="head">
-    <p class="eyebrow">Fruiterra Graphics Controller</p>
-    <h1>Remote control</h1>
-    <p class="lede">Press show and Match actions from this device. Enter the local control token to unlock the buttons.</p>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <p class="eyebrow">Fruiterra Graphics Controller</p>
+        <h1>Match control</h1>
+      </div>
+    </div>
+    <div class="connection" id="connection" data-state="checking">
+      <span class="connection-dot" aria-hidden="true"></span>
+      <span id="connection-label">Checking</span>
+    </div>
   </header>
 
-  <section class="card" aria-labelledby="access-title">
-    <h2 id="access-title">Access</h2>
+  <section class="session-card" aria-labelledby="access-title">
+    <div class="session-head">
+      <div>
+        <p class="eyebrow" id="access-title">Session</p>
+        <p class="hint">Token from Settings → Local control.</p>
+      </div>
+      <span class="session-state" id="session-state" data-state="off">Locked</span>
+    </div>
     <form id="unlock-form" class="unlock">
-      <label for="token">Control token</label>
-      <input id="token" name="token" type="password" autocomplete="off" spellcheck="false"
-             aria-describedby="token-help" required>
-      <p class="hint" id="token-help">From Settings → Local control. It stays in this tab only.</p>
-      <button type="submit" id="unlock">Unlock controls</button>
+      <div class="field">
+        <label for="token">Control token</label>
+        <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" required>
+      </div>
+      <button type="submit" id="unlock" class="primary">Unlock controls</button>
     </form>
     <div class="session" id="session" hidden>
-      <p class="ok" role="status">Token active. Controls unlocked.</p>
       <button type="button" class="ghost" id="forget">Forget token</button>
     </div>
   </section>
 
-  <p class="status" id="status" role="status" aria-live="polite" aria-busy="true">Checking connection…</p>
   <p class="alert" id="alert" role="alert" hidden></p>
 
-  <section class="card" aria-labelledby="actions-title">
-    <h2 id="actions-title">Show actions</h2>
-    <div class="grid" id="actions" aria-busy="false">
-      <button type="button" data-action="show">Show overlays</button>
-      <button type="button" data-action="hide">Hide overlays</button>
-      <button type="button" data-action="force_update">Force update</button>
-      <button type="button" data-action="next_scene">Next scene</button>
-      <button type="button" data-action="previous_scene">Previous scene</button>
-    </div>
-    <form class="scene-form" id="scene-form">
-      <div>
-        <label for="scene">Scene</label>
-        <select id="scene" name="scene">
-          <option value="game-overlay.html">Game overlay</option>
-          <option value="map-select.html">Map select</option>
-          <option value="hero-bans.html">Hero bans</option>
-          <option value="map-pool.html">Map pool</option>
-          <option value="team-roster-home.html">Team roster — home</option>
-          <option value="team-roster-away.html">Team roster — away</option>
-          <option value="row-casters.html">Casters row</option>
-          <option value="row-hosts.html">Hosts row</option>
-          <option value="row-interviews.html">Interviews row</option>
-        </select>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Control sections">
+    <button type="button" class="tab" id="tab-scenes" role="tab" aria-selected="true" aria-controls="panel-scenes" tabindex="0">Scenes</button>
+    <button type="button" class="tab" id="tab-match" role="tab" aria-selected="false" aria-controls="panel-match" tabindex="-1">Match</button>
+    <button type="button" class="tab" id="tab-score" role="tab" aria-selected="false" aria-controls="panel-score" tabindex="-1">Score</button>
+    <button type="button" class="tab" id="tab-maps" role="tab" aria-selected="false" aria-controls="panel-maps" tabindex="-1">Maps</button>
+  </nav>
+
+  <div class="match-toolbar">
+    <p class="status" id="status" role="status" aria-live="polite" aria-busy="true">Checking connection…</p>
+    <button type="button" class="undo" id="undo" hidden>Undo last change</button>
+  </div>
+
+  <div class="panels" id="match-controls" aria-busy="false">
+    <section class="panel" id="panel-scenes" role="tabpanel" aria-labelledby="tab-scenes">
+      <div class="panel-head">
+        <h2>Scenes</h2>
       </div>
-      <button type="submit" data-action="set_scene">Set scene</button>
-    </form>
-  </section>
+      <div class="scene-grid" id="scene-buttons">
+        <p class="empty">Loading scenes…</p>
+      </div>
+    </section>
 
-  <section class="card" aria-labelledby="match-controls-title">
-    <h2 id="match-controls-title">Match</h2>
-    <p class="hint">Every Match Controller value except Config and Talent. Writes return a five-minute undo token.</p>
-    <p class="status" id="match-status" role="status" aria-live="polite"></p>
-    <div class="undo-row">
-      <button type="button" id="undo" hidden>Undo last change</button>
-    </div>
+    <section class="panel" id="panel-match" role="tabpanel" aria-labelledby="tab-match" hidden>
+      <div class="panel-head">
+        <h2>Match setup</h2>
+      </div>
+      <div class="sets">
+        <details class="set" open>
+          <summary><span>Identity</span></summary>
+          <div class="set-body">
+            <div class="match-row">
+              <div><label for="title-input">Title</label><input id="title-input" type="text" maxlength="120" data-action="set_match_title" data-fields="value:#title-input"></div>
+              <div><label for="subtitle-input">Subtitle</label><input id="subtitle-input" type="text" maxlength="120" data-action="set_match_subtitle" data-fields="value:#subtitle-input"></div>
+            </div>
+            <div class="match-row">
+              <div><label for="scheduled-input">Scheduled start</label><input id="scheduled-input" type="datetime-local" data-action="set_match_scheduled_at" data-fields="value:#scheduled-input"></div>
+              <div><label for="first-to">Format</label><select id="first-to" data-action="set_match_first_to" data-fields="score:#first-to|int"><option value="1">First to 1</option><option value="2">First to 2</option><option value="3">First to 3</option><option value="4">First to 4</option></select></div>
+            </div>
+            <div class="match-row">
+              <div><label for="match-status-select">Status</label><select id="match-status-select" data-action="set_match_status" data-fields="status:#match-status-select"><option value="pre">Upcoming</option><option value="live">Live</option><option value="post">Complete</option></select></div>
+              <div><label for="side-select">Side indicator</label><select id="side-select" data-action="set_match_side" data-fields="side:#side-select"><option value="neutral">Neutral</option><option value="home_attacks">Attack / Defend</option><option value="home_defends">Defend / Attack</option></select></div>
+            </div>
+          </div>
+        </details>
 
-    <div class="match-grid" id="match-controls" aria-busy="false">
-      <fieldset class="match-group">
-        <legend>Match fields</legend>
-        <div class="match-row">
-          <div><label for="title-input">Title</label><input id="title-input" type="text" maxlength="120"></div>
-          <button type="button" data-action="set_match_title" data-fields="value:#title-input">Set title</button>
-        </div>
-        <div class="match-row">
-          <div><label for="subtitle-input">Subtitle</label><input id="subtitle-input" type="text" maxlength="120"></div>
-          <button type="button" data-action="set_match_subtitle" data-fields="value:#subtitle-input">Set subtitle</button>
-        </div>
-        <div class="match-row">
-          <div><label for="scheduled-input">Scheduled start</label><input id="scheduled-input" type="datetime-local"></div>
-          <button type="button" data-action="set_match_scheduled_at" data-fields="value:#scheduled-input">Set start</button>
-        </div>
-        <div class="match-row">
-          <div><label for="first-to">Format</label><select id="first-to"><option value="1">First to 1</option><option value="2">First to 2</option><option value="3">First to 3</option><option value="4">First to 4</option></select></div>
-          <button type="button" data-action="set_match_first_to" data-fields="value:#first-to|int">Set format</button>
-        </div>
-        <div class="match-row">
-          <div><label for="match-status-select">Status</label><select id="match-status-select"><option value="pre">Upcoming</option><option value="live">Live</option><option value="post">Complete</option></select></div>
-          <button type="button" data-action="set_match_status" data-fields="status:#match-status-select">Set status</button>
-        </div>
-        <div class="match-row">
-          <div><label for="side-select">Side indicator</label><select id="side-select"><option value="neutral">Neutral</option><option value="home_attacks">Attack / Defend</option><option value="home_defends">Defend / Attack</option></select></div>
-          <button type="button" data-action="set_match_side" data-fields="side:#side-select">Set side</button>
-        </div>
-        <div class="match-row">
-          <div><label for="tournament-input">Tournament id</label><input id="tournament-input" type="text" maxlength="64"></div>
-          <button type="button" data-action="set_match_tournament" data-fields="value:#tournament-input">Set tournament</button>
-        </div>
-        <div class="match-row">
-          <div><label for="team-a-input">Team A id</label><input id="team-a-input" type="text" maxlength="64"></div>
-          <button type="button" data-action="set_match_team" data-fields="team:a,value:#team-a-input">Set A</button>
-        </div>
-        <div class="match-row">
-          <div><label for="team-b-input">Team B id</label><input id="team-b-input" type="text" maxlength="64"></div>
-          <button type="button" data-action="set_match_team" data-fields="team:b,value:#team-b-input">Set B</button>
-        </div>
-        <div class="match-row">
-          <div><label for="record-a-input">Team A record</label><input id="record-a-input" type="text" maxlength="24"></div>
-          <button type="button" data-action="set_match_record" data-fields="team:a,value:#record-a-input">Set A record</button>
-        </div>
-        <div class="match-row">
-          <div><label for="record-b-input">Team B record</label><input id="record-b-input" type="text" maxlength="24"></div>
-          <button type="button" data-action="set_match_record" data-fields="team:b,value:#record-b-input">Set B record</button>
-        </div>
-        <div class="match-row">
-          <div><label for="swap-sides">Swap sides</label><select id="swap-sides"><option value="false">Off</option><option value="true">On</option></select></div>
-          <button type="button" data-action="set_swap_sides" data-fields="enabled:#swap-sides|bool">Apply</button>
-        </div>
-        <div class="match-row">
-          <div><label for="saved-id-input">Saved match id</label><input id="saved-id-input" type="text" maxlength="64"></div>
-          <button type="button" data-action="save_current_match">Save current</button>
-        </div>
-        <div class="match-row">
-          <button type="button" data-action="load_saved_match" data-fields="id:#saved-id-input" data-confirm="Load the selected saved match over the current match?">Load saved</button>
-          <button type="button" data-action="delete_saved_match" data-fields="id:#saved-id-input" data-confirm="Delete the selected saved match?">Delete saved</button>
-        </div>
-        <button type="button" data-action="create_match" data-confirm="Replace the current match with a new one?">New match</button>
-      </fieldset>
+        <details class="set" open>
+          <summary><span>Teams</span></summary>
+          <div class="set-body">
+            <div class="match-row">
+              <div><label for="team-a">Team A</label><select id="team-a" data-action="set_match_team" data-fields="team:a,value:#team-a"><option value="">Select team</option></select></div>
+              <div><label for="team-b">Team B</label><select id="team-b" data-action="set_match_team" data-fields="team:b,value:#team-b"><option value="">Select team</option></select></div>
+            </div>
+            <div class="match-row">
+              <div><label for="record-a">Team A record</label><input id="record-a" type="text" maxlength="24" data-action="set_match_record" data-fields="team:a,value:#record-a"></div>
+              <div><label for="record-b">Team B record</label><input id="record-b" type="text" maxlength="24" data-action="set_match_record" data-fields="team:b,value:#record-b"></div>
+            </div>
+            <div class="switch-row">
+              <div class="switch-copy">
+                <strong>Swap sides</strong>
+                <small>Flip the teams on the overlay.</small>
+              </div>
+              <button type="button" class="switch" id="swap-sides" role="switch" aria-checked="false" aria-label="Swap sides" data-action="set_swap_sides" data-fields="enabled:#swap-sides|bool"></button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
 
-      <fieldset class="match-group">
-        <legend>Score</legend>
-        <div class="match-row">
-          <div><label for="manual-scoring">Manual score</label><select id="manual-scoring"><option value="false">Derived</option><option value="true">Manual</option></select></div>
-          <button type="button" data-action="set_manual_scoring" data-fields="enabled:#manual-scoring|bool">Apply</button>
-        </div>
-        <div class="match-row">
-          <div><label for="manual-a">Team A score</label><input id="manual-a" type="number" min="0" max="999" value="0"></div>
-          <button type="button" data-action="set_manual_score" data-fields="team:a,score:#manual-a|int">Set A score</button>
-        </div>
-        <div class="match-row">
-          <div><label for="manual-b">Team B score</label><input id="manual-b" type="number" min="0" max="999" value="0"></div>
-          <button type="button" data-action="set_manual_score" data-fields="team:b,score:#manual-b|int">Set B score</button>
-        </div>
-        <div class="match-row">
-          <button type="button" data-action="score_adjust" data-fields="team:a,delta:-1|int">A −1</button>
-          <button type="button" data-action="score_adjust" data-fields="team:a,delta:1|int">A +1</button>
-        </div>
-        <div class="match-row">
-          <button type="button" data-action="score_adjust" data-fields="team:b,delta:-1|int">B −1</button>
-          <button type="button" data-action="score_adjust" data-fields="team:b,delta:1|int">B +1</button>
-        </div>
-      </fieldset>
+    <section class="panel" id="panel-score" role="tabpanel" aria-labelledby="tab-score" hidden>
+      <div class="panel-head">
+        <h2>Score</h2>
+      </div>
+      <div class="sets">
+        <details class="set" open>
+          <summary><span>Scoring mode</span><span class="set-note" id="scoring-mode">Derived</span></summary>
+          <div class="set-body">
+            <div class="switch-row">
+              <div class="switch-copy">
+                <strong>Manual score override</strong>
+                <small>When off, the series score follows completed maps.</small>
+              </div>
+              <button type="button" class="switch" id="manual-scoring" role="switch" aria-checked="false" aria-label="Manual score override" data-action="set_manual_scoring" data-fields="enabled:#manual-scoring|bool"></button>
+            </div>
+            <div class="match-row" id="manual-fields" hidden>
+              <div><label for="manual-a">Team A score</label><input id="manual-a" type="number" min="0" max="999" value="0" data-action="set_manual_score" data-fields="team:a,score:#manual-a|int"></div>
+              <div><label for="manual-b">Team B score</label><input id="manual-b" type="number" min="0" max="999" value="0" data-action="set_manual_score" data-fields="team:b,score:#manual-b|int"></div>
+            </div>
+          </div>
+        </details>
+        <details class="set" id="quick-adjust" open>
+          <summary><span>Quick adjust</span></summary>
+          <div class="set-body">
+            <div class="grid">
+              <button type="button" class="team-a" data-action="score_adjust" data-fields="team:a,delta:-1|int">A −1</button>
+              <button type="button" class="team-a" data-action="score_adjust" data-fields="team:a,delta:1|int">A +1</button>
+              <button type="button" class="team-b" data-action="score_adjust" data-fields="team:b,delta:-1|int">B −1</button>
+              <button type="button" class="team-b" data-action="score_adjust" data-fields="team:b,delta:1|int">B +1</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
 
-      <fieldset class="match-group">
-        <legend>Timer</legend>
-        <div class="match-row">
-          <div><label for="timer-command">Run command</label><select id="timer-command"><option value="start">Start</option><option value="pause">Pause</option><option value="stop">Stop</option></select></div>
-          <button type="button" data-action="timer" data-fields="command:#timer-command">Apply</button>
-        </div>
-        <div class="match-row">
-          <div><label for="timer-mode">Mode</label><select id="timer-mode"><option value="count_up">Count up</option><option value="count_down">Count down</option><option value="target">Target</option><option value="scheduled">Scheduled</option></select></div>
-          <button type="button" data-action="set_timer_mode" data-fields="mode:#timer-mode">Set mode</button>
-        </div>
-        <div class="match-row">
-          <div><label for="timer-alignment">Alignment</label><select id="timer-alignment"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
-          <button type="button" data-action="set_timer_alignment" data-fields="alignment:#timer-alignment">Set alignment</button>
-        </div>
-        <div class="match-row">
-          <div><label for="timer-zeroes">Leading zeroes</label><select id="timer-zeroes"><option value="false">Off</option><option value="true">On</option></select></div>
-          <button type="button" data-action="set_timer_leading_zeroes" data-fields="enabled:#timer-zeroes|bool">Apply</button>
-        </div>
-        <div class="match-row">
-          <div><label for="timer-hours">Show hours</label><select id="timer-hours"><option value="false">Off</option><option value="true">On</option></select></div>
-          <button type="button" data-action="set_timer_show_hours" data-fields="enabled:#timer-hours|bool">Apply</button>
-        </div>
-        <div class="match-row">
-          <div><label for="timer-standalone">Standalone layout</label><select id="timer-standalone"><option value="false">Off</option><option value="true">On</option></select></div>
-          <button type="button" data-action="set_timer_standalone" data-fields="enabled:#timer-standalone|bool">Apply</button>
-        </div>
-      </fieldset>
-
-      <fieldset class="match-group">
-        <legend>Maps</legend>
-        <div class="match-row">
-          <div><label for="map-index">Map index (0-based)</label><input id="map-index" type="number" min="0" max="64" value="0"></div>
-          <button type="button" data-action="set_current_map" data-fields="index:#map-index|int">Set current</button>
-        </div>
-        <div class="match-row">
-          <button type="button" data-action="clear_current_map">Clear current</button>
-          <button type="button" data-action="set_map_completed" data-fields="index:#map-index|int,enabled:#map-completed|bool">Set complete</button>
-        </div>
-        <div><label for="map-completed">Completed</label><select id="map-completed"><option value="false">No</option><option value="true">Yes</option></select></div>
-        <div class="match-row">
-          <div><label for="map-pick-team">Picked by</label><select id="map-pick-team"><option value="none">None</option><option value="a">Team A</option><option value="b">Team B</option></select></div>
-          <button type="button" data-action="set_map_pick" data-fields="index:#map-index|int,team:#map-pick-team" data-confirm="Set this map's picker?">Set pick</button>
-        </div>
-        <div class="match-row">
-          <div><label for="map-outcome">Result</label><select id="map-outcome"><option value="a">Team A</option><option value="b">Team B</option><option value="draw">Draw</option><option value="unplayed">Unplayed</option></select></div>
-          <button type="button" data-action="set_map_result" data-fields="index:#map-index|int,outcome:#map-outcome" data-confirm="Replace this map's result?">Set result</button>
-        </div>
-        <div class="match-row">
-          <div><label for="map-name-input">Map name</label><input id="map-name-input" type="text" maxlength="120"></div>
-          <button type="button" data-action="set_map_name" data-fields="index:#map-index|int,value:#map-name-input" data-confirm="Rename this map?">Set name</button>
-        </div>
-        <div class="match-row">
-          <div><label for="map-mode-input">Game mode</label><input id="map-mode-input" type="text" maxlength="120"></div>
-          <button type="button" data-action="set_map_mode" data-fields="index:#map-index|int,mode:#map-mode-input" data-confirm="Override this map's mode?">Set mode</button>
-        </div>
-        <div class="match-row">
-          <div><label for="map-score-a">Team A map score</label><input id="map-score-a" type="number" min="0" max="999" value="0"></div>
-          <div><label for="map-score-b">Team B map score</label><input id="map-score-b" type="number" min="0" max="999" value="0"></div>
-        </div>
-        <button type="button" data-action="set_map_scores" data-fields="index:#map-index|int,score_a:#map-score-a|int,score_b:#map-score-b|int" data-confirm="Replace both scores for this map?">Set map scores</button>
-        <div class="match-row">
-          <button type="button" data-action="insert_map" data-fields="index:#map-index|int" data-confirm="Insert a map slot at this index?">Insert map</button>
-          <button type="button" data-action="remove_map" data-fields="index:#map-index|int" data-confirm="Remove this map slot?">Remove map</button>
-        </div>
-        <div class="match-row">
-          <div><label for="map-direction">Move direction</label><select id="map-direction"><option value="1">Down</option><option value="-1">Up</option></select></div>
-          <button type="button" data-action="move_map" data-fields="index:#map-index|int,direction:#map-direction|int" data-confirm="Move this map slot?">Move map</button>
-        </div>
+    <section class="panel" id="panel-maps" role="tabpanel" aria-labelledby="tab-maps" hidden>
+      <div class="panel-head">
+        <h2>Maps & bans</h2>
+      </div>
+      <div class="map-tools">
+        <button type="button" id="add-map">Add map</button>
         <button type="button" data-action="reset_maps" data-confirm="Reset every map slot?">Reset maps</button>
-      </fieldset>
-
-      <fieldset class="match-group">
-        <legend>Hero bans</legend>
-        <div class="match-row">
-          <div><label for="first-ban-team">First ban team</label><select id="first-ban-team"><option value="none">None</option><option value="a">Team A</option><option value="b">Team B</option></select></div>
-          <button type="button" data-action="set_first_ban_team" data-fields="index:#map-index|int,team:#first-ban-team" data-confirm="Set the first-ban team for this map?">Set first ban</button>
-        </div>
-        <div class="match-row">
-          <div><label for="ban-hero">Hero</label><input id="ban-hero" type="text" maxlength="80"></div>
-          <div><label for="ban-team">Banning team</label><select id="ban-team"><option value="a">Team A</option><option value="b">Team B</option></select></div>
-        </div>
-        <button type="button" data-action="set_hero_ban" data-fields="index:#map-index|int,team:#ban-team,hero:#ban-hero" data-confirm="Set this hero ban?">Set hero ban</button>
-        <button type="button" data-action="reset_hero_bans" data-confirm="Clear every hero ban?">Reset bans</button>
-      </fieldset>
-
-      <fieldset class="match-group">
-        <legend>Map pool</legend>
-        <div class="match-row">
-          <div><label for="pool-name">Map name</label><input id="pool-name" type="text" maxlength="120"></div>
-          <div><label for="pool-included">Included</label><select id="pool-included"><option value="true">Yes</option><option value="false">No</option></select></div>
-        </div>
-        <button type="button" data-action="set_map_pool_included" data-fields="name:#pool-name,enabled:#pool-included|bool" data-confirm="Change this map pool entry?">Apply pool entry</button>
-        <div class="match-row">
-          <div><label for="pool-index">Pool index (0-based)</label><input id="pool-index" type="number" min="0" max="64" value="0"></div>
-          <div><label for="pool-direction">Move direction</label><select id="pool-direction"><option value="1">Down</option><option value="-1">Up</option></select></div>
-        </div>
-        <button type="button" data-action="move_map_pool" data-fields="index:#pool-index|int,direction:#pool-direction|int" data-confirm="Move this pool entry?">Move pool entry</button>
-      </fieldset>
-    </div>
-
-    <div class="confirm-panel" id="confirm-panel" role="dialog" aria-labelledby="confirm-detail" hidden>
-      <p class="hint" id="confirm-heading">Confirm change</p>
-      <p class="status" id="confirm-detail"></p>
-      <div class="session">
-        <button type="button" id="confirm-apply">Confirm</button>
-        <button type="button" class="ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" id="reset-bans" data-action="reset_hero_bans" data-confirm="Clear every hero ban?" hidden>Reset bans</button>
       </div>
-    </div>
-  </section>
+      <div class="map-list" id="map-list">
+        <p class="empty">Loading maps…</p>
+      </div>
+    </section>
+  </div>
 
-  <p class="foot">This page is reachable only on an enabled remote path. The token is never stored in the browser or sent in a request.</p>
+  <div class="confirm-panel" id="confirm-panel" role="dialog" aria-labelledby="confirm-heading" hidden>
+    <p class="hint" id="confirm-heading">Confirm change</p>
+    <p class="status" id="confirm-detail"></p>
+    <div class="session">
+      <button type="button" class="primary" id="confirm-apply">Confirm</button>
+      <button type="button" class="ghost" id="confirm-cancel">Cancel</button>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -518,29 +915,76 @@ const HTML: &str = r####"<!doctype html>
     crypto.getRandomValues(bytes);
     return "n" + hex(bytes);
   };
+  const escapeHtml = (value) => String(value == null ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
   const status = document.getElementById("status");
   const alertBox = document.getElementById("alert");
   const unlockForm = document.getElementById("unlock-form");
-  const sceneForm = document.getElementById("scene-form");
   const tokenInput = document.getElementById("token");
   const session = document.getElementById("session");
+  const sessionState = document.getElementById("session-state");
   const forget = document.getElementById("forget");
-  const actions = document.getElementById("actions");
-  const sceneSelect = document.getElementById("scene");
   const matchControls = document.getElementById("match-controls");
-  const matchStatus = document.getElementById("match-status");
   const confirmPanel = document.getElementById("confirm-panel");
   const confirmDetail = document.getElementById("confirm-detail");
   const confirmApply = document.getElementById("confirm-apply");
   const confirmCancel = document.getElementById("confirm-cancel");
   const undoButton = document.getElementById("undo");
+  const connection = document.getElementById("connection");
+  const connectionLabel = document.getElementById("connection-label");
+  const tablist = document.getElementById("tabs");
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+  const sceneButtons = document.getElementById("scene-buttons");
+  const mapList = document.getElementById("map-list");
+  const resetBans = document.getElementById("reset-bans");
+  const manualFields = document.getElementById("manual-fields");
+  const quickAdjust = document.getElementById("quick-adjust");
+  const scoringMode = document.getElementById("scoring-mode");
+  const teamA = document.getElementById("team-a");
+  const teamB = document.getElementById("team-b");
+  const swapSides = document.getElementById("swap-sides");
+  const manualScoring = document.getElementById("manual-scoring");
 
   let token = null;
   let online = false;
   let pending = false;
   let lastUndo = null;
   let prepared = null;
+  let snapshot = null;
+
+  const ACTION_LABEL = {
+    set_scene: "Scene",
+    set_match_title: "Title",
+    set_match_subtitle: "Subtitle",
+    set_match_scheduled_at: "Scheduled start",
+    set_match_first_to: "Format",
+    set_match_status: "Status",
+    set_match_side: "Side indicator",
+    set_match_team: "Team",
+    set_match_record: "Team record",
+    set_swap_sides: "Swap sides",
+    set_manual_scoring: "Scoring mode",
+    set_manual_score: "Score",
+    score_adjust: "Score",
+    reset_maps: "Reset maps",
+    reset_hero_bans: "Reset bans",
+    insert_map: "Add map",
+    remove_map: "Remove map",
+    move_map: "Move map",
+    set_map_completed: "Map complete",
+    set_current_map: "Current map",
+    clear_current_map: "Current map",
+    set_map_scores: "Map scores",
+    set_first_ban_team: "First ban",
+    set_hero_ban: "Hero ban",
+    set_map_name: "Map name",
+    set_map_mode: "Game mode",
+    set_map_pick: "Chosen by",
+    undo: "Undo"
+  };
 
   const ERROR_TEXT = {
     unauthorised: "The token was not accepted. Check it in Settings → Local control.",
@@ -555,17 +999,34 @@ const HTML: &str = r####"<!doctype html>
     undo_unavailable: "That undo token has expired or was already used."
   };
 
+  function selectTab(tab, focus) {
+    for (let i = 0; i < tabs.length; i++) {
+      const selected = tabs[i] === tab;
+      tabs[i].setAttribute("aria-selected", selected ? "true" : "false");
+      tabs[i].tabIndex = selected ? 0 : -1;
+      panels[i].hidden = !selected;
+    }
+    if (focus) {
+      tab.focus();
+      tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }
+
+  function setSession(active) {
+    sessionState.textContent = active ? "Unlocked" : "Locked";
+    sessionState.dataset.state = active ? "on" : "off";
+  }
+
+  function setConnection(state) {
+    connection.dataset.state = state;
+    connectionLabel.textContent = state === "online" ? "Online" : state === "offline" ? "Offline" : "Checking";
+  }
+
   function say(message, tone) {
     status.textContent = message;
     status.setAttribute("aria-busy", "false");
     if (tone === "success") status.dataset.tone = "success";
     else delete status.dataset.tone;
-  }
-
-  function matchSay(message, tone) {
-    matchStatus.textContent = message;
-    if (tone === "success") matchStatus.dataset.tone = "success";
-    else delete matchStatus.dataset.tone;
   }
 
   function warn(message) {
@@ -578,36 +1039,38 @@ const HTML: &str = r####"<!doctype html>
     alertBox.hidden = true;
   }
 
-  function syncButtons() {
+  function syncButtons(keepMessage = false) {
     const disabled = !token || !online || pending;
-    for (const button of actions.querySelectorAll("button")) button.disabled = disabled;
-    for (const button of sceneForm.querySelectorAll("button")) button.disabled = disabled;
-    for (const control of matchControls.querySelectorAll("button, input, select")) control.disabled = disabled;
+    for (const control of matchControls.querySelectorAll("button, input, select, textarea")) {
+      if (control.closest("#unlock-form")) continue;
+      control.disabled = disabled || control.dataset.alwaysDisabled === "true";
+    }
     confirmApply.disabled = disabled;
     undoButton.hidden = !lastUndo;
     undoButton.disabled = disabled || !lastUndo;
-    actions.setAttribute("aria-busy", pending ? "true" : "false");
     matchControls.setAttribute("aria-busy", pending ? "true" : "false");
-    const reason = !online
-      ? "Cannot reach the controller."
-      : !token
-        ? "Enter the control token to unlock the buttons."
-        : "Ready.";
-    if (!pending) say(reason);
-    if (!pending) matchSay(disabled ? "Match controls are unavailable." : "Match controls ready.");
+    if (!pending && !keepMessage) {
+      if (!online) {
+        say("Cannot reach the controller.");
+      } else if (!token) {
+        say("Enter the control token to unlock.");
+      } else {
+        say("Ready.");
+      }
+    }
   }
 
   async function checkConnection() {
-    say("Checking connection…");
-    status.setAttribute("aria-busy", "true");
+    setConnection("checking");
     try {
       const response = await fetch("health", { cache: "no-store" });
       online = response.ok;
     } catch {
       online = false;
     }
+    setConnection(online ? "online" : "offline");
     syncButtons();
-    if (!online) warn("Cannot reach the controller. Check that the overlay server is running.");
+    if (!online) warn("The overlay server is not answering.");
     else clearAlert();
   }
 
@@ -619,8 +1082,17 @@ const HTML: &str = r####"<!doctype html>
       const separator = assignment.indexOf(":");
       const name = assignment.slice(0, separator);
       const source = assignment.slice(separator + 1);
-      const raw = source.startsWith("#") ? document.querySelector(source).value : source;
-      result[name] = kind === "int" ? Number(raw) : kind === "bool" ? raw === "true" : raw;
+      const element = source.startsWith("#") ? document.querySelector(source) : null;
+      const raw = element ? element.value : source;
+      result[name] = kind === "int"
+        ? Number(raw)
+        : kind === "bool"
+          ? (element && element.type === "checkbox"
+            ? element.checked
+            : element && element.getAttribute("role") === "switch"
+              ? element.getAttribute("aria-checked") === "true"
+              : raw === "true")
+          : raw;
     }
     return result;
   }
@@ -629,30 +1101,234 @@ const HTML: &str = r####"<!doctype html>
     prepared = { button, action, fields };
     confirmDetail.textContent = button.dataset.confirm;
     confirmPanel.hidden = false;
-    syncButtons();
+    syncButtons(true);
     confirmApply.focus();
+    confirmPanel.scrollIntoView({ block: "nearest" });
   }
 
   function closeConfirm(returnFocus) {
     const button = prepared && prepared.button;
+    const focusId = button ? button.id : "";
     prepared = null;
     confirmPanel.hidden = true;
     confirmDetail.textContent = "";
-    syncButtons();
-    if (returnFocus && button) button.focus();
+    if (returnFocus) {
+      syncButtons();
+      refreshData(true).finally(() => {
+        const target = focusId ? document.getElementById(focusId) : null;
+        if (target && !target.disabled) target.focus();
+      });
+    } else {
+      syncButtons(true);
+    }
+  }
+
+  async function refreshData(force) {
+    if (pending) return;
+    if (!force && document.activeElement && matchControls.contains(document.activeElement) &&
+        /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+      return;
+    }
+    try {
+      const response = await fetch("remote/data", { cache: "no-store" });
+      if (response.status === 204) {
+        snapshot = null;
+      } else if (response.ok) {
+        snapshot = await response.json();
+      } else {
+        snapshot = null;
+      }
+    } catch {
+      snapshot = null;
+    }
+    render();
+  }
+
+  function render() {
+    const active = document.activeElement && document.activeElement.id;
+    if (!snapshot) {
+      sceneButtons.innerHTML = '<p class="empty">No control data yet.</p>';
+      mapList.innerHTML = '<p class="empty">No match loaded.</p>';
+      resetBans.hidden = true;
+      if (active) {
+        const again = document.getElementById(active);
+        if (again && !again.disabled) again.focus();
+      }
+      return;
+    }
+
+    renderScenes();
+    renderMatch();
+    renderScore();
+    renderMaps();
+    if (active) {
+      const again = document.getElementById(active);
+      if (again && !again.disabled) again.focus();
+    }
+    syncButtons(true);
+  }
+
+  function renderScenes() {
+    const included = new Set(snapshot.includedScenes || []);
+    const scenes = snapshot.scenes.filter((scene) => included.has(scene.file));
+    if (!scenes.length) {
+      sceneButtons.innerHTML = '<p class="empty">No auto-overlay scenes are included in the app.</p>';
+      return;
+    }
+    sceneButtons.innerHTML = scenes.map((scene) => {
+      const active = scene.file === snapshot.activeScene;
+      return '<button type="button" class="scene-button" data-action="set_scene" data-scene="' +
+        escapeHtml(scene.file) + '" aria-pressed="' + (active ? "true" : "false") + '">' +
+        '<span>' + escapeHtml(scene.label) + '</span><span class="dot" aria-hidden="true"></span></button>';
+    }).join("");
+  }
+
+  function fillTeamSelect(select, teams, selected) {
+    const options = ['<option value="">Select team</option>'];
+    for (const team of teams) {
+      const label = [team.tag, team.name].filter(Boolean).join(" — ") || team.id;
+      options.push('<option value="' + escapeHtml(team.id) + '"' + (team.id === selected ? " selected" : "") + ">" + escapeHtml(label) + "</option>");
+    }
+    select.innerHTML = options.join("");
+  }
+
+  function renderMatch() {
+    const match = snapshot.match;
+    if (!match) return;
+    if (document.activeElement !== document.getElementById("title-input")) document.getElementById("title-input").value = match.title || "";
+    if (document.activeElement !== document.getElementById("subtitle-input")) document.getElementById("subtitle-input").value = match.subtitle || "";
+    if (document.activeElement !== document.getElementById("scheduled-input")) document.getElementById("scheduled-input").value = match.scheduledAt || "";
+    document.getElementById("first-to").value = String(match.firstTo);
+    document.getElementById("match-status-select").value = match.status;
+    document.getElementById("side-select").value = ["neutral", "home_attacks", "home_defends"][match.side] || "neutral";
+    if (document.activeElement !== teamA) fillTeamSelect(teamA, snapshot.teams, match.teamA);
+    if (document.activeElement !== teamB) fillTeamSelect(teamB, snapshot.teams, match.teamB);
+    if (document.activeElement !== document.getElementById("record-a")) document.getElementById("record-a").value = match.teamARecord || "";
+    if (document.activeElement !== document.getElementById("record-b")) document.getElementById("record-b").value = match.teamBRecord || "";
+    swapSides.setAttribute("aria-checked", match.swapSides ? "true" : "false");
+  }
+
+  function renderScore() {
+    const match = snapshot.match;
+    if (!match) return;
+    manualScoring.setAttribute("aria-checked", match.manualScoring ? "true" : "false");
+    manualFields.hidden = !match.manualScoring;
+    quickAdjust.hidden = !match.manualScoring;
+    scoringMode.textContent = match.manualScoring ? "Manual" : "Derived";
+    if (document.activeElement !== document.getElementById("manual-a")) document.getElementById("manual-a").value = String(match.scoreA);
+    if (document.activeElement !== document.getElementById("manual-b")) document.getElementById("manual-b").value = String(match.scoreB);
+  }
+
+  function optionList(values, selected) {
+    return values.map((value) => '<option value="' + escapeHtml(value) + '"' +
+      (value === selected ? " selected" : "") + ">" + escapeHtml(value) + "</option>").join("");
+  }
+
+  function renderMaps() {
+    const match = snapshot.match;
+    if (!match) {
+      mapList.innerHTML = '<p class="empty">No match loaded.</p>';
+      resetBans.hidden = true;
+      return;
+    }
+    resetBans.hidden = !snapshot.showHeroBans;
+    const teamALabel = match.teamA ? teamLabel(match.teamA) : "Team A";
+    const teamBLabel = match.teamB ? teamLabel(match.teamB) : "Team B";
+    if (!match.maps.length) {
+      mapList.innerHTML = '<p class="empty">No map slots. Use Add map to create one.</p>';
+      return;
+    }
+    mapList.innerHTML = match.maps.map((map, i) => mapCard(map, i, match, teamALabel, teamBLabel)).join("");
+  }
+
+  function teamLabel(id) {
+    const team = snapshot.teams.find((item) => item.id === id);
+    if (!team) return "Team";
+    return [team.tag, team.name].filter(Boolean).join(" — ") || team.id;
+  }
+
+  function mapCard(map, i, match, teamALabel, teamBLabel) {
+    const nameOptions = optionList(snapshot.mapNames, map.name);
+    const extraName = map.name && !snapshot.mapNames.includes(map.name)
+      ? '<option value="' + escapeHtml(map.name) + '" selected>' + escapeHtml(map.name) + "</option>"
+      : "";
+    const modeOptions = optionList(snapshot.modeNames, map.mode);
+    const extraMode = map.mode && !snapshot.modeNames.includes(map.mode)
+      ? '<option value="' + escapeHtml(map.mode) + '" selected>' + escapeHtml(map.mode) + "</option>"
+      : "";
+    const banAOptions = optionList(snapshot.heroes, map.banA);
+    const extraBanA = map.banA && !snapshot.heroes.includes(map.banA)
+      ? '<option value="' + escapeHtml(map.banA) + '" selected>' + escapeHtml(map.banA) + "</option>"
+      : "";
+    const banBOptions = optionList(snapshot.heroes, map.banB);
+    const extraBanB = map.banB && !snapshot.heroes.includes(map.banB)
+      ? '<option value="' + escapeHtml(map.banB) + '" selected>' + escapeHtml(map.banB) + "</option>"
+      : "";
+    const bans = snapshot.showHeroBans
+      ? '<details class="bans"><summary>Hero bans</summary><div class="bans-body">' +
+        '<div class="map-fields">' +
+        '<div><label for="map-' + i + '-first-ban">First ban</label><select id="map-' + i + '-first-ban" data-action="set_first_ban_team" data-fields="index:' + i + '|int,team:#map-' + i + '-first-ban" data-confirm="Change this map first-ban team?">' +
+        '<option value="none"' + (!map.firstBanTeam ? " selected" : "") + ">—</option>" +
+        '<option value="a"' + (map.firstBanTeam === "A" ? " selected" : "") + ">" + escapeHtml(teamALabel) + "</option>" +
+        '<option value="b"' + (map.firstBanTeam === "B" ? " selected" : "") + ">" + escapeHtml(teamBLabel) + "</option></select></div>" +
+        '<div><label for="map-' + i + '-ban-a">' + escapeHtml(teamALabel) + ' ban</label><select id="map-' + i + '-ban-a" data-action="set_hero_ban" data-fields="index:' + i + '|int,team:a,hero:#map-' + i + '-ban-a" data-confirm="Set this hero ban?">' +
+        '<option value="">—</option>' + extraBanA + banAOptions + "</select></div>" +
+        '<div><label for="map-' + i + '-ban-b">' + escapeHtml(teamBLabel) + ' ban</label><select id="map-' + i + '-ban-b" data-action="set_hero_ban" data-fields="index:' + i + '|int,team:b,hero:#map-' + i + '-ban-b" data-confirm="Set this hero ban?">' +
+        '<option value="">—</option>' + extraBanB + banBOptions + "</select></div>" +
+        '</div></div></details>'
+      : "";
+
+    return '<article class="map-card" data-index="' + i + '" data-current="' + (match.currentMap === i ? "true" : "false") +
+      '" data-complete="' + (map.completed ? "true" : "false") + '">' +
+      '<div class="map-head"><p class="map-title">Map ' + (i + 1) + "</p>" +
+      '<div class="map-badges"><span class="badge" data-on="' + (match.currentMap === i ? "true" : "false") + '">Current</span>' +
+      '<span class="badge" data-on="' + (map.completed ? "true" : "false") + '">Complete</span></div></div>' +
+      '<div class="map-fields">' +
+      '<div><label for="map-' + i + '-name">Map name</label><select id="map-' + i + '-name" data-action="set_map_name" data-fields="index:' + i + '|int,value:#map-' + i + '-name" data-confirm="Change this map name and derived mode?">' +
+      '<option value="">Select a map</option>' + extraName + nameOptions + "</select></div>" +
+      '<div><label for="map-' + i + '-mode">Game mode</label><select id="map-' + i + '-mode" data-action="set_map_mode" data-fields="index:' + i + '|int,mode:#map-' + i + '-mode" data-confirm="Change this map game mode?">' +
+      '<option value="">From map</option>' + extraMode + modeOptions + "</select></div>" +
+      '<div><label for="map-' + i + '-chosen">Chosen by</label><select id="map-' + i + '-chosen" data-action="set_map_pick" data-fields="index:' + i + '|int,team:#map-' + i + '-chosen" data-confirm="Change this map picker?"' +
+      (match.loserPicks ? ' data-always-disabled="true" disabled' : "") + ">" +
+      '<option value="none"' + (!map.chosenBy ? " selected" : "") + ">None</option>" +
+      '<option value="a"' + (map.chosenBy === "A" ? " selected" : "") + ">" + escapeHtml(teamALabel) + "</option>" +
+      '<option value="b"' + (map.chosenBy === "B" ? " selected" : "") + ">" + escapeHtml(teamBLabel) + "</option></select></div>" +
+      "</div>" +
+      '<div class="map-fields">' +
+      '<div class="switch-row"><div class="switch-copy"><strong>Current map</strong><small>Highlight on air</small></div>' +
+      '<button type="button" class="switch" id="map-' + i + '-current" role="switch" aria-checked="' + (match.currentMap === i ? "true" : "false") +
+      '" aria-label="Map ' + (i + 1) + ' current" data-kind="current" data-index="' + i + '"></button></div>' +
+      '<div class="switch-row"><div class="switch-copy"><strong>Complete</strong><small>Counts toward score</small></div>' +
+      '<button type="button" class="switch" id="map-' + i + '-complete" role="switch" aria-checked="' + (map.completed ? "true" : "false") +
+      '" aria-label="Map ' + (i + 1) + ' complete" data-action="set_map_completed" data-fields="index:' + i + '|int,enabled:#map-' + i + '-complete|bool"></button></div>' +
+      "</div>" +
+      '<div class="map-scores">' +
+      '<div><label for="map-' + i + '-score-a">' + escapeHtml(teamALabel) + ' score</label><input id="map-' + i + '-score-a" type="number" min="0" max="999" value="' + map.scoreA +
+      '" data-action="set_map_scores" data-fields="index:' + i + '|int,score_a:#map-' + i + '-score-a|int,score_b:#map-' + i + '-score-b|int" data-confirm="Replace both scores for this map?"></div>' +
+      '<span class="vs">VS</span>' +
+      '<div><label for="map-' + i + '-score-b">' + escapeHtml(teamBLabel) + ' score</label><input id="map-' + i + '-score-b" type="number" min="0" max="999" value="' + map.scoreB +
+      '" data-action="set_map_scores" data-fields="index:' + i + '|int,score_a:#map-' + i + '-score-a|int,score_b:#map-' + i + '-score-b|int" data-confirm="Replace both scores for this map?"></div>' +
+      "</div>" +
+      bans +
+      '<div class="map-actions">' +
+      '<button type="button" data-action="move_map" data-fields="index:' + i + '|int,direction:-1|int" data-confirm="Move this map slot up?"' +
+      (i === 0 ? ' data-always-disabled="true" disabled' : "") + ">Move up</button>" +
+      '<button type="button" data-action="move_map" data-fields="index:' + i + '|int,direction:1|int" data-confirm="Move this map slot down?"' +
+      (i === match.maps.length - 1 ? ' data-always-disabled="true" disabled' : "") + ">Move down</button>" +
+      '<button type="button" class="team-b" data-action="remove_map" data-fields="index:' + i + '|int" data-confirm="Remove this map slot?">Remove</button>' +
+      "</div></article>";
   }
 
   async function press(action, fields = {}, options = {}) {
     if (!token || !online || pending) return;
     pending = true;
     clearAlert();
-    say("Sending " + action.replace(/_/g, " ") + "…");
-    matchSay("Sending…");
-    syncButtons();
+    const label = ACTION_LABEL[action] || action.replace(/_/g, " ");
+    say("Sending…");
+    syncButtons(true);
 
     const body = Object.assign({ action }, fields);
     if (options.confirm) body.confirm = true;
-    if (action === "set_scene") body.scene = sceneSelect.value;
     body.timestamp = Math.floor(Date.now() / 1000);
     body.nonce = randomNonce();
     const text = JSON.stringify(body);
@@ -679,17 +1355,38 @@ const HTML: &str = r####"<!doctype html>
         const code = detail && detail.error;
         throw new Error(ERROR_TEXT[code] || "The controller rejected that press (" + response.status + ").");
       }
+      online = true;
+      setConnection("online");
       lastUndo = typeof detail.undo === "string" ? detail.undo : null;
-      const label = action.replace(/_/g, " ") + " applied.";
-      say(label, "success");
-      matchSay(lastUndo ? label + " Undo is available." : label, "success");
+      const done = label + " applied.";
+      say(lastUndo ? done + " Undo is available." : done, "success");
     } catch (error) {
-      matchSay("The change failed.");
+      say("The change failed.");
       warn(error instanceof Error ? error.message : "The press failed. Check the connection and try again.");
     } finally {
       pending = false;
-      syncButtons();
+      syncButtons(true);
+      refreshData(true);
+      window.setTimeout(() => {
+        if (!pending) refreshData(true);
+      }, 700);
     }
+  }
+
+  for (let i = 0; i < tabs.length; i++) {
+    const tab = tabs[i];
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+      else if (event.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (event.key === "Home") next = tabs[0];
+      else if (event.key === "End") next = tabs[tabs.length - 1];
+      if (next) {
+        event.preventDefault();
+        selectTab(next, true);
+      }
+    });
   }
 
   unlockForm.addEventListener("submit", (event) => {
@@ -703,8 +1400,13 @@ const HTML: &str = r####"<!doctype html>
     tokenInput.value = "";
     unlockForm.hidden = true;
     session.hidden = false;
+    setSession(true);
     clearAlert();
-    syncButtons();
+    syncButtons(true);
+    say("Loading…");
+    refreshData(true).finally(() => {
+      if (!pending) syncButtons();
+    });
   });
 
   forget.addEventListener("click", () => {
@@ -714,25 +1416,49 @@ const HTML: &str = r####"<!doctype html>
     session.hidden = true;
     unlockForm.hidden = false;
     tokenInput.value = "";
+    setSession(false);
     clearAlert();
     syncButtons();
     tokenInput.focus();
   });
 
-  for (const button of actions.querySelectorAll("button")) {
-    button.addEventListener("click", () => press(button.dataset.action));
-  }
-  for (const button of matchControls.querySelectorAll("button[data-action]")) {
-    button.addEventListener("click", () => {
-      const fields = collectFields(button.dataset.fields);
-      if (button.dataset.confirm) prepare(button, button.dataset.action, fields);
-      else press(button.dataset.action, fields);
-    });
-  }
-  sceneForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    press("set_scene");
+  matchControls.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    if (button.dataset.kind === "current") {
+      const index = Number(button.dataset.index);
+      const isCurrent = button.getAttribute("aria-checked") === "true";
+      press(isCurrent ? "clear_current_map" : "set_current_map", isCurrent ? {} : { index });
+      return;
+    }
+    const action = button.dataset.action;
+    if (!action) return;
+    if (button.getAttribute("role") === "switch") {
+      button.setAttribute("aria-checked", button.getAttribute("aria-checked") === "true" ? "false" : "true");
+    }
+    const fields = Object.assign({}, collectFields(button.dataset.fields));
+    if (action === "set_scene") fields.scene = button.dataset.scene;
+    if (button.dataset.confirm) prepare(button, action, fields);
+    else press(action, fields);
   });
+
+  matchControls.addEventListener("change", (event) => {
+    const control = event.target;
+    if (!control.matches("input, select, textarea")) return;
+    const action = control.dataset.action;
+    if (!action) return;
+    const fields = collectFields(control.dataset.fields);
+    if (control.dataset.confirm) prepare(control, action, fields);
+    else press(action, fields);
+  });
+
+  document.getElementById("add-map").addEventListener("click", () => {
+    const index = snapshot && snapshot.match ? snapshot.match.maps.length : 0;
+    const add = document.getElementById("add-map");
+    add.dataset.confirm = "Insert a new map slot?";
+    prepare(add, "insert_map", { index });
+  });
+
   confirmApply.addEventListener("click", () => {
     if (!prepared) return;
     const { action, fields, button } = prepared;
@@ -743,13 +1469,16 @@ const HTML: &str = r####"<!doctype html>
   confirmCancel.addEventListener("click", () => closeConfirm(true));
   undoButton.addEventListener("click", () => {
     if (!lastUndo) return;
-    const token = lastUndo;
+    const undo = lastUndo;
     lastUndo = null;
-    press("undo", { undo: token });
+    press("undo", { undo });
   });
 
+  selectTab(tabs[0]);
   syncButtons();
   checkConnection();
+  refreshData(true);
+  window.setInterval(() => refreshData(false), 5000);
 })();
 </script>
 </body>

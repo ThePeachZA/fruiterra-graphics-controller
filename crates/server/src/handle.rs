@@ -137,6 +137,11 @@ impl ServerHandle {
         self.shared.set_control(token, actions, remote_enabled);
     }
 
+    /// Replaces the JSON snapshot served to the remote control page.
+    pub fn set_remote_data(&self, body: String) {
+        self.shared.set_remote_data(body);
+    }
+
     /// Returns the current lifecycle state.
     #[must_use]
     pub fn status(&self) -> ServerStatus {

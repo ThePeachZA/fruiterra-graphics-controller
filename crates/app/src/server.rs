@@ -10,11 +10,12 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
-use fgc_core::{AppState, Asset, AssetOrigin, Match};
+use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
     AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, theme_message,
 };
 use fgc_server::{AssetMode, ControlAction, Outbound, ServerConfig, ServerHandle, ServerStatus};
+use serde_json::json;
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
 
@@ -210,6 +211,7 @@ impl ServerController {
     }
 
     /// Starts the listener. Ignored when already running or busy.
+    #[allow(clippy::too_many_arguments)]
     pub fn start(
         &self,
         config: ServerConfig,
@@ -217,6 +219,7 @@ impl ServerController {
         initial: Vec<Outbound>,
         control_token: String,
         remote_control_enabled: bool,
+        remote_data: String,
         on_control: impl FnOnce(mpsc::UnboundedReceiver<ControlAction>) + 'static,
     ) {
         if self.busy() || self.is_running() {
@@ -240,6 +243,7 @@ impl ServerController {
             let started = tokio::task::spawn_blocking(move || ServerHandle::start(config)).await;
             match started {
                 Ok(Ok(handle)) => {
+                    handle.set_remote_data(remote_data);
                     let sent_initial = !initial.is_empty();
                     for message in initial {
                         handle.broadcast(message);
@@ -309,6 +313,7 @@ impl ServerController {
     }
 
     /// Stops any current listener and starts a new one with `config`.
+    #[allow(clippy::too_many_arguments)]
     pub fn restart(
         &self,
         config: ServerConfig,
@@ -316,6 +321,7 @@ impl ServerController {
         initial: Vec<Outbound>,
         control_token: String,
         remote_control_enabled: bool,
+        remote_data: String,
         on_control: impl FnOnce(mpsc::UnboundedReceiver<ControlAction>) + 'static,
     ) {
         if self.busy() {
@@ -346,6 +352,7 @@ impl ServerController {
             let started = tokio::task::spawn_blocking(move || ServerHandle::start(config)).await;
             match started {
                 Ok(Ok(handle)) => {
+                    handle.set_remote_data(remote_data);
                     let sent_initial = !initial.is_empty();
                     for message in initial {
                         handle.broadcast(message);
@@ -388,6 +395,14 @@ impl ServerController {
     /// Resends every projected section, even when it is unchanged.
     pub fn project_force(&self, state: &AppState, catalog: &AssetCatalog) {
         self.project_with(state, catalog, true);
+    }
+
+    /// Replaces the JSON snapshot served to the remote control page.
+    pub fn set_remote_data(&self, remote_data: String) {
+        let handle = self.handle.peek().as_ref().cloned();
+        if let Some(handle) = handle {
+            handle.set_remote_data(remote_data);
+        }
     }
 
     /// Sends one outbound frame without touching the projection cache.
@@ -486,6 +501,149 @@ pub fn server_config(port: u16, allow_lan: bool, asset_mode: AssetMode) -> Serve
     ServerConfig::new(port.clamp(1, u16::MAX))
         .with_lan(allow_lan)
         .with_asset_mode(asset_mode)
+}
+
+/// Builds the read-only snapshot served to the authenticated remote page.
+///
+/// The snapshot carries the lists and current-match values the browser needs to
+/// render controls that mirror the desktop Match Controller. It is separate
+/// from `/state` and the WebSocket protocol so overlays keep their v1 shape.
+#[must_use]
+pub(crate) fn remote_data_json(
+    state: &AppState,
+    catalog: &AssetCatalog,
+    included: &[String],
+    active: Option<&str>,
+) -> String {
+    let mut map_names: Vec<String> = catalog
+        .in_category(AssetCategory::Map)
+        .map(|asset| asset.name.clone())
+        .collect();
+    map_names.sort();
+    map_names.dedup();
+    let mut mode_names: Vec<String> = catalog
+        .in_category(AssetCategory::GameMode)
+        .map(|asset| asset.name.clone())
+        .collect();
+    mode_names.sort();
+    mode_names.dedup();
+    let mut heroes: Vec<String> = catalog
+        .in_category(AssetCategory::Hero)
+        .filter(|asset| catalog.is_selectable_hero(asset))
+        .map(|asset| asset.name.clone())
+        .collect();
+    heroes.sort();
+    heroes.dedup();
+
+    let teams: Vec<serde_json::Value> = state
+        .teams
+        .iter()
+        .map(|team| {
+            json!({
+                "id": team.id.as_str(),
+                "tag": team.tag,
+                "name": team.name,
+            })
+        })
+        .collect();
+    let scenes: Vec<serde_json::Value> = SCENE_OVERLAY_FILES
+        .iter()
+        .map(|file| json!({ "file": file, "label": scene_label(file) }))
+        .collect();
+
+    let current = state.current_match.as_ref().map(|current| {
+        let (derived_a, derived_b) = fgc_core::derived_scores(current);
+        let (score_a, score_b) = match &current.scoring {
+            Scoring::Manual { a, b } => (*a, *b),
+            Scoring::Derived => (derived_a, derived_b),
+        };
+        let maps: Vec<serde_json::Value> = current
+            .maps
+            .iter()
+            .enumerate()
+            .map(|(index, map)| {
+                let bans = current.hero_bans.get(index);
+                json!({
+                    "index": index,
+                    "name": map.name,
+                    "mode": map.game_mode_name,
+                    "completed": map.completed,
+                    "scoreA": map.score_a,
+                    "scoreB": map.score_b,
+                    "chosenBy": map.chosen_by.map(team_side_code).unwrap_or(""),
+                    "firstBanTeam": bans
+                        .and_then(|bans| bans.first_ban_team)
+                        .map(team_side_code)
+                        .unwrap_or(""),
+                    "banA": bans
+                        .and_then(|bans| bans.team_a.first())
+                        .map(String::as_str)
+                        .unwrap_or(""),
+                    "banB": bans
+                        .and_then(|bans| bans.team_b.first())
+                        .map(String::as_str)
+                        .unwrap_or(""),
+                })
+            })
+            .collect();
+        json!({
+            "title": current.title,
+            "subtitle": current.subtitle,
+            "scheduledAt": current.scheduled_at.as_deref().unwrap_or(""),
+            "firstTo": current.first_to,
+            "status": match current.status {
+                MatchStatus::Pre => "pre",
+                MatchStatus::Live => "live",
+                MatchStatus::Post => "post",
+            },
+            "side": current.side.as_u8(),
+            "teamA": current.team_a.as_ref().map(fgc_core::TeamId::as_str).unwrap_or(""),
+            "teamB": current.team_b.as_ref().map(fgc_core::TeamId::as_str).unwrap_or(""),
+            "teamARecord": current.team_a_record.as_deref().unwrap_or(""),
+            "teamBRecord": current.team_b_record.as_deref().unwrap_or(""),
+            "swapSides": current.swap_sides,
+            "loserPicks": current.loser_picks,
+            "manualScoring": matches!(current.scoring, Scoring::Manual { .. }),
+            "scoreA": score_a,
+            "scoreB": score_b,
+            "currentMap": current.current_map,
+            "maps": maps,
+        })
+    });
+
+    json!({
+        "teams": teams,
+        "mapNames": map_names,
+        "modeNames": mode_names,
+        "heroes": heroes,
+        "showHeroBans": state.settings.display.show_hero_bans,
+        "scenes": scenes,
+        "includedScenes": included,
+        "activeScene": active,
+        "match": current,
+    })
+    .to_string()
+}
+
+fn team_side_code(side: fgc_core::TeamSide) -> &'static str {
+    match side {
+        fgc_core::TeamSide::A => "A",
+        fgc_core::TeamSide::B => "B",
+    }
+}
+
+fn scene_label(file: &str) -> String {
+    let stem = file.strip_suffix(".html").unwrap_or(file);
+    stem.split('-')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            chars.next().map_or_else(String::new, |first| {
+                first.to_uppercase().collect::<String>() + chars.as_str()
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Builds the base URL used by overlays and served asset URLs.
