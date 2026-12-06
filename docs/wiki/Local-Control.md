@@ -1,10 +1,10 @@
 # Local control
 
-Local control is a post-v1 feature for driving show actions from hardware
-buttons and touch panels on the same computer as Fruiterra Graphics Controller.
-It is one authenticated HTTP endpoint on the overlay server. It does not replace
-the Match Controller, change the overlay protocol, or expose the app to a
-network.
+Local control is a post-v1 feature for driving show actions and the Match
+Controller from hardware buttons, touch panels, or the browser page on another
+device. It is one authenticated HTTP endpoint on the overlay server. It does not
+replace the Match Controller, change the overlay protocol, or expose the app
+outside the local network or tailnet.
 
 ## How it works
 
@@ -18,8 +18,9 @@ the overlays.
 There are three parts:
 
 1. **The overlay server** is already running so OBS can load the Browser
-   Sources. In post-v1 builds it also accepts `POST /control`. That extra route
-   only accepts connections from the same computer.
+   Sources. In post-v1 builds it also accepts `POST /control` and serves the
+   browser page at `/remote`. A controller on this computer sends a bearer
+   token; a browser on another device signs each request instead.
 2. **The token** is a secret shown in **Settings → Local control**. A Stream
    Deck or Touch Portal action includes it with every request, like a key.
 3. **The app bridge** receives accepted actions from the server. The server does
@@ -41,9 +42,9 @@ Here is a concrete example. Suppose a Stream Deck key is set to **Hide**:
 1. The key action creates a fresh Unix timestamp and a new random nonce.
 2. It sends `{"action":"hide", ...}` to `http://127.0.0.1:<port>/control` with
    `Authorization: Bearer <token>`.
-3. The server checks that the request came from this computer, that the token
-   matches, that the timestamp is recent, and that the nonce has not been used
-   already.
+3. The server checks that the bearer request came from this computer, that the
+   token matches, that the timestamp is recent, and that the nonce has not been
+   used already.
 4. If those checks pass, the server forwards `hide` to the app and replies with
    HTTP 200. The reply means the request was accepted and handed to the app; the
    app then applies it on its UI task.
@@ -77,8 +78,8 @@ address as soon as the server restarts.
 
 ## Token
 
-Every request needs a bearer token. The app creates one on first use and stores
-it in a plain file beside `app.json`:
+Every request needs the control token. The app creates one on first use and
+stores it in a plain file beside `app.json`:
 
 ```text
 <app data root>\data\control-token
@@ -91,8 +92,9 @@ The app data root is resolved in this order:
 3. in debug builds, `%APPDATA%\Fruiterra\Fruiterra Graphics Controller (dev)`;
 4. in release builds, `%APPDATA%\Fruiterra\Fruiterra Graphics Controller`.
 
-The token is a UUIDv4 string. The server keeps only a SHA-256 digest in memory
-and compares submitted tokens in constant time. The token is not part of
+The token is a UUIDv4 string. The server keeps a SHA-256 digest for bearer
+checks and the raw value in memory as the HMAC key, and it compares submitted
+tokens in constant time. The token is not part of
 `app.json`, project bundles or backups, so importing a project does not rotate
 it and exporting one does not share it.
 
@@ -106,7 +108,9 @@ was regenerated while the server was stopped.
 ## Request format
 
 Send JSON with `Content-Type: application/json` and an `Authorization` header in
-the form `Bearer <token>`.
+the form `Bearer <token>`. A controller on this computer uses that bearer form. A
+remote browser sends the same body with `Authorization: HMAC-SHA256 <signature>`
+instead; see [Browser page](#browser-page).
 
 ```http
 POST /control HTTP/1.1
@@ -142,14 +146,50 @@ rejected rather than applied twice.
 | `next_scene` | — | Moves to the next included auto-overlay scene. |
 | `previous_scene` | — | Moves to the previous included auto-overlay scene. |
 
+This table covers the original show actions used by hardware clients. The
+browser page also changes match, series-score, and map values through the same
+endpoint. Its action table lives in
+[Remote browser control](../remote-control-design.md).
+
 The scene value is the bundled overlay file name, for example
 `game-overlay.html`, `map-select.html`, `hero-bans.html`, `map-pool.html`,
 `team-roster-home.html`, `team-roster-away.html`, `row-casters.html`,
-`row-hosts.html` or `row-interviews.html`. The server checks the shape of the
-value but does not know which scenes are configured for the current match. The
-app applies the scene only when that file is included in the auto-overlay set;
-unknown or excluded values are ignored. Use **Next scene** and **Previous
-scene** to move through the included set.
+`row-hosts.html` or `row-interviews.html`. A control request adds the scene to
+the included auto-overlay set if needed, then activates it. Use **Next scene**
+and **Previous scene** to move through the included set.
+
+## Browser page
+
+When **Local network** or **Tailscale** is on, the overlay server also serves a
+standalone control page at `/remote` on the LAN or `/fgc/remote` through
+Tailscale. With both switches off the page and its data endpoint return 404.
+
+Open the page, paste the token from **Settings → Local control**, and select
+**Unlock controls**. The token stays in the page's memory for that tab. It is
+never stored in the browser or sent in a request; the page signs each write with
+HMAC-SHA256.
+
+The page has four tabs:
+
+- **Scenes** shows only the scenes included in the app's **Auto-overlay scenes**
+  list. Selecting one makes it active. Show, hide, next, and previous are not on
+  the page.
+- **Match** changes the title, subtitle, scheduled start, format, status, side,
+  teams, records, and side swap.
+- **Score** switches between derived and manual scoring and edits the series
+  score. Quick adjust appears only under manual scoring.
+- **Maps** shows one card per map with its name, mode, picker, scores, current
+  and complete switches, hero bans, and move or remove controls. The toolbar can
+  add a map, reset maps, and reset bans.
+
+Actions that replace or remove match records ask for confirmation. Every
+accepted write offers **Undo last change** for five minutes. The page disables
+its controls when the token is missing, the server is offline, or a request is
+in flight.
+
+`GET /remote/data` feeds the page with the same teams, maps, modes, heroes,
+scenes, and current match that the app has. It is gated by the same remote
+switches, carries no token, and is never cached.
 
 ## Responses
 
@@ -174,7 +214,7 @@ These are the guard responses:
 | Status | Error code | Meaning |
 |---|---|---|
 | 503 | `control_unavailable` | The app has not installed a control bridge. Start the server from the app rather than launching a bare listener. |
-| 401 | `unauthorised` | The bearer token is missing or does not match. |
+| 401 | `unauthorised` | The bearer or HMAC credential is missing, wrong, or not allowed in this mode. |
 | 403 | `loopback_only` | The request did not arrive from `127.0.0.1` or `::1`. |
 | 400 | `stale_timestamp` | The timestamp is outside the 60-second window or the system clock cannot be read. |
 | 400 | `invalid_nonce` | The nonce has an invalid shape. |
@@ -193,16 +233,19 @@ otherwise the replay guard will reject it again.
 
 ## Remote-access boundary
 
-Local network and Tailscale settings change which addresses can load OBS Browser
-Sources only. They do not expose `/control`. The control route accepts loopback
-connections in every build, including when both remote switches are on. Tailscale
-Serve handles `/fgc` and `/` for overlays and their WebSocket; it does not route
-`/control` to a remote device.
+**Local network** and **Tailscale** still decide which addresses can load the
+overlay Browser Sources. They also enable remote control. While either switch is
+on, the server serves `/remote` and `/remote/data` and accepts HMAC-signed
+requests. Bearer requests remain limited to this computer.
+
+Tailscale Serve keeps `/fgc` for prefixed traffic and `/` for the overlay
+WebSocket. The page is reached at `https://<dnsname>/fgc/remote`. Serve can make
+a tailnet request look like a loopback connection, which is why the page always
+signs its requests instead of sending the token.
 
 Funnel and public exposure are not part of this feature. Do not forward the
-overlay port through a router, tunnel or reverse proxy to reach the control API.
-Supporting LAN or Tailscale control requires a separate security design with
-request signing before it can be considered.
+overlay port through a router or public tunnel. D8-5 must be approved and
+designed separately before any public exposure.
 
 ## Troubleshooting
 
@@ -210,7 +253,9 @@ request signing before it can be considered.
 |---|---|
 | The endpoint returns `control_unavailable` | Start the overlay server from the app. The listener is intentionally useless as a standalone control server. |
 | Every request returns `unauthorised` | Copy the current token from **Settings → Local control**. A regenerate invalidates older copies. Keep `Bearer` in the header and do not add quotes. |
-| Requests from another machine return `loopback_only` | That is expected. Run the controller on the same computer as the app. Remote overlay access does not enable remote control. |
+| Requests from another machine return `loopback_only` | A bearer request from another machine is refused. Use the browser page at `/remote` with the control token, or keep hardware clients on the controller computer. |
+| The remote page returns 404 | Turn on **Local network** or **Tailscale** and start the overlay server. The page is not served while both switches are off. |
+| The remote page rejects the token | Use the current token from **Settings → Local control**. A regenerated token must be entered in the page again. |
 | Repeated presses return `replayed_nonce` | The client is resending an old body. Generate a new nonce and current timestamp for each press. |
 | Requests return `rate_limited` | Wait for the one-minute window to expire. The limit is 30 requests per peer per minute. |
 | A scene press does nothing | Confirm the scene is included in the auto-overlay set. The app ignores scenes that are not currently configured. |

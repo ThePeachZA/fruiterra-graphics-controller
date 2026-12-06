@@ -1,75 +1,72 @@
-# Remote browser control — design pass
+# Remote browser control
 
-Status: **draft for owner review**. IDE-002 was started on 2026-11-26; nothing in
-this document is implemented yet. Approval is requested on the decisions in
-§11 before any code is written.
+Status: implemented on `main`. The owner approved the page and its behaviour on
+2026-12-06 after a full loopback review. The second-device case, A94, has not
+been run, so LAN and tailnet control are not yet release-verified.
 
-This document answers the two open questions recorded in IDE-002:
-
-1. Which actions are safe to expose first?
-2. What credential or token model is acceptable for LAN and tailnet use?
-
-It deliberately extends the control API shipped in IMP-003 instead of inventing
-a second one. The authenticated local endpoint, its action enum and its replay
-guard stay the shared foundation.
+This design extends the authenticated control API shipped in IMP-003. It adds a
+standalone page at `/remote`, a read-only snapshot at `/remote/data`, and HMAC
+authentication for non-loopback clients. It does not add a second control API,
+a new schema, or a new overlay wire message.
 
 ---
 
-## 1. Goal and non-goals
+## 1. Purpose
 
-The controller UI is desktop-only. The owner wants to open a small page on
-another device on the local network or the tailnet and press the same Match
-Controller actions available on the desktop app. The page must follow the
-existing **Local network** and **Tailscale** switches and the same URL reveal
-rules as the OBS Browser Sources.
+The Match Controller is desktop-only. An operator running a show wants a phone
+or second laptop on the same LAN or tailnet to change the values that matter
+during a match without walking back to the host machine.
 
-Non-goals for this design:
-
-- **No Funnel or public exposure.** D8-5 remains a separate, unapproved item.
-  Nothing here makes the app reachable from the internet.
-- **No v1 changes.** The payloads, schema, protocol, auto-overlay messages and
-  the seven frozen overlay HTML files are untouched. This is server routing and
-  a standalone page, not a new overlay.
-- **No new visual system.** The page uses the app's existing design tokens and
-  components. No new fonts, assets or CDN dependencies.
-- **No replacement for the desktop controller.** The page exposes a bounded set
-  of live actions, not every edit the desktop UI can make.
-- **No rollout before HMAC and QA.** LAN or Tailscale control is not enabled in
-  a release until HMAC signing and a real second-device QA case (A94) pass.
+The page covers the Match Controller, not the whole app. Config and Talent stay
+on the desktop. Show visibility, scene cycling, the tournament link, saved
+matches, the timer, and the map pool were deliberately left out of the browser
+surface.
 
 ---
 
-## 2. Decisions at a glance
+## 2. Scope and non-goals
 
-| Question | Decision |
-|---|---|
-| One API or two? | **One.** `POST /control` and the `ControlAction` enum are extended, not duplicated. |
-| Credential | The existing control token is the single secret. Loopback clients use bearer; remote clients sign with HMAC-SHA256. |
-| How the page gets the secret | The operator types the token into the page. It stays in JavaScript memory only — never in a URL, `localStorage`, or a request body. |
-| When remote control works | Only when **Local network** or **Tailscale** is on. With both off the page is not served and remote auth is refused. |
-| First action set | The six show actions already shipped in IMP-003. No match-data writes in the first rollout. |
-| Later action sets | Bounded writes first (score ±, timer, advance map); destructive edits deferred behind a confirmation and undo design. |
-| URL shapes | The same pattern as Browser Source URLs: `http://<host-lan-ip>:<port>/remote` and `https://<dnsname>/fgc/remote`. |
+The page can change:
+
+- the active auto-overlay scene, limited to the scenes included in the app;
+- match identity, status, side, format, teams, records, and side swap;
+- the scoring mode, manual series scores, and one-point score adjustments;
+- every map slot: name, mode, picker, scores, current slot, completion, order,
+  inclusion, and hero bans.
+
+It cannot change:
+
+- overlay appearance, branding, theme, team colours, portraits, loser-picks, or
+  ban visibility, all of which live in the Config tab;
+- talent assignments or interview data, which live in the Talent tab;
+- overlay visibility or scene order outside the included auto-overlay set;
+- the timer, saved match library, tournament link, or map pool;
+- any persisted project or asset data outside the current match.
+
+No Funnel or public exposure is part of this work. D8-5 remains a separate,
+unapproved item. No v1 payload, schema, protocol, or frozen overlay file is
+changed by the browser page.
 
 ---
 
-## 3. What stays fixed
+## 3. Fixed contracts
 
-These are contracts, not choices:
+These are not design choices:
 
-- `POST /control` keeps its current JSON body for loopback callers: `action`,
-  `timestamp`, `nonce`, and `scene` for `set_scene`. Stream Deck and Touch Portal
-  examples in `examples/control/` keep working unchanged.
-- The replay rules stay as shipped: timestamp skew at most 60 seconds, nonce
-  retained for five minutes, 30 requests per minute per peer, `no-store` on
-  control responses, and no permissive CORS.
-- The token file stays at `<app data root>\data\control-token` and regenerating
-  the token still revokes every client at once.
-- The Remote access switches keep their current meaning: they decide which
-  addresses can reach the app. They do not gain a new "control" toggle.
-- Tailscale Serve keeps its two paths, `/fgc` for prefixed overlay traffic and
-  `/` for the overlays' WebSocket connection.
-- No overlay file, wire message type, or persisted schema is added or changed.
+- `POST /control` keeps its JSON request shape: `action`, `timestamp`, `nonce`,
+  plus the fields for that action. Loopback clients keep using
+  `Authorization: Bearer <token>`.
+- Replay rules stay as shipped: timestamps within 60 seconds, nonces retained
+  for five minutes, 30 requests per minute per observed peer, `no-store` on
+  every control response, and no permissive CORS on the control surface.
+- The token stays at `<app data root>\data\control-token`. Regenerating it
+  revokes every client at once.
+- The **Local network** and **Tailscale** switches keep their current meaning.
+  They decide which addresses and URLs can reach the app. They do not gain a
+  separate control switch.
+- Tailscale Serve keeps its two paths: `/fgc` for prefixed traffic and `/` for
+  the overlays' WebSocket connection.
+- The seven frozen overlay HTML files are untouched.
 
 ---
 
@@ -81,52 +78,53 @@ Hardware buttons (loopback)          Browser on another device (LAN / tailnet)
         |                                             |
         +------------> POST /control <----------------+
                             |
-                  auth mode chosen by peer + switch state
+                  auth mode chosen by peer and switch state
                             |
-                  replay / rate-limit guards (shared)
+                  replay and rate-limit guards
                             |
                   ControlAction -> UI task -> existing app primitives
                             |
                   existing overlay connection repaints OBS Browser Sources
 ```
 
-There is one endpoint and one action channel. What changes is the **auth mode**
-and the **server-side gating** around the same handler:
+The page is a static HTML document served by the overlay server. It is not a
+Dioxus view inside the desktop app. That keeps it usable on a phone without
+shipping the app UI, and it lets the same file work on a LAN address and behind
+Tailscale Serve.
 
-- **Loopback bearer (shipped).** A local peer sends `Authorization: Bearer
-  <token>`. This is what the Stream Deck and Touch Portal examples do.
-- **Remote HMAC (new).** A non-loopback peer, or a request that arrives through
-  the Tailscale proxy, sends `Authorization: HMAC-SHA256 <signature>` instead.
-  The secret is never transmitted.
+The app pushes a read-only snapshot into the server whenever the current match,
+scene set, or relevant catalog changes. The page reads that snapshot from
+`/remote/data` and renders its controls from it, so teams, maps, modes, heroes,
+and included scenes match the desktop app instead of a hard-coded list.
 
-The browser page is a small static HTML document served by the same overlay
-server. It is deliberately not a Dioxus view inside the desktop app: it has to
-work on a phone without shipping the app UI to the browser.
+The page posts to the relative path `control`. On a LAN address that resolves to
+`/control`. Behind the `/fgc` Tailscale mount it resolves through the same
+prefix, which Serve strips before proxying to the local listener.
 
 ---
 
-## 5. Security model
+## 5. Authentication and gating
 
-### 5.1 One secret, two auth modes
+### 5.1 One secret, two modes
 
-The control token (a UUIDv4) remains the only credential. The app already
-shows, copies and regenerates it in **Settings → Local control**.
+The control token is the only credential. The page never sends it. The operator
+types it into the page, and the page keeps it in a JavaScript variable for the
+lifetime of the tab. Reloading or selecting **Forget token** clears it. It is
+never written to the URL, a cookie, `localStorage`, or a request body.
 
-- **Bearer mode** is accepted from loopback peers exactly as today. The server
-  stores a SHA-256 digest and compares in constant time.
-- **HMAC mode** uses the same token bytes as the signing key. The server must
-  hold the raw token in memory for the lifetime of the bridge. That adds no new
-  exposure: the app already reads the raw token to display it in Settings. The
-  in-memory value must live in a redacted newtype that is never logged,
-  serialised, or included in an error message.
+- **Bearer** is accepted only from a loopback peer. The server stores a SHA-256
+  digest of the token and compares in constant time.
+- **HMAC-SHA256** is accepted only while remote control is enabled. The token is
+  the signing key. The server holds the raw token in memory for the lifetime of
+  the bridge, as it already does to display it in Settings.
 
-Using one secret keeps the operator's mental model simple: **the token is the
-write credential**. Anyone who has it can drive show actions; regenerating it
-revokes every client, local and remote.
+Regenerating the token invalidates bearer clients and open browser pages alike.
+An already-open page keeps signing with the old value until it is reloaded or
+the token is re-entered.
 
-### 5.2 Canonical request and signature
+### 5.2 Canonical message
 
-Remote clients sign the exact bytes they send. For a POST to `/control`:
+The client signs the exact bytes it sends. For a POST to `/control`:
 
 ```text
 FGC-CONTROL-V1
@@ -134,347 +132,333 @@ FGC-CONTROL-V1
 <nonce>
 POST
 /control
-<lowercase-hex SHA-256 of the exact JSON body bytes>
+<lowercase hex SHA-256 of the exact JSON body bytes>
 ```
 
-Each line ends with `\n`. The signature is lowercase hex
+Each line ends with `\n`, including the last one. The signature is lowercase hex
 `HMAC-SHA256(key = <token bytes>, message = <the lines above>)`, sent as:
 
 ```http
 Authorization: HMAC-SHA256 <signature>
 ```
 
-The body already contains `timestamp` and `nonce`; repeating them in the signed
-message makes the replay checks explicit and stops a client from silently
-changing either value after signing. The server reconstructs the message from
-the raw request bytes, the parsed timestamp and nonce, the method and the path,
-then compares the signature in constant time. A malformed or missing signature
-is rejected before the action is parsed further.
+The body already contains `timestamp` and `nonce`. Repeating them in the signed
+message stops a client from changing either value after signing. The server
+rebuilds the message from the raw request bytes, the parsed timestamp and nonce,
+the method, and the path, then compares the signature in constant time.
 
-`FGC-CONTROL-V1` is a domain separator so a signature from another protocol
-cannot be replayed here. A future key-rotation scheme can add a key id without
-changing the message shape.
+`FGC-CONTROL-V1` is a domain separator, so a signature from another protocol
+cannot be replayed here.
 
 ### 5.3 Switch gating
 
-Define `remote_control_enabled = local_network_on || tailscale_on`.
+Remote control is enabled when either remote-access switch is on:
 
-| State | Page | Remote auth | Loopback bearer |
+```text
+remote_control_enabled = local_network_on || tailscale_on
+```
+
+| State | `/remote` and `/remote/data` | HMAC auth | Loopback bearer |
 |---|---|---|---|
-| Both switches off | Not served (404) | Refused | Works as shipped |
-| Local network on | `http://<host-lan-ip>:<port>/remote` | HMAC accepted | Works |
-| Tailscale on | `https://<dnsname>/fgc/remote` | HMAC accepted | Works |
-| Both on | Both URLs, revealed together | HMAC accepted | Works |
+| Both switches off | 404 | Refused | Works as shipped |
+| Local network on | Served on the LAN listener | Accepted | Works |
+| Tailscale on | Served through Serve | Accepted | Works |
+| Both on | Served on both paths | Accepted | Works |
 
-The switches already control the network boundary: with both off the listener
-is loopback-only and Tailscale Serve paths are removed, so there is no route to
-the page at all. The explicit `remote_control_enabled` check is defence in depth
-and gives a clear status line in Settings.
+With both switches off the listener is loopback-only and the Serve paths are
+removed, so there is no remote route to the page at all. The explicit
+`remote_control_enabled` check is defence in depth.
 
-Requests that arrive through Tailscale Serve appear to come from loopback
-because Serve connects to `127.0.0.1`. Peer IP alone therefore cannot distinguish
-a tailnet client from a local one. HMAC is what makes that distinction safe: a
-tailnet client must possess the token and sign; a local hardware client can keep
-using bearer. During implementation, confirm whether Serve adds a forwarding
-header such as `X-Forwarded-For`; if it does, treat such requests as remote for
-logging and rate-limit purposes, but do not rely on the header for authorisation.
+A request that arrives through Tailscale Serve can look like a loopback peer
+because Serve connects to `127.0.0.1`. The page therefore always uses HMAC. The
+docs should not claim that bearer is impossible through Serve; bearer is simply
+intended for same-machine clients.
 
 ### 5.4 Replay and rate limits
 
-The existing guards are reused for both auth modes:
+Both auth modes share the existing guards:
 
-- Timestamp within 60 seconds of the server clock.
-- Nonce 8–128 characters, alphanumeric plus `-` and `_`.
-- Nonce retained for five minutes. The cache key becomes `(peer, nonce)` so two
-  devices using the same random value do not reject each other. Tailnet clients
-  share the proxy's loopback address, so the page generates nonces with
-  `crypto.randomUUID()`; collisions are negligible.
-- 30 requests per minute per observed peer. Tailnet clients share one bucket;
-  that is acceptable for a single-operator tool and is documented as a known
-  limitation rather than silently raised.
-- Every control response, success or error, keeps `Cache-Control: no-store`.
+- timestamp within 60 seconds of the server clock;
+- nonce 8 to 128 characters, alphanumeric plus `-` and `_`;
+- nonce retained for five minutes, keyed by peer and nonce;
+- 30 requests per minute per observed peer;
+- `Cache-Control: no-store` on every response.
 
-### 5.5 Why bearer is not acceptable over the network
+Tailnet clients share one rate-limit bucket because they arrive through the
+proxy. That is acceptable for a single-operator tool and is recorded here as a
+known limitation rather than silently raised.
 
-A bearer token is transmitted with every request. On plain LAN HTTP a passive
-observer could capture it and gain write access; on Tailscale HTTPS the transport
-is protected but the token would still be present in browser history tooling and
-proxy logs. HMAC keeps the secret on the device where the operator typed it and
-sends only a single-use signature. The replay window is short and the signature
-cannot be reused after the nonce expires.
+### 5.5 Why HMAC
 
-### 5.6 Tailscale root handler
+A bearer token travels with every request. On plain LAN HTTP a passive observer
+could capture it and gain write access. On Tailscale HTTPS the transport is
+protected, but the secret would still appear in browser tooling and proxy logs.
+HMAC keeps the secret on the device where the operator typed it and sends only a
+single-use signature. The replay window is short, and the nonce cannot be reused
+after it expires.
 
-The app's root Serve path proxies the whole local listener, so `/control` is
-also reachable at `https://<dnsname>/control`. That does not grant extra
-privilege: the caller still needs the token, which is also the HMAC key. The
-design does not attempt to hide the endpoint behind the proxy. The browser page
-uses the prefixed `/fgc/remote` path for consistency with overlays, and
-implementation may narrow the root Serve target to a WebSocket-only mount if
-testing shows it is safe to do so without breaking A44.
+### 5.6 Snapshot exposure
+
+`/remote/data` is behind the same remote-enabled gate as the page. It carries
+display data such as team names, records, map names, scores, bans, and the
+included scene list. It never carries the token. Anyone who can reach the app
+while remote access is on can read that snapshot, but writes still require the
+token.
 
 ---
 
-## 6. Action set and phasing
+## 6. Browser page
 
-The open question "which actions are safe to expose first" is answered by
-phasing. Every action is a variant of the existing `ControlAction` enum and is
-applied through `AppStore::apply_control_action`, so phase changes do not add a
-new endpoint or a new wire protocol.
+The page is served at `/remote` while remote control is enabled. It uses the
+app's Night Broadcast palette and the bundled Archivo fonts loaded relatively
+from `assets/fonts/`. It adds no fonts, images, or CDN dependencies.
 
-### Phase 1 — show control (ship with the page)
+The header carries the product name, the title **Match control**, and a
+connection pill. A session card holds the token field, **Unlock controls**, and
+**Forget token** once unlocked. One status line inside the toolbar reports the
+last result and the current state. The page is inert until a token is entered:
+every control is disabled while locked, offline, or while a request is pending.
 
-| Action | Why it is safe |
-|---|---|
-| `show` / `hide` | Mirrors the desktop show toggle. A wrong press changes visibility, not the match record. |
-| `force_update` | Resends current state; no state change. |
-| `set_scene` / `next_scene` / `previous_scene` | Session-only auto-overlay selection; already QA'd in A52 and A93. |
+The controls are grouped into four tabs.
 
-These are the six actions already documented in
-[`docs/wiki/Local-Control.md`](wiki/Local-Control.md). No new action names are
-needed for the first rollout.
+### 6.1 Scenes
 
-### Phase 2 — bounded writes (after owner review)
+The Scenes tab renders one button for each scene included in **Auto-overlay
+scenes** in the desktop app. The active scene is pressed. Scenes that are not
+included are not shown, because activating them would fail. If no scene is
+included, the tab says so instead of offering dead buttons.
 
-| Action | Shape | Guard |
+There is no show or hide control, no next or previous scene control, and no
+scene dropdown. Scene changes are session-only and do not produce undo tokens.
+
+### 6.2 Match
+
+The Match tab has two collapsible groups.
+
+**Identity** holds the title, subtitle, scheduled start, format (First to 1
+through First to 4), status (Upcoming, Live, Complete), and the side indicator
+(Neutral, Attack / Defend, Defend / Attack).
+
+**Teams** holds Team A and Team B dropdowns populated from the app's team list,
+the two record fields, and the **Swap sides** toggle. An empty team option
+clears the team.
+
+### 6.3 Score
+
+The Score tab shows the scoring mode. Under **Manual score override** the page
+explains that when the switch is off, the series score follows completed maps.
+
+- In **Derived** mode the manual score fields and **Quick adjust** are hidden.
+- In **Manual** mode the two score fields appear, plus the four one-point
+  adjustment buttons for Team A and Team B.
+
+Score adjustments clamp at zero and switch the match to manual scoring, matching
+the desktop controller.
+
+### 6.4 Maps and bans
+
+The Maps tab renders one card per map slot. Each card carries:
+
+- map name, chosen from the app's map catalog; choosing a name derives its mode;
+- game mode, with a blank value meaning **From map**;
+- chosen-by picker, disabled when the desktop-only loser-picks setting is on;
+- current-map switch and complete switch;
+- Team A and Team B map scores;
+- a **Hero bans** group with the first-ban team and one ban per team, shown only
+  when hero bans are enabled in the app;
+- move up, move down, and remove.
+
+The toolbar offers **Add map** and **Reset maps**. **Reset bans** appears only
+when hero bans are enabled. Bans are merged into the map cards on the remote page
+instead of getting a separate screen.
+
+### 6.5 Confirmation and undo
+
+Actions that replace, remove, insert, reorder, or reset match records open a
+confirmation panel naming the change. Confirm sends the request with
+`confirm: true`; Cancel discards it. Focus moves to Confirm on open and returns
+to the originating control afterwards.
+
+Every accepted write returns a single-use undo token valid for five minutes. The
+toolbar exposes **Undo last change** for that window. Undo restores the snapshot
+captured before the write. It is in-memory only and is lost on restart. Scene
+changes are not writes and have no undo.
+
+The server also requires `confirm: true` for its own destructive action set, so
+a prepared request cannot be completed by a client that omits the field. The
+field is part of the signed body.
+
+### 6.6 States and accessibility
+
+The page handles locked, offline, wrong token, stale request, replayed nonce,
+rate limit, confirmation, pending, success, failure, and no-snapshot states in
+plain language. Controls are real buttons, inputs, selects, and switches with
+labels or accessible names. Tabs use the standard tab roles and arrow-key
+behaviour, the status region is announced, focus is visible, and the layout
+fits a phone with no horizontal overflow. The page respects reduced motion.
+
+---
+
+## 7. Actions
+
+All actions remain variants of the existing `ControlAction` enum. Indices are
+zero-based and numeric. Scores are 0 to 999. Unknown fields, wrong types,
+out-of-range values, and malformed identifiers are rejected as
+`invalid_request`.
+
+### 7.1 Scenes
+
+| Action | Fields | Effect |
 |---|---|---|
-| `score_adjust` | `team: "a" \| "b"`, `delta: 1 \| -1` | Clamped to the score domain; one press, one point. |
-| `timer` | `command: "start" \| "pause" \| "stop"` | Reuses the existing timer methods; idempotent where the desktop UI is. |
-| `advance_map` | no payload | Selects the next enabled map card only; does not edit picks or bans. |
+| `set_scene` | `scene: string` | Includes the scene if needed, then makes it active. |
 
-These are high-value, small writes with an obvious manual correction path on
-the desktop controller. They are not enabled until the owner has reviewed a
-prototype.
+### 7.2 Match
 
-### Phase 3 — deferred, needs its own design
+| Action | Fields | Effect |
+|---|---|---|
+| `set_match_title` | `value: string` | Sets or clears the title. |
+| `set_match_subtitle` | `value: string` | Sets or clears the subtitle. |
+| `set_match_scheduled_at` | `value: string` | Sets or clears a `YYYY-MM-DDTHH:MM` value. |
+| `set_match_first_to` | `score: 1..4` | Sets the format and resizes empty slots. |
+| `set_match_status` | `status: "pre" \| "live" \| "post"` | Sets match status. |
+| `set_match_side` | `side: "neutral" \| "home_attacks" \| "home_defends"` | Sets the side indicator. |
+| `set_match_team` | `team: "a" \| "b"`, `value: id \| ""` | Sets or clears one team. |
+| `set_match_record` | `team: "a" \| "b"`, `value: string \| ""` | Sets or clears a record, maximum 24 characters. |
+| `set_swap_sides` | `enabled: bool` | Flips the teams on the overlay. |
 
-Exact score set, map and ban edits, swap sides, reset maps, and new/load match
-are multi-field or destructive. Exposing them needs a confirmation step and an
-undo story on the page, plus a dedicated QA pass. They are out of scope here.
+### 7.3 Score
 
----
+| Action | Fields | Effect |
+|---|---|---|
+| `set_manual_scoring` | `enabled: bool` | Switches between derived and manual scoring. |
+| `set_manual_score` | `team: "a" \| "b"`, `score: 0..999` | Sets one manual series score. |
+| `score_adjust` | `team: "a" \| "b"`, `delta: 1 \| -1` | Clamps at zero, switches to manual scoring, and applies one point. |
 
-## 7. Browser page
+### 7.4 Maps
 
-- Served as a static HTML document at `/remote` (LAN) and `/fgc/remote`
-  (Tailscale). The same file and JavaScript work for both: a relative POST to
-  `control` resolves to the internal `/control` on LAN and after the `/fgc`
-  prefix is stripped by Serve.
-- **Inert until the operator enters the token.** Loading the page grants
-  nothing. The token is kept in a JavaScript variable for the lifetime of the
-  tab; it is cleared on reload and never written to a URL, cookie or storage.
-- Buttons are rendered only for the enabled action phase. A status area shows
-  the current scene, the last accepted action, and the server's error codes
-  (`unauthorised`, `stale_timestamp`, `replayed_nonce`, `rate_limited`,
-  `control_unavailable`).
-- States that must be designed: server stopped (buttons disabled with an
-  explanation), token not entered, wrong token, stale request, replayed nonce,
-  rate limited, and a successful press.
-- The page is reachable at phone width, works with a keyboard, labels every
-  control, announces status to a screen reader, and respects reduced motion.
-- Visual sign-off from the owner is required before implementation, in line
-  with the project's rule for user-facing surface work.
+| Action | Fields | Effect |
+|---|---|---|
+| `set_map_name` | `index`, `value: string` | Sets a map name and derives its mode. |
+| `set_map_mode` | `index`, `mode: string` | Sets a mode; blank re-derives it from the map. |
+| `set_map_pick` | `index`, `team: "a" \| "b" \| "none"` | Sets the chosen-by team. Refused while loser-picks is on. |
+| `set_map_scores` | `index`, `score_a`, `score_b` | Replaces both map scores. |
+| `set_map_completed` | `index`, `enabled: bool` | Marks a map complete or incomplete. |
+| `set_current_map` | `index` | Highlights one map slot as current. |
+| `clear_current_map` | none | Clears the current map. |
+| `insert_map` | `index` | Inserts a map slot at the index. |
+| `remove_map` | `index` | Removes a map slot. |
+| `move_map` | `index`, `direction: 1 \| -1` | Moves one slot. |
+| `reset_maps` | none | Clears every map slot. |
+| `set_first_ban_team` | `index`, `team: "a" \| "b" \| "none"` | Sets the first-ban team. |
+| `set_hero_ban` | `index`, `team: "a" \| "b"`, `hero: string` | Sets one hero ban; empty clears it. |
+| `reset_hero_bans` | none | Clears every hero ban. |
 
----
+### 7.5 Undo
 
-## 8. Settings and URL reveal
+| Action | Fields | Effect |
+|---|---|---|
+| `undo` | `undo: <token>` | Restores the inverse captured for a previous write. |
 
-No new switch is added. The **Local control** panel gains a short subsection:
-
-- An availability line: **Off** when both remote switches are off, otherwise
-  **Local network**, **Tailscale**, or **Local network + Tailscale**.
-- The remote page URLs appear in the same reveal/hide group as the OBS Browser
-  Source URLs. They follow the existing **Show URLs** control and the `reveal_urls`
-  state, so they are hidden by default and shown together with the overlay URLs.
-- A note that remote requests use HMAC and that the bearer token is the secret
-  to type into the page. Regenerating the token invalidates all remote sessions;
-  an open page loses its in-memory secret on reload.
-
----
-
-## 9. Verification plan
-
-Automated checks in `crates/server/src/control.rs`:
-
-- HMAC accepts a correctly signed canonical request and rejects a tampered
-  body, timestamp, nonce, path or method.
-- Bearer is accepted from a loopback peer and rejected from a non-loopback peer.
-- HMAC is refused when `remote_control_enabled` is false.
-- A replayed `(peer, nonce)` pair is rejected with `replayed_nonce`.
-- Signature comparison is constant time.
-
-Manual QA: add **A94 — Remote browser control from a second device** to
-`docs/manual-qa-runbook.md` §7, alongside A42 (LAN) and A44 (Tailscale). Pass
-conditions:
-
-- With both switches off, neither remote URL resolves and the page is not
-  served.
-- With Local network on, the second PC loads the LAN page, the operator types
-  the token, and `show`/`hide` update the overlays without a reload.
-- With Tailscale on, a second tailnet device loads the HTTPS page and does the
-  same.
-- Both on: both URLs are revealed and both work.
-- Wrong token, stale timestamp, replayed nonce and rate limit return the
-  documented codes and do not change overlay state.
-- Regenerating the token stops the open page from signing further requests.
-- Stopping the server and turning either switch off clean up the page and Serve
-  paths without disturbing unrelated handlers (reuse the A46 teardown check).
+The desktop controller still exposes its own full action set. The control API
+also accepts actions the browser page does not show, such as show, hide, timer,
+tournament, saved matches, and map pool edits. Those remain available to
+hardware clients and future surfaces; they are not part of the browser page.
 
 ---
 
-## 10. Implementation order
+## 8. Remote data endpoint
 
-1. **HMAC foundation.** Add signing and verification to the server with unit
-   tests. No behaviour change for loopback bearer clients.
-2. **Gating and page.** Add `remote_control_enabled`, serve `/remote`, wire the
-   HMAC header into the existing handler, and add the Settings status/URLs.
-3. **LAN QA first.** Run A94 on the LAN path; this is the simpler transport and
-   catches request-shape bugs before HTTPS is involved.
-4. **Tailscale path.** Confirm the `/fgc/remote` route and the root-proxy note
-   in §5.6 on a second tailnet device; complete the Tailscale half of A94.
-5. **Docs.** Update `docs/wiki/Local-Control.md`, `docs/wiki/Remote-Overlays.md`
-   and the examples runbook only after the QA pass.
-6. **Phase 2 actions.** Separate slice after owner review; Phase 3 remains a
-   separate design.
+`GET /remote/data` returns the snapshot the page renders from. It is gated by
+the same remote-enabled check as `/remote` and returns 404 when control is off.
+When no snapshot has been pushed yet it returns 204. Otherwise it returns
+`application/json` with `Cache-Control: no-store`.
 
-D8-5 (Funnel) is not a step in this plan. It needs its own design and approval.
+The snapshot contains:
 
----
+- `teams`: `id`, `tag`, and `name` for every team;
+- `mapNames`, `modeNames`, and `heroes`: sorted, de-duplicated catalog values;
+- `showHeroBans`: whether the app currently shows hero bans;
+- `scenes`: `file` and display `label` for every bundled scene;
+- `includedScenes` and `activeScene`;
+- `match`: title, subtitle, `scheduledAt`, `firstTo`, `status`, `side`, team ids,
+  records, `swapSides`, `loserPicks`, `manualScoring`, series scores,
+  `currentMap`, and a `maps` array with index, name, mode, completion, scores,
+  chosen-by, first-ban team, and the two current bans.
 
-## 11. Owner approval checklist
-
-Please confirm or correct:
-
-- [ ] One secret and one API; bearer stays local, HMAC used for remote.
-- [ ] The browser page is inactive until the token is typed, and the token is
-      never stored in the browser.
-- [ ] Phase 1 exposes only the six existing show actions; score, timer and map
-      writes come later.
-- [ ] Remote URLs follow the Browser Source reveal rules at `/remote` and
-      `/fgc/remote`.
-- [ ] No Funnel, no v1 changes, and A94 must pass before a release enables this.
-- [ ] The Phase 2 write set in §6 is the right order of priority.
+The page polls the endpoint every five seconds while the tab is open, skips a
+poll while the operator is typing, and refreshes immediately after a write. A
+second refresh follows shortly after the write because the control response can
+arrive before the app has pushed the new snapshot.
 
 ---
 
-## 12. Addendum — match-controller actions and destructive edits
+## 9. Entry points and Settings
 
-Owner direction after Phase 1: remote control must also drive the Match
-Controller. The owner approved widening the original seven-action draft to
-**every value exposed by the Match Controller except the Config and Talent
-tabs**. Config (overlay appearance, branding, theme, portraits, loser-picks
-and ban visibility) and Talent (assignments, interview) stay desktop-only.
-This addendum replaces the Phase 1-only action list in §6.
+The page is reached directly at `/remote` on the LAN listener, or at
+`https://<dnsname>/fgc/remote` through Tailscale Serve. The root Serve mount also
+proxies the listener, so `/remote` can be reachable there as well. Possession of
+the URL is not authorisation; the token is still required for writes.
 
-### 12.1 Action set
+Settings currently exposes the overlay Browser Source URLs only. It does not
+list or reveal the remote-control URL. Adding that entry is a discoverability
+follow-up, not part of this implementation. The session card's hint points the
+operator to **Settings → Local control** for the token.
 
-All new actions remain variants of the existing `ControlAction` enum on
-`POST /control`. They use the same bearer/HMAC authentication, replay guard,
-rate limit and UI-task dispatch as Phase 1. All requests are flat JSON objects
-with `action`, `timestamp` and `nonce`; unknown fields, wrong types, negative
-or oversized indices, out-of-range scores, malformed ids and values outside
-the documented sets are rejected as `invalid_request` (422). Indices are
-zero-based and capped at 64; an index that is valid on the wire but beyond the
-current match's slot count is a no-op in the app.
+---
 
-| Tab | Action | Fields | Effect |
-|---|---|---|---|
-| Match | `set_match_title` / `set_match_subtitle` | `value: string` | Sets the match title or subtitle; empty clears it. |
-| Match | `set_match_scheduled_at` | `value: string` | Sets a `YYYY-MM-DDTHH:MM` value; empty clears it. |
-| Match | `set_match_first_to` | `value: 1..4` | Sets the format and resizes empty slots. |
-| Match | `set_match_status` | `status: "pre" \| "live" \| "post"` | Sets match status. |
-| Match | `set_match_side` | `side: "neutral" \| "home_attacks" \| "home_defends"` | Sets the side indicator. |
-| Match | `set_match_tournament` | `value: id \| ""` | Sets or clears the tournament link. |
-| Match | `set_match_team` | `team: "a" \| "b"`, `value: id \| ""` | Sets or clears one team. |
-| Match | `set_match_record` | `team: "a" \| "b"`, `value: string \| ""` | Sets or clears a manual record (max 24 chars). |
-| Match | `set_swap_sides` / `set_manual_scoring` | `enabled: bool` | Toggles side swap or manual score override. |
-| Match | `set_manual_score` | `team: "a" \| "b"`, `score: 0..999` | Sets one manual score. |
-| Match | `score_adjust` | `team: "a" \| "b"`, `delta: 1 \| -1` | Clamps at zero, switches to manual scoring and applies one point. |
-| Match | `save_current_match` | — | Snapshots the current match into the library. |
-| Match | `load_saved_match` / `delete_saved_match` | `id: string` | Loads or deletes a library entry. |
-| Match | `create_match` | — | Replaces the current match with a fresh one. |
-| Timer | `timer` | `command: "start" \| "pause" \| "stop"` | Drives the desktop `TimerController` through a channel registered by the root component; stop resets to the mode's initial seconds. |
-| Timer | `set_timer_mode` | `mode: "count_up" \| "count_down" \| "target" \| "scheduled"` | Sets the counting mode. |
-| Timer | `set_timer_alignment` | `alignment: "left" \| "center" \| "right"` | Sets timer alignment. |
-| Timer | `set_timer_leading_zeroes` / `set_timer_show_hours` / `set_timer_standalone` | `enabled: bool` | Sets the remaining timer display switches. |
-| Maps | `set_current_map` / `clear_current_map` | `index: usize` / — | Sets or clears the current map. |
-| Maps | `set_map_pick` | `index: usize`, `team: "a" \| "b" \| "none"` | Sets a slot's picker. Refused while `loser_picks` is on (a Config-tab switch). |
-| Maps | `set_map_result` | `index: usize`, `outcome: "a" \| "b" \| "draw" \| "unplayed"` | Sets scores (1–0, 0–1, 0–0) and completion; unplayed clears it. |
-| Maps | `set_map_name` / `set_map_mode` | `index: usize`, `value: string` / `mode: string` | Sets a slot name or free-text mode. |
-| Maps | `set_map_scores` | `index: usize`, `score_a: 0..999`, `score_b: 0..999` | Sets both map scores. |
-| Maps | `set_map_completed` | `index: usize`, `enabled: bool` | Marks a slot complete or incomplete. |
-| Maps | `insert_map` / `remove_map` | `index: usize` | Adds or removes one slot. |
-| Maps | `move_map` | `index: usize`, `direction: 1 \| -1` | Moves one slot. |
-| Maps | `reset_maps` | — | Resets all slots. |
-| Maps | `set_first_ban_team` | `index: usize`, `team: "a" \| "b" \| "none"` | Sets the first-ban team. |
-| Maps | `set_hero_ban` | `index: usize`, `team: "a" \| "b"`, `hero: string` | Sets one hero ban; empty clears it. |
-| Maps | `reset_hero_bans` | — | Clears all bans. |
-| Map Pool | `set_map_pool_included` | `name: string`, `enabled: bool` | Adds or removes a pool entry. |
-| Map Pool | `move_map_pool` | `index: usize`, `direction: 1 \| -1` | Moves one pool entry. |
-| — | `undo` | `undo: <token>` | Restores the inverse captured for a previous write. |
+## 10. Verification
 
-### 12.2 Confirmation
+Automated coverage lives with the control server and the app:
 
-Single-field edits (setup fields, timer, current-map selection, map completion
-and score adjustments) are single-step, like Phase 1. Actions that replace,
-remove or reset records are **two-step**: library load/delete/create, map
-pick/result, map name/mode/scores, slot insert/remove/move/reset,
-first-ban-team, hero ban, ban reset, pool membership and pool order.
+- canonical HMAC signing and rejection of tampered bodies, timestamps, nonces,
+  paths, and methods;
+- bearer accepted from loopback and refused elsewhere;
+- HMAC refused while remote control is disabled;
+- replayed nonce, stale timestamp, malformed nonce, and rate limit responses;
+- `confirmation_required` for prepared destructive writes;
+- undo token derivation, single-use consumption, expiry, and `undo_unavailable`;
+- action parsing and app-side application for the exposed match, score, and map
+  actions;
+- gated `/remote` and `/remote/data`, including the 204 no-snapshot response.
 
-1. The first press prepares the action and shows a confirmation panel naming
-   the slot, field and new value. Nothing is sent.
-2. **Confirm** sends the signed request. **Cancel** discards it.
-3. The request carries `confirm: true`; a prepared action sent without it is
-   rejected with `confirmation_required`. The field is part of the signed body,
-   so it cannot be added by a proxy.
+The full workspace gates ran before the owner review: `cargo fmt --all --
+--check`, `cargo check --workspace --all-targets`, `cargo clippy --workspace
+--all-targets -- -D warnings`, `cargo test --workspace`, `git diff --check`, and
+`dx build --desktop`.
 
-This gives the operator a chance to check the slot number on a phone screen
-before a match record changes.
+Loopback browser QA on a debug build covered:
 
-### 12.3 Undo
+- the 404 gate with remote access off, and the page loading with it on;
+- unlock, forget, wrong token, and locked-state disabling;
+- all four tabs, included-only scene buttons, and a live scene switch;
+- format, title, subtitle, scheduled start, status, side, team, record, and swap
+  changes;
+- derived and manual scoring, score entry, and one-point adjustments;
+- map name and mode derivation, picker, scores, current and complete switches,
+  add, move, remove, reset maps, first ban, hero bans, and reset bans;
+- confirmation cancel and confirm, focus return, undo, and the post-write
+  refresh;
+- phone-width layout, keyboard tabs, status announcements, and a clean console.
 
-Every accepted write returns an `undo` token derived from the request nonce in
-the response body: `{"ok":true,"action":...,"undo":"<token>"}`. For the next
-five minutes, `POST /control` with `action: "undo"`, `undo: <token>`, plus a
-fresh timestamp and nonce restores the snapshot captured before the write:
-current match plus library for match/pool edits, timer settings for timer
-configuration, and timer run state for `timer` commands. The app stores the
-inverse in memory only; it is not persisted and is lost on restart. Undo is
-single-use and subject to the same replay and rate-limit guards. A stale or
-already-used undo token returns `undo_unavailable`. The browser page offers an
-**Undo** button in the success status for the duration of the window.
+A94, the second-device LAN and tailnet case, is still pending. It must be run
+before remote control is treated as release-verified. Until then, the loopback
+review is the evidence of record.
 
-Undo does not do cascading repairs, and a timer that has kept running since
-the command will have advanced beyond the restored value.
+---
 
-### 12.4 Page and status
+## 11. Deferred work
 
-The remote page gains a compact **Match** section below Show actions, grouped
-as Match, Score, Timer, Maps, Bans and Map Pool, with one control per action
-in §12.1. Match controls stay disabled while the server is unreachable or the
-token is absent; writes with no current match are accepted by the endpoint but
-no-op in the app. Manual picks are refused while the desktop-only
-`loser_picks` switch is on. Successful actions announce the applied value and
-expose the Undo button; rejected actions show the server's error code in plain
-language and re-enable the controls. Long hero names wrap and the confirm
-panel stays inside the viewport at phone width. Keyboard focus moves into the
-confirm panel on prepare and back to the originating button on cancel/confirm.
-
-### 12.5 Verification
-
-- Server unit and integration tests for each new wire shape, the
-  `confirmation_required` refusal, undo token derivation, single-use undo and
-  invalid indices/fields.
-- App tests for score clamping, loser-pick refusal, ban clearing, undo
-  restoration and no-current-match no-ops, using the existing domain helpers.
-- Second-device QA case A94 is extended with one score adjustment, one timer
-  press, one map pick/result, one hero ban, one confirm/cancel pair and one
-  undo, on both LAN and Tailscale.
-
-### 12.6 Approval checklist
-
-- [x] Expose every Match Controller value except the Config and Talent tabs.
-- [x] Two-step confirmation for record replacement, removal, reset and ban edits.
-- [x] Five-minute in-memory, single-use undo for every accepted write.
-- [x] Match controls disabled without a token or server, and picks blocked by
-      `loser_picks`.
+- **A94 second-device QA.** Run the LAN half and the Tailscale half from another
+  device, including page load, token entry, one write, one confirmation pair,
+  one undo, one auth failure, token regeneration, and teardown. The result is
+  not recorded yet.
+- **Settings discoverability.** Decide whether Settings should reveal the
+  `/remote` URL alongside the overlay URLs.
+- **Frozen overlay clears.** Clearing a title, subtitle, or other string back to
+  empty can lag on the live overlay because the frozen HTML uses truthiness
+  guards. The browser page sends the correct value; changing the frozen overlay
+  needs separate owner approval.
+- **Funnel and public exposure.** D8-5 remains out of scope and unapproved.
+- **Broader action surface.** Timer, show/hide, saved matches, tournament, and
+  map pool are available on the control API but not on the browser page. Adding
+  them later needs its own design and QA pass.

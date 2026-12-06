@@ -6100,3 +6100,71 @@ CORS, and `/health` remained healthy. The owner selected **Approve** after
 reviewing the panel and dialog screenshots. The remote-access and teardown rows
 are operator checks recorded for repeatable QA; no Funnel or public exposure was
 used.
+
+### A94 — Remote browser control from a second device
+
+**Covers:** IDE-002
+
+**Precondition:** Use a disposable `FGC_DATA_DIR` and an isolated WebView profile
+so the operator's token and project are untouched. Build with
+`dx build --desktop` and start the app with a known control token. Have a second
+device on the same LAN and, for the second half, on the same tailnet. The second
+device needs a browser but no copy of the app.
+
+1. Run `cargo fmt --all -- --check`, `cargo check --workspace --all-targets`,
+   `cargo clippy --workspace --all-targets -- -D warnings`,
+   `cargo test --workspace`, `git diff --check` and `dx build --desktop`. The
+   server suite must include the control authentication, confirmation, undo and
+   remote-route tests.
+2. With **Local network** and **Tailscale** both off, confirm `/remote` and
+   `/remote/data` return 404 on the host and cannot be reached from the second
+   device. Confirm a loopback `POST /control` with a bearer token still works.
+3. Enable **Local network** and open `http://<host-lan-ip>:<port>/remote` on the
+   second device. Confirm the page loads with no lede, one status line, four
+   tabs (**Scenes**, **Match**, **Score**, **Maps**), and a locked session.
+   Confirm `/remote/data` returns JSON with `Cache-Control: no-store` and that
+   it returns 204 only when no match snapshot exists.
+4. Enter the token and confirm the session becomes **Unlocked** and every
+   control enables. Check the **Scenes** tab lists only the scenes included in
+   the app's **Auto-overlay scenes**, with the active scene pressed. Switch to
+   another included scene and confirm `/state` reports it as active. Confirm the
+   page offers no show/hide, next/previous scene, tournament, saved-match,
+   timer, or map-pool control.
+5. Change the match title, subtitle, scheduled start, format, status, side, one
+   team, one record and **Swap sides**. Confirm each reaches the desktop state
+   and the overlays without a reload. Confirm the format select works and does
+   not return `invalid_request`.
+6. In **Score**, confirm **Manual score override** off hides both manual fields
+   and **Quick adjust**, and on reveals them. Set both scores, use one A and one
+   B quick adjustment, then switch back to derived. Confirm undo restores the
+   previous values.
+7. In **Maps**, confirm one card per slot with name, mode, chosen-by, current,
+   complete, both scores, hero bans, move and remove. Change a map name and
+   confirm its mode follows the catalog. Clear the mode back to **From map** and
+   confirm it re-derives. Confirm loser-picks disables the chosen-by control when
+   that desktop setting is on. Test a score, first ban, hero ban, current and
+   complete toggle, add, move, remove, reset maps and reset bans. Each
+   destructive change must show the named confirmation; Cancel must restore the
+   prior UI value and focus, Confirm must apply it. Confirm no horizontal
+   overflow at phone width.
+8. Test a wrong token (401), a stale timestamp (400), a replayed nonce (409) and
+   a rate-limit burst (429). Confirm every response keeps `no-store` and no
+   permissive CORS. Confirm the page never puts the token in the URL, storage or
+   a request body. Regenerate the token and confirm the open page can no longer
+   write until the new token is entered.
+9. Repeat the page load, one scene switch, one match write, one map confirmation
+   and one undo through Tailscale at `https://<dnsname>/fgc/remote`. Confirm the
+   root Serve mount does not add a second unauthenticated control path; writes
+   still need the token.
+10. Stop the server and turn both switches off. Confirm the page returns 404,
+    the second device loses access, and any `tailscale serve` paths owned by the
+    app are removed. Confirm the token file remains under the disposable data
+    root and is not part of a project bundle.
+
+**Result: Pending — second-device portion not run.** On 2026-12-06 the assistant
+completed the loopback browser review on a debug build with the app on
+`127.0.0.1:3001`: the four tabs, included-only scenes, match and score changes,
+map cards with merged hero bans, confirm/cancel, undo, token regeneration,
+locked-state disabling, phone-width layout and a clean console all passed. The
+LAN and tailnet steps above have not been run from another device, so A94 is not
+a pass and remote control is not release-verified yet.
