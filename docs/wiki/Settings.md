@@ -10,21 +10,18 @@ button.
 |---|---|
 | **Port** | The port the overlay server listens on. Default `3001`. Enter a value and select **Apply**. A running server restarts on the new port. |
 | **Start server on launch** | Starts the overlay server automatically when the app opens. Off by default. |
-| **Allow LAN connections** | In v1.0.0, binds on all interfaces so another machine can load overlays. Off by default. Post-v1 builds use **Remote access → Local network** instead. |
+| **Remote access** | Two independent switches. **Local network** binds all interfaces so another machine can load overlays. **Tailscale** publishes them through Tailscale Serve under `/fgc`. Both may be on at once, and **Browser sources** lists a URL set for each enabled path. Off by default. |
 | **Asset URLs** | **Served URLs (/assets/…)** keeps messages small. **Inline data URLs** embeds every image in each message. |
 
 > [!NOTE]
-> Post-v1 builds replace **Allow LAN connections** with a **Remote access**
-> panel containing two independent switches: **Local network** and **Tailscale**.
-> Both may be on at the same time. **Browser sources** then shows a separate
-> URL set for each enabled path, and secondary panels such as **Display**,
-> **Asset storage** and **Overlay overrides** start collapsed. Tailscale is not
-> available in the published v1.0.0 release; Funnel is not implemented. See
-> [Remote overlays](Remote-Overlays).
+> Secondary panels such as **Display**, **Asset storage** and **Overlay
+> overrides** start collapsed. Tailscale is not bundled and Funnel is not
+> implemented. See [Remote overlays](Remote-Overlays).
 
 > [!WARNING]
-> Version 1 has no authentication. Turn on **Allow LAN connections** only on a
-> trusted network, and allow the Windows Firewall prompt for private networks.
+> Overlay pages have no authentication; use **Local network** only on a trusted
+> network and allow the Windows Firewall prompt for private networks. Writes to
+> `/control` and the `/remote` page require the **Local control** token.
 
 ## Timer controls
 
@@ -87,14 +84,15 @@ Portal client must be updated afterwards. Regenerating while the server is
 running restarts it so the old token stops working immediately. The token is a
 local secret: do not put it in a URL, screenshot, shared profile or support log.
 
-Local network and Tailscale access change OBS Browser Source URLs only. They do
-not make `/control` reachable from another machine. See
-[Local control](Local-Control) for the request contract and client examples.
+Local network and Tailscale also enable the `/remote` control page. Bearer
+`/control` requests remain loopback-only; the remote page signs its writes with
+HMAC instead of sending the token. See [Local control](Local-Control) for the
+request contract and client examples.
 
 ## Related pages
 
 - [Overlays in OBS](Overlays-in-OBS)
-- [Remote overlays (post-v1)](Remote-Overlays)
+- [Remote overlays](Remote-Overlays)
 - [Local control](Local-Control)
 - [Match Controller](Match-Controller)
 - [Assets](Assets)

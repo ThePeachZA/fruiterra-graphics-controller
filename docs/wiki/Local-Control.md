@@ -1,6 +1,6 @@
 # Local control
 
-Local control is a post-v1 feature for driving show actions and the Match
+Local control is available in v1.1.0 for driving show actions and the Match
 Controller from hardware buttons, touch panels, or the browser page on another
 device. It is one authenticated HTTP endpoint on the overlay server. It does not
 replace the Match Controller, change the overlay protocol, or expose the app
@@ -18,9 +18,9 @@ the overlays.
 There are three parts:
 
 1. **The overlay server** is already running so OBS can load the Browser
-   Sources. In post-v1 builds it also accepts `POST /control` and serves the
-   browser page at `/remote`. A controller on this computer sends a bearer
-   token; a browser on another device signs each request instead.
+   Sources. It also accepts `POST /control` and serves the browser page at
+   `/remote`. A controller on this computer sends a bearer token; a browser on
+   another device signs each request instead.
 2. **The token** is a secret shown in **Settings → Local control**. A Stream
    Deck or Touch Portal action includes it with every request, like a key.
 3. **The app bridge** receives accepted actions from the server. The server does

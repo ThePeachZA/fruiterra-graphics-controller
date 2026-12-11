@@ -1,38 +1,36 @@
 # Remote overlays
 
 > [!IMPORTANT]
-> This page describes remote access added in **post-v1 builds** on the main
-> branch. The published **v1.0.0** release supports loopback and LAN access
-> through **Allow LAN connections**, but it has no **Remote access** panel,
-> Tailscale serving or Funnel. Funnel is not implemented in any build yet.
+> Remote access is available in **v1.1.0**. Configure it in **Settings ->
+> Remote access**. **Local network** and **Tailscale** are independent switches.
+> Funnel and public exposure are not supported.
 
 The overlay server normally listens on `127.0.0.1`. Remote access changes which
 addresses can load the seven OBS Browser Sources; it does not change the overlay
 HTML, the messages or the 1920×1080 Browser Source settings.
 
 > [!WARNING]
-> The authenticated `/control` endpoint is not part of remote access. It remains
-> loopback-only when **Local network** or **Tailscale** is on, and a LAN or
-> tailnet client cannot drive show actions through it. Do not expose the app port
-> through Funnel, a router or a tunnel to work around this boundary. See
+> Overlay pages are not authenticated. Bearer `/control` requests from hardware
+> clients remain loopback-only, while the `/remote` page signs its writes with
+> HMAC and is available whenever **Local network** or **Tailscale** is on. Do not
+> expose the app port through Funnel, a router or a tunnel. See
 > [Local control](Local-Control).
 
 ## Access methods
 
 | Setting | URL shape | Availability |
 |---|---|---|
-| Both switches off | `http://127.0.0.1:<port>/overlays/<file>.html` | Loopback in v1.0.0 and post-v1 |
-| **Local network** on | `http://<host-lan-ip>:<port>/overlays/<file>.html` | LAN in v1.0.0 via **Allow LAN connections**; a switch in post-v1 |
-| **Tailscale** on | `https://<dnsname>/fgc/overlays/<file>.html` | Post-v1 builds |
-| Both switches on | Both URL sets: `http://<host-lan-ip>:<port>/overlays/<file>.html` and `https://<dnsname>/fgc/overlays/<file>.html` | Post-v1 builds |
+| Both switches off | `http://127.0.0.1:<port>/overlays/<file>.html` | Loopback |
+| **Local network** on | `http://<host-lan-ip>:<port>/overlays/<file>.html` | LAN |
+| **Tailscale** on | `https://<dnsname>/fgc/overlays/<file>.html` | Tailscale Serve |
+| Both switches on | Both URL sets: `http://<host-lan-ip>:<port>/overlays/<file>.html` and `https://<dnsname>/fgc/overlays/<file>.html` | Tailscale Serve |
 | Funnel | Not available | Not implemented; do not plan around it |
 
-In post-v1 builds, use **Settings → Remote access**. **Local network** and
-**Tailscale** are separate switches and both may be enabled at the same time.
-When both are on, **Browser sources** lists a labelled set for each path once
-Tailscale detection returns a DNS name: use the LAN set on the local network or
-the Tailscale set on the tailnet. In v1.0.0 the same LAN behaviour is controlled
-by **Allow LAN connections**; there is no Tailscale support.
+Use **Settings -> Remote access**. **Local network** and **Tailscale** are
+separate switches and both may be enabled at the same time. When both are on,
+**Browser sources** lists a labelled set for each path once Tailscale detection
+returns a DNS name: use the LAN set on the local network or the Tailscale set on
+the tailnet.
 
 ## Before you start
 
@@ -85,11 +83,10 @@ client, signed in and connected on the computer running the controller.
 > previous root handler. Check `tailscale serve status` before enabling
 > Tailscale if the machine already serves something at `/`.
 
-## LAN access is unchanged
+## LAN access
 
-For **Local network**, use **Allow LAN connections** in v1.0.0 or turn on
-**Settings → Remote access → Local network** in later builds. Confirm the
-Windows adapter is **Private** and that the inbound rule is **TCP**,
+For **Local network**, turn on **Settings -> Remote access -> Local network**.
+Confirm the Windows adapter is **Private** and that the inbound rule is **TCP**,
 **Private** profile, limited to the **local subnet**. Use this PC's LAN IP in
 place of `127.0.0.1`.
 
@@ -124,7 +121,7 @@ A missing app path is treated as success, so stopping twice is safe.
 | The **Tailscale** switch is disabled | Start Tailscale and sign in. Settings only enables it when the CLI reports a connected client. Select **Refresh** after connecting. |
 | Settings says `waiting for Tailscale address` | Detection has not returned this device's MagicDNS name yet. Wait a moment or select **Refresh**; the app will not invent a local URL when Tailscale is the only enabled path. |
 | The URL still starts with `http://127.0.0.1` with Tailscale on | Detection has not supplied a DNS name. Refresh Tailscale and check that the client reports `Connected as <dnsname> (online)`. |
-| Turning one switch off also turns the other off | That is not expected in post-v1 builds. Record the switch states and report it; **Local network** and **Tailscale** are independent. |
+| Turning one switch off also turns the other off | That is not expected. Record the switch states and report it; **Local network** and **Tailscale** are independent. |
 | The page loads but does not update | Check that `tailscale serve status` contains both `/fgc` and `/`. The root path is required for the overlays' WebSocket. |
 | `tailscale serve status` shows a failed or missing path | Stop and start the server once. If it keeps failing, check whether another service owns port 443 or the root path, and whether your tailnet has HTTPS certificates enabled. |
 | A device cannot open the HTTPS URL | Confirm it is signed in to the same tailnet, that MagicDNS resolves this machine, and that the tailnet ACL permits access to port 443. The app does not manage ACLs. |

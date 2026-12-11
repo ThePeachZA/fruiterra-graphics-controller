@@ -4,7 +4,7 @@
 - [Installation](Installation)
 - [Quick Start](Quick-Start)
 - [Overlays in OBS](Overlays-in-OBS)
-- [Remote overlays (post-v1)](Remote-Overlays)
+- [Remote overlays](Remote-Overlays)
 - [Local control](Local-Control)
 - [Custom overlays](Custom-Overlays)
 - [Teams and Talent](Teams-and-Talent)

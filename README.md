@@ -9,10 +9,11 @@ Windows broadcast control for Overwatch, with OBS-compatible HTML overlays.
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
 > [!NOTE]
-> **Status: v1.0.0.** The domain model, server, overlays, all seven views and
-> the packaging/release workflow are in place. Manual release gates R1–R8 are
-> closed; release evidence and publication status are tracked in
-> [`docs/manual-qa.md`](docs/manual-qa.md). The app is usable from source today.
+> **Status: v1.1.0 release candidate.** The domain model, server, overlays, all
+> seven views and the packaging/release workflow are in place. The v1.0.0
+> release gates are closed; v1.1.0 release evidence and publication status are
+> tracked in [`docs/manual-qa.md`](docs/manual-qa.md). The app is usable from
+> source today.
 
 ## Overview
 
@@ -28,8 +29,12 @@ on Tokio.
 
 ## Features
 
-- **Overlay server** — start, stop and restart the server from the app, copy
+- **Overlay server** - start, stop and restart the server from the app, copy
   Browser Source URLs and watch the connected-client count.
+- **Remote access and local control** - independent **Local network** and
+  **Tailscale** switches, scope-aware Browser Source URLs, an authenticated
+  `/remote` control page for phones and tablets, and a token-protected
+  `/control` endpoint for Stream Deck and Touch Portal.
 - **Teams and talent** — team colours, logos, records and rosters; player roles,
   positions, portraits and featured heroes; talent profiles with an on-air role
   chosen per match assignment. Deleting a team that is still referenced is
@@ -46,17 +51,19 @@ on Tokio.
   details stay editable after generation; participants are arranged in the
   generation preview. Group or bracket fixtures can be pushed straight into
   the current match.
-- **Assets** — a content-addressed image library with bundled and imported
+- **Assets** - a content-addressed image library with bundled and imported
   assets, deduplication by SHA-256, linked hero icons and game modes, fast
-  lazy-loaded thumbnails, and project bundles for moving a setup between
-  machines.
-- **Settings** — overlay port, LAN access, asset URL mode, display options and
-  overlay-folder overrides. Timer settings live in the floating timer widget.
+  lazy-loaded thumbnails, in-place image replacement, and content packs that
+  add artwork from a folder or URL without changing the project. Project
+  bundles move a setup between machines.
+- **Settings** - overlay port, remote access, asset URL mode, display options,
+  project folder and overlay-folder overrides. Timer settings live in the
+  floating timer widget.
 
 ## Overlays
 
-All nine match overlays are served from the overlay server and embedded in the
-executable. A standalone timer overlay is bundled as well.
+All nine match overlays and the standalone timer overlay are served from the
+overlay server and embedded in the executable.
 
 | Overlay | URL |
 |---|---|
@@ -69,6 +76,7 @@ executable. A standalone timer overlay is bundled as well.
 | Casters row | `/overlays/row-casters.html` |
 | Hosts and analysts row | `/overlays/row-hosts.html` |
 | Interview row | `/overlays/row-interviews.html` |
+| Timer (standalone) | `/overlays/timer.html` |
 
 The game overlay puts the team logo on the outer end of each bar and the ban
 block next to the score. Match Controller → Config → Overlay appearance has a
@@ -80,7 +88,6 @@ between the built-in **Night Broadcast** (dark) and **Light** themes. The
 change is applied live, with no restart and no reload of the OBS Browser
 Source. **Import theme file** loads a JSON file of your own to override
 individual colour tokens.
-| Timer (standalone) | `/overlays/timer.html` |
 
 Add each one to OBS as a Browser Source at 1920×1080 with a transparent
 background. The default base URL is `http://127.0.0.1:3001`. A third-party
@@ -240,11 +247,20 @@ install it from the URL
 ## Network and security
 
 - The server binds to localhost by default.
-- **Allow LAN connections** binds `0.0.0.0` so other machines can load
-  overlays. Access relies on a Windows Firewall rule scoped to the **Private**
-  profile and the **local subnet**; set the show network to Private in Windows.
+- **Local network** binds `0.0.0.0` so other machines can load overlays. Access
+  relies on a Windows Firewall rule scoped to the **Private** profile and the
+  **local subnet**; set the show network to Private in Windows.
+- **Tailscale** publishes the same server through Tailscale Serve under `/fgc`
+  (and `/` for the overlay WebSocket). Tailscale is not bundled; Funnel and
+  public exposure are not supported.
+- Overlay pages have **no authentication**. Anyone who can reach the URL can
+  read the overlays, so use a trusted network or your tailnet.
+- `POST /control` requires the **Settings -> Local control** token plus a recent
+  timestamp and single-use nonce. Bearer requests are accepted only from this
+  computer.
+- The `/remote` page appears only while **Local network** or **Tailscale** is
+  on. It requires the control token and signs every write with HMAC-SHA256.
 - CORS is `*` to match the original overlays.
-- There is **no authentication** in v1. Use LAN mode only on a trusted network.
 
 ## Migrating from the Google Sheets workflow
 
@@ -256,11 +272,9 @@ directory is shown above; the old spreadsheets are not read or modified.
 
 - Windows x64 only.
 - No import from the earlier Google Sheets-based workflow.
-- The timer is control-only; there is no bundled timer overlay.
-- No bracket overlay in v1.
+- No bracket overlay, desktop undo/redo, presets, auto-update or custom points.
+- LAN overlay pages are unauthenticated; use a trusted network or Tailscale.
 - Releases are unsigned, so Windows SmartScreen may warn on first run.
-- No undo/redo, presets, multiple scenes, HTTP/Stream Deck API, auto-update,
-  match history or custom points.
 
 ## Troubleshooting
 

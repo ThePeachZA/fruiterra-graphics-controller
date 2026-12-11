@@ -16,8 +16,8 @@ an overlay, put your copy in the **Overlays folder** shown in Settings.
 
 Yes. Your HTML can connect to the same feed as the bundled overlays. See
 [Custom overlays](Custom-Overlays) for the connection code, message types and
-scoreboard fields. Version 1 has no in-app variable inspector or script
-generator; those are separate post-v1 work.
+scoreboard fields. The current release has no in-app variable inspector or
+script generator; those remain planned work.
 
 ### Is there a timer overlay?
 
@@ -96,28 +96,35 @@ you want to change. **Remove** clears them again.
 
 ### Is there a bracket overlay?
 
-Not in version 1. The bracket board is for the operator; it is not a broadcast
+Not in v1.1.0. The bracket board is for the operator; it is not a broadcast
 overlay.
 
 ### Can I run more than one match or scene?
 
 The Match Controller edits one current match at a time. You can save matches to
-the match library, load them later, and export or import the library, but there
-are no presets, multiple scenes or undo/redo in version 1.
+the match library, load them later, and export or import the library. Auto-overlay
+scenes switch which overlays are live, but there are no match presets or desktop
+undo/redo yet.
 
 ### Can I use Stream Deck or an HTTP API?
 
-No. Version 1 has no HTTP control API and no Stream Deck integration.
+Yes, through the local control API. **Settings -> Local control** shows a token
+that a Stream Deck, Touch Portal or other local client sends to `POST /control`
+to show, hide, force an update or change scenes. There is no bundled Stream Deck
+plugin, and hardware requests are accepted only from this computer. The
+authenticated `/remote` page covers match edits from another device.
 
 ### Does LAN mode require a password?
 
-No. There is no authentication in version 1. Use **Allow LAN connections** only
-on a trusted network, and turn it off when you are done.
+Overlay pages have no authentication. Use **Settings -> Remote access -> Local
+network** only on a trusted network, and turn it off when you are done. The
+`/control` endpoint and the `/remote` control page both require the Local
+control token, but anyone who can reach an overlay URL can read that overlay.
 
 ### Can I share overlays over Tailscale?
 
-Not in the published v1.0.0 release. Post-v1 builds add a **Tailscale** switch
-that uses your own client and generates `https://<dnsname>/fgc/overlays/…`
+Yes. Turn on the **Tailscale** switch in **Settings -> Remote access**. It uses
+your own client and generates `https://<dnsname>/fgc/overlays/…`
 URLs. **Local network** is a separate switch in the same panel, so both access
 paths can be on at once and **Browser sources** lists both URL sets. The tailnet
 is the access boundary for Tailscale; the app does not install Tailscale or
@@ -130,7 +137,7 @@ the overlay port through a router or a third-party tunnel.
 
 ### Why does Windows warn about the app?
 
-Version 1 is unsigned. Verify the download against `SHA256SUMS.txt`, then choose
+The build is unsigned. Verify the download against `SHA256SUMS.txt`, then choose
 **More info → Run anyway** if you trust the source.
 
 ### Does it update itself?
@@ -140,7 +147,7 @@ data is kept.
 
 ### Does it run on macOS or Linux?
 
-No. Version 1 is Windows x64 only.
+No. The app is Windows x64 only.
 
 ### Where is my data?
 
@@ -171,7 +178,7 @@ the app there and select **Import project…**.
 
 ### Why do the overlays use a different font?
 
-Version 1 bundles Archivo under the neutral `FGC Display*` family names. It is
+The app bundles Archivo under the neutral `FGC Display*` family names. It is
 licensed for redistribution and served locally, so there are no runtime font
 downloads. The layout and protocol are unchanged. The typeface is not Apotek;
 Archivo was selected during v1 QA, and Saira remains bundled as a reversible
@@ -179,7 +186,7 @@ fallback.
 
 ### Can I add custom points or match history?
 
-Not in version 1. These are recorded as post-v1 work. The current release covers
+Not yet. These remain planned work. The current release covers
 single- and double-elimination brackets, round-robin groups, tiebreakers,
 multi-stage group-to-playoff events and pushing a fixture to the current match.
 
