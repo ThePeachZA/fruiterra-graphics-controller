@@ -197,7 +197,7 @@ pub fn TournamentView() -> Element {
     let mut generation_error = use_signal(String::new);
     let mut preview = use_signal(|| None::<GenerationPreview>);
     let mut stage_reset_target = use_signal(|| None::<StageResetTarget>);
-    let mut tournaments_open = use_signal(|| true);
+    let mut start_target = use_signal(|| None::<Tournament>);
 
     let tournaments = state.read().tournaments.clone();
     let teams = state.read().teams.clone();
@@ -262,9 +262,41 @@ pub fn TournamentView() -> Element {
         .map(|preview| format!("{}-{:?}", preview.target.id, preview.kind))
         .unwrap_or_default();
 
+    let on_start_tournament = EventHandler::new(move |_| {
+        let source = state
+            .read()
+            .tournaments
+            .iter()
+            .find(|tournament| selected_id().as_ref() == Some(&tournament.id))
+            .cloned();
+        if let Some(source) = source {
+            generation_error.set(String::new());
+            start_target.set(Some(source));
+        }
+    });
+
+    let on_commit_start = EventHandler::new(move |tournament: Tournament| {
+        let next_tab = match tournament.format {
+            BracketFormat::RoundRobin | BracketFormat::MultiStage => TournamentTab::Groups,
+            BracketFormat::SingleElim | BracketFormat::DoubleElim => TournamentTab::Board,
+        };
+        store.commit_tournament(tournament);
+        start_target.set(None);
+        tab.set(next_tab);
+        board.set(BoardState::default());
+        generation_error.set(String::new());
+        preview.set(None);
+        focus_element_later(&format!("fgc-tournament-tab-{}", next_tab.key()));
+    });
+
+    let on_cancel_start = EventHandler::new(move |_| {
+        start_target.set(None);
+        focus_element_later("fgc-start-tournament");
+    });
+
     rsx! {
         div { class: "fgc-view",
-            div { class: if tournaments_open() { "fgc-tournaments" } else { "fgc-tournaments fgc-tournaments--collapsed" },
+            div { class: "fgc-tournaments",
                 Panel {
                     title: format!("Tournaments ({})", tournaments.len()),
                     div { class: "fgc-tournaments__header",
@@ -284,24 +316,8 @@ pub fn TournamentView() -> Element {
                             },
                             "+ New tournament"
                         }
-                        Button {
-                            id: "fgc-tournaments-toggle",
-                            variant: ButtonVariant::Ghost,
-                            size: ButtonSize::IconSm,
-                            aria_label: if tournaments_open() { "Hide tournament list" } else { "Show tournament list" },
-                            aria_expanded: tournaments_open(),
-                            aria_controls: "fgc-tournaments-list",
-                            onclick: move |_| {
-                                let next = !tournaments_open();
-                                tournaments_open.set(next);
-                                if !next {
-                                    focus_element_later("fgc-tournaments-toggle");
-                                }
-                            },
-                            if tournaments_open() { "▴" } else { "▾" }
-                        }
                     }
-                    div { id: "fgc-tournaments-list", class: "fgc-tournaments__region", hidden: !tournaments_open(),
+                    div { id: "fgc-tournaments-list", class: "fgc-tournaments__region",
                         if tournaments.is_empty() {
                             div { class: "fgc-asset-empty",
                                 p { class: "fgc-asset-empty__title", "No tournaments yet." }
@@ -365,6 +381,7 @@ pub fn TournamentView() -> Element {
                         on_push: move |target| push_target.set(Some(target)),
                         on_reset_stage,
                         on_preview,
+                        on_start: on_start_tournament,
                         generation_error,
                     }
                 } else {
@@ -552,6 +569,16 @@ pub fn TournamentView() -> Element {
                 teams: teams.clone(),
                 on_cancel: on_cancel_preview,
                 on_commit: on_commit_preview,
+            }
+        }
+
+        if let Some(tournament) = start_target() {
+            StartTournamentDialog {
+                key: "start-{tournament.id}",
+                tournament,
+                teams: teams.clone(),
+                on_cancel: on_cancel_start,
+                on_start: on_commit_start,
             }
         }
     }
@@ -759,6 +786,36 @@ fn reordered_seed_ids(
     };
     next.insert(index.min(next.len()), dragged.clone());
     next
+}
+
+/// Builds a started tournament from the selected configuration and seed order.
+fn prepare_started_tournament(
+    mut target: Tournament,
+    ordered_entrants: Vec<TeamId>,
+    format: BracketFormat,
+    first_to: u8,
+    grand_finals_reset: bool,
+    group_count: usize,
+) -> Result<Tournament, String> {
+    if ordered_entrants.len() < 2 {
+        return Err("Add at least two teams before starting.".to_owned());
+    }
+    target.format = format;
+    target.default_first_to = first_to.clamp(1, 4);
+    target.grand_finals_reset = grand_finals_reset;
+    core_set_entrants(&mut target, ordered_entrants);
+    match format {
+        BracketFormat::SingleElim => core_generate_single_elimination(&mut target),
+        BracketFormat::DoubleElim => core_generate_double_elimination(&mut target),
+        BracketFormat::RoundRobin => core_generate_round_robin(&mut target, group_count.max(1)),
+        BracketFormat::MultiStage => {
+            core_generate_multistage(&mut target, group_count.max(1))
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    core_refresh_tournament(&mut target);
+    target.status = TournamentStatus::InProgress;
+    Ok(target)
 }
 
 /// Clears every transient signal that belongs to a preview drag.
@@ -1325,6 +1382,242 @@ fn GenerationPreviewDialog(
     }
 }
 
+/// Final start dialog: seeding and configuration before a tournament begins.
+#[component]
+fn StartTournamentDialog(
+    tournament: Tournament,
+    teams: Vec<Team>,
+    on_cancel: EventHandler<()>,
+    on_start: EventHandler<Tournament>,
+) -> Element {
+    let generated = tournament_is_generated(&tournament);
+    let mut selected_format = use_signal(|| tournament.format);
+    let mut first_to = use_signal(|| tournament.default_first_to);
+    let mut grand_finals_reset = use_signal(|| tournament.grand_finals_reset);
+    let mut group_count = use_signal(|| 2usize);
+    let mut seed_order = use_signal(|| {
+        entrants_in_seed_order(&tournament)
+            .into_iter()
+            .map(|entrant| entrant.team_id)
+            .collect::<Vec<_>>()
+    });
+    let mut error = use_signal(String::new);
+
+    let team_names: HashMap<TeamId, String> = teams
+        .iter()
+        .map(|team| (team.id.clone(), team.name.clone()))
+        .collect();
+    let order = seed_order();
+    let entrant_count = order.len();
+    let group_format = matches!(
+        selected_format(),
+        BracketFormat::RoundRobin | BracketFormat::MultiStage
+    );
+    let reset_visible = matches!(
+        selected_format(),
+        BracketFormat::DoubleElim | BracketFormat::MultiStage
+    );
+    let on_move_seed = EventHandler::new(move |(index, delta): (usize, isize)| {
+        let mut next = seed_order();
+        let Some(target) = index.checked_add_signed(delta) else {
+            return;
+        };
+        if target >= next.len() {
+            return;
+        }
+        next.swap(index, target);
+        seed_order.set(next);
+    });
+    let start = move |_| {
+        let ordered = seed_order();
+        let target = tournament.clone();
+        let result = if generated {
+            let mut target = target;
+            target.status = TournamentStatus::InProgress;
+            Ok(target)
+        } else {
+            prepare_started_tournament(
+                target,
+                ordered,
+                selected_format(),
+                first_to(),
+                grand_finals_reset(),
+                group_count(),
+            )
+        };
+        match result {
+            Ok(target) => on_start.call(target),
+            Err(message) => error.set(message),
+        }
+    };
+
+    rsx! {
+        Dialog {
+            class: "fgc-start-tournament-dialog",
+            open: true,
+            on_open_change: move |is_open: bool| if !is_open { on_cancel.call(()) },
+            DialogTitle { "Start tournament" }
+            DialogDescription {
+                "Confirm the seeding and settings. The entrant list locks when the tournament starts."
+            }
+            div { class: "fgc-start-tournament",
+                section { class: "fgc-start-tournament__config",
+                    h3 { "Settings" }
+                    if generated {
+                        p { class: "fgc-note",
+                            "This tournament already has a bracket. Starting keeps the current bracket and marks it live."
+                        }
+                    } else {
+                        div { class: "fgc-form-row",
+                            Field { label: "Format".to_owned(),
+                                select {
+                                    class: "fgc-native-select",
+                                    aria_label: "Tournament format",
+                                    value: "{format_key(selected_format())}",
+                                    onchange: move |event| {
+                                        selected_format.set(format_from_key(&event.value()));
+                                    },
+                                    for format in [
+                                        BracketFormat::SingleElim,
+                                        BracketFormat::DoubleElim,
+                                        BracketFormat::RoundRobin,
+                                        BracketFormat::MultiStage,
+                                    ] {
+                                        option {
+                                            value: "{format_key(format)}",
+                                            selected: format == selected_format(),
+                                            "{format_label(format)}"
+                                        }
+                                    }
+                                }
+                            }
+                            Field { label: "First to".to_owned(),
+                                select {
+                                    class: "fgc-native-select",
+                                    aria_label: "First to",
+                                    value: "{first_to()}",
+                                    onchange: move |event| {
+                                        if let Ok(value) = event.value().parse::<u8>() {
+                                            first_to.set(value);
+                                        }
+                                    },
+                                    for value in 1..=4u8 {
+                                        option {
+                                            value: "{value}",
+                                            selected: value == first_to(),
+                                            "First to {value}"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if group_format {
+                            Field { label: "Groups".to_owned(),
+                                select {
+                                    class: "fgc-native-select",
+                                    aria_label: "Group count",
+                                    value: "{group_count()}",
+                                    onchange: move |event| {
+                                        if let Ok(value) = event.value().parse::<usize>() {
+                                            group_count.set(value.max(1));
+                                        }
+                                    },
+                                    for value in 1..=entrant_count.max(1) {
+                                        option {
+                                            value: "{value}",
+                                            selected: value == group_count(),
+                                            "{value} group(s)"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if reset_visible {
+                            ToggleRow {
+                                title: "Grand-final reset".to_owned(),
+                                hint: Some("Replay the grand final when the losers-bracket team wins.".to_owned()),
+                                Switch {
+                                    checked: grand_finals_reset(),
+                                    aria_label: "Grand-final reset",
+                                    on_checked_change: move |enabled: bool| grand_finals_reset.set(enabled),
+                                }
+                            }
+                        }
+                    }
+                }
+                section { class: "fgc-start-tournament__seeds",
+                    h3 { "Seeding" }
+                    if generated {
+                        p { class: "fgc-note", "Entrant seeds are locked after generation." }
+                    } else {
+                        p { class: "fgc-note", "Use the arrows to reorder. Seed 1 is the top seed." }
+                    }
+                    if order.is_empty() {
+                        p { class: "fgc-empty", "Add at least two teams before starting." }
+                    } else {
+                        ol { class: "fgc-start-tournament__seed-list",
+                            for (index, team_id) in order.iter().enumerate() {
+                                {
+                                    let name = team_names
+                                        .get(team_id)
+                                        .cloned()
+                                        .unwrap_or_else(|| team_id.to_string());
+                                    let up = on_move_seed;
+                                    let down = on_move_seed;
+                                    rsx! {
+                                        li { key: "{team_id}", class: "fgc-start-tournament__seed-row",
+                                            span { class: "fgc-start-tournament__seed-number", "{index + 1}" }
+                                            span { class: "fgc-start-tournament__seed-name", "{name}" }
+                                            if !generated {
+                                                div { class: "fgc-start-tournament__seed-actions",
+                                                    Button {
+                                                        variant: ButtonVariant::Ghost,
+                                                        size: ButtonSize::Sm,
+                                                        disabled: index == 0,
+                                                        aria_label: "Move {name} up",
+                                                        onclick: move |_| up.call((index, -1)),
+                                                        "Up"
+                                                    }
+                                                    Button {
+                                                        variant: ButtonVariant::Ghost,
+                                                        size: ButtonSize::Sm,
+                                                        disabled: index + 1 >= order.len(),
+                                                        aria_label: "Move {name} down",
+                                                        onclick: move |_| down.call((index, 1)),
+                                                        "Down"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !error().is_empty() {
+                p { class: "fgc-note fgc-start-tournament__error", role: "alert", "{error()}" }
+            }
+            div { class: "fgc-dialog-actions",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    id: "fgc-start-tournament-cancel",
+                    onclick: move |_| on_cancel.call(()),
+                    "Cancel"
+                }
+                Button {
+                    variant: ButtonVariant::Primary,
+                    id: "fgc-start-tournament-confirm",
+                    disabled: entrant_count < 2,
+                    onclick: start,
+                    "Start tournament"
+                }
+            }
+        }
+    }
+}
+
 /// Bracket preview that reuses the live Bracket card layout, centred columns
 /// and connector geometry, with preview-only slot dragging.
 #[component]
@@ -1501,6 +1794,7 @@ fn TournamentDetail(
     on_push: EventHandler<PushTarget>,
     on_reset_stage: EventHandler<StageResetTarget>,
     on_preview: EventHandler<GenerationRequest>,
+    on_start: EventHandler<()>,
     generation_error: Signal<String>,
 ) -> Element {
     let tournament_id = tournament.id.clone();
@@ -1532,6 +1826,16 @@ fn TournamentDetail(
                     span {
                         class: "fgc-tournament__status fgc-tournament__status--{status_key(tournament.status)}",
                         "{status_label(tournament.status)}"
+                    }
+                    if tournament.status == TournamentStatus::Setup {
+                        Button {
+                            id: "fgc-start-tournament",
+                            variant: ButtonVariant::Primary,
+                            size: ButtonSize::Sm,
+                            disabled: tournament.entrants.len() < 2,
+                            onclick: move |_| on_start.call(()),
+                            "Start tournament"
+                        }
                     }
                     Button {
                         variant: ButtonVariant::Destructive,
@@ -1565,6 +1869,8 @@ fn TournamentDetail(
                     SetupTab {
                         tournament: tournament.clone(),
                         teams: teams.clone(),
+                        on_tab,
+                        on_start,
                     }
                 },
                 TournamentTab::Board => rsx! {
@@ -1604,10 +1910,20 @@ fn TournamentDetail(
 // ---------------------------------------------------------------------------
 
 #[component]
-fn SetupTab(tournament: Tournament, teams: Vec<Team>) -> Element {
+fn SetupTab(
+    tournament: Tournament,
+    teams: Vec<Team>,
+    on_tab: EventHandler<TournamentTab>,
+    on_start: EventHandler<()>,
+) -> Element {
     let store = use_context::<AppStore>();
     let generated = tournament_is_generated(&tournament);
     let tournament_id = tournament.id.clone();
+    let started = tournament.status != TournamentStatus::Setup;
+    let group_stage = matches!(
+        tournament.format,
+        BracketFormat::RoundRobin | BracketFormat::MultiStage
+    );
     let entrants = entrants_in_seed_order(&tournament);
     let entrant_ids: HashSet<TeamId> = entrants
         .iter()
@@ -1624,7 +1940,6 @@ fn SetupTab(tournament: Tournament, teams: Vec<Team>) -> Element {
     let format_id = tournament_id.clone();
     let first_to_id = tournament_id.clone();
     let reset_id = tournament_id.clone();
-    let status_id = tournament_id.clone();
     let add_id = tournament_id.clone();
 
     rsx! {
@@ -1685,19 +2000,13 @@ fn SetupTab(tournament: Tournament, teams: Vec<Team>) -> Element {
                         }
                     }
                     Field { label: "Status".to_owned(),
-                        select {
-                            class: "fgc-native-select",
-                            aria_label: "Tournament status",
-                            value: "{status_key(tournament.status)}",
-                            onchange: move |event| {
-                                store.set_tournament_status(&status_id, status_from_key(&event.value()));
-                            },
-                            for status in [TournamentStatus::Setup, TournamentStatus::InProgress, TournamentStatus::Completed] {
-                                option {
-                                    value: "{status_key(status)}",
-                                    selected: status == tournament.status,
-                                    "{status_label(status)}"
-                                }
+                        div { class: "fgc-tournament-status-field",
+                            span {
+                                class: "fgc-tournament__status fgc-tournament__status--{status_key(tournament.status)}",
+                                "{status_label(tournament.status)}"
+                            }
+                            span { class: "fgc-field__hint",
+                                "Updates automatically from match results."
                             }
                         }
                     }
@@ -1824,6 +2133,44 @@ fn SetupTab(tournament: Tournament, teams: Vec<Team>) -> Element {
                 }
             }
 
+            div { class: "fgc-tournament-start",
+                div {
+                    p { class: "fgc-tournament-start__title",
+                        if started { "Tournament in progress" } else { "Ready to play" }
+                    }
+                    p { class: "fgc-note",
+                        if started {
+                            if group_stage {
+                                "Open the groups to record results and push matches."
+                            } else {
+                                "Open the bracket to record results and push matches."
+                            }
+                        } else {
+                            "Choose seeding and settings, then generate the bracket."
+                        }
+                    }
+                }
+                Button {
+                    variant: ButtonVariant::Primary,
+                    disabled: entrants.len() < 2,
+                    onclick: move |_| {
+                        if started {
+                            on_tab.call(if group_stage {
+                                TournamentTab::Groups
+                            } else {
+                                TournamentTab::Board
+                            });
+                        } else {
+                            on_start.call(());
+                        }
+                    },
+                    if started {
+                        if group_stage { "Open groups" } else { "Open board" }
+                    } else {
+                        "Start tournament"
+                    }
+                }
+            }
         }
     }
 }
@@ -4005,14 +4352,6 @@ fn status_key(status: TournamentStatus) -> &'static str {
     }
 }
 
-fn status_from_key(value: &str) -> TournamentStatus {
-    match value {
-        "in-progress" => TournamentStatus::InProgress,
-        "completed" => TournamentStatus::Completed,
-        _ => TournamentStatus::Setup,
-    }
-}
-
 fn editable_match_status(status: BracketMatchStatus) -> BracketMatchStatus {
     match status {
         BracketMatchStatus::Completed => BracketMatchStatus::Completed,
@@ -4218,6 +4557,35 @@ mod tests {
         let first = &target.winners[0].matches[0];
         assert_eq!(first.slot1, Some(ids[0].clone()));
         assert_eq!(first.slot2, Some(ids[2].clone()));
+    }
+
+    #[test]
+    fn start_tournament_generates_and_marks_in_progress() {
+        let ids: Vec<TeamId> = (0..4).map(|_| TeamId::new()).collect();
+        let source = fgc_core::new_tournament("Start", BracketFormat::SingleElim);
+
+        let started =
+            prepare_started_tournament(source, ids.clone(), BracketFormat::SingleElim, 3, true, 1)
+                .expect("starting should succeed");
+
+        assert_eq!(started.status, TournamentStatus::InProgress);
+        assert_eq!(started.default_first_to, 3);
+        assert_eq!(started.entrants[0].team_id, ids[0]);
+        assert!(has_bracket_rounds(&started));
+    }
+
+    #[test]
+    fn start_tournament_multistage_stays_in_progress() {
+        let ids: Vec<TeamId> = (0..8).map(|_| TeamId::new()).collect();
+        let source = fgc_core::new_tournament("Start", BracketFormat::MultiStage);
+
+        let started =
+            prepare_started_tournament(source, ids.clone(), BracketFormat::MultiStage, 2, false, 2)
+                .expect("starting should succeed");
+
+        assert_eq!(started.status, TournamentStatus::InProgress);
+        assert_eq!(started.default_first_to, 2);
+        assert_eq!(started.groups.len(), 2);
     }
 
     #[test]

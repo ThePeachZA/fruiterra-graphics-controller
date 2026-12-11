@@ -50,19 +50,17 @@ impl Destination {
         }
     }
 
-    /// One-sentence description shown on placeholder pages.
+    /// Short description shown in the page header.
     #[must_use]
     pub const fn blurb(self) -> &'static str {
         match self {
-            Self::Overlay => "Run the overlay server and copy the Browser Source URLs into OBS.",
-            Self::Settings => "Overlay network settings and timer display defaults.",
-            Self::Talent => "Manage casters, panel members and interviewers.",
-            Self::Teams => "Manage teams, colours, logos and player rosters.",
-            Self::MatchController => {
-                "Prepare the current match, maps, hero bans, talent and timer."
-            }
-            Self::Tournament => "Build brackets, run groups and publish standings.",
-            Self::Assets => "Import and organise the images used by every overlay.",
+            Self::Overlay => "Server, scenes, theme, and Browser Source URLs.",
+            Self::Settings => "Network, access, control, and project.",
+            Self::Talent => "Casters, panel members, and interviewers.",
+            Self::Teams => "Teams, colours, logos, and rosters.",
+            Self::MatchController => "Live match, maps, talent, and map pool.",
+            Self::Tournament => "Brackets, groups, and standings.",
+            Self::Assets => "Images for matches, teams, and overlays.",
         }
     }
 

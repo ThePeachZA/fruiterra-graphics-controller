@@ -100,6 +100,9 @@ pub fn validate_and_repair(state: &mut AppState) -> Vec<Repair> {
 
         clamp_first_to(&mut current.first_to, "match.firstTo", &mut repairs);
 
+        current.map_pool.sort();
+        current.map_pool.dedup();
+
         let before = current.maps.len();
         trim_trailing_empty_maps_for_first_to(current);
         if current.maps.len() != before {

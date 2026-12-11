@@ -85,6 +85,8 @@
     color: var(--fgc-text);
 }
 
+ .fgc-nav-toggle--footer { margin-bottom: var(--fgc-space-2); }
+
 .fgc-nav-toggle:focus-visible {
     outline: 2px solid var(--fgc-accent);
     outline-offset: 1px;
@@ -166,7 +168,7 @@
     .fgc-nav__label,
     .fgc-nav__soon,
     .fgc-nav-toggle__label,
-    .fgc-sidebar__footer
+    .fgc-sidebar__meta
 ) {
     position: absolute;
     width: 1px;
@@ -188,6 +190,9 @@
 .fgc-app--compact-nav .fgc-nav-toggle {
     justify-content: center;
     padding-inline: 0;
+}
+.fgc-app--compact-nav .fgc-sidebar__footer {
+    padding-inline: var(--fgc-space-2);
 }
 
 .fgc-app--compact-nav .fgc-nav__item--active {
@@ -257,7 +262,8 @@
 .fgc-content {
     flex: 1 1 auto;
     min-height: 0;
-    padding: var(--fgc-space-4) var(--fgc-space-5) var(--fgc-space-5);
+    padding: var(--fgc-space-4) var(--fgc-space-5)
+        calc(var(--fgc-space-5) + var(--fgc-timer-clearance));
     overflow-y: auto;
 }
 
@@ -535,7 +541,7 @@
         .fgc-nav__label,
         .fgc-nav__soon,
         .fgc-nav-toggle__label,
-        .fgc-sidebar__footer
+        .fgc-sidebar__meta
     ) {
         position: absolute;
         width: 1px;
@@ -557,6 +563,9 @@
     .fgc-nav-toggle {
         justify-content: center;
         padding-inline: 0;
+    }
+    .fgc-sidebar__footer {
+        padding-inline: var(--fgc-space-2);
     }
 
     .fgc-nav__item--active {

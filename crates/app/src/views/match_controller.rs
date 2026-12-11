@@ -10,9 +10,8 @@ use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
 use fgc_core::{
-    AssetCategory, AssetId, Match, MatchStatus, PlayerId, Scoring, Side, Talent, TalentId,
-    TalentSlot, TalentType, Team, TeamId, TeamSide, ThemePreset, TournamentId, default_map_slots,
-    empty_hero_bans, team_record as core_team_record,
+    AssetCategory, Match, MatchStatus, PlayerId, Scoring, Side, Talent, TalentId, TalentType, Team,
+    TeamId, TeamSide, TournamentId, empty_hero_bans, team_record as core_team_record,
 };
 use fgc_protocol::AssetCatalog;
 use fgc_server::ServerStatus;
@@ -21,10 +20,9 @@ use crate::components::asset_picker::AssetPicker;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Disclosure, Field, Panel};
+use crate::components::{CollapsiblePanel, Disclosure, Panel, ToggleRow};
 use crate::state::AppStore;
 use crate::timer::{TimerController, broadcast_tick};
-use crate::views::overlay::OverlayUrls;
 
 /// The Match Controller tabs, in display order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,9 +33,9 @@ enum MatchTab {
     Maps,
     /// Caster, panel and interview assignments.
     Talent,
-    /// Ordered map pool for the map-pool overlay.
+    /// Alphabetical map pool for the map-pool overlay.
     MapPool,
-    /// Overlay appearance, branding and Browser Source URLs.
+    /// Overlay-facing match behaviour.
     Config,
 }
 
@@ -250,277 +248,280 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
         .map_or_else(String::new, |id| id.as_str().to_owned());
 
     rsx! {
-        div { class: "fgc-grid fgc-grid--two",
-            Panel {
-                title: "Match info".to_owned(),
-                div { class: "fgc-form-row",
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Title" }
-                        Input {
-                            value: "{match_state.title}",
-                            placeholder: "e.g. Grand Finals",
-                            oninput: move |event: FormEvent| store.update_match(|current| current.title = event.value()),
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Subtitle" }
-                        Input {
-                            value: "{match_state.subtitle}",
-                            placeholder: "e.g. Week 4",
-                            oninput: move |event: FormEvent| store.update_match(|current| current.subtitle = event.value()),
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Scheduled start" }
-                        Input {
-                            r#type: "datetime-local",
-                            value: "{match_state.scheduled_at.clone().unwrap_or_default()}",
-                            aria_label: "Scheduled start",
-                            oninput: move |event: FormEvent| {
-                                store.set_match_scheduled_at(event.value());
-                            },
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Format" }
-                        select {
-                            class: "fgc-native-select",
-                            value: "{match_state.first_to}",
-                            onchange: move |event| {
-                                if let Ok(value) = event.value().parse::<u8>() {
-                                    store.set_match_first_to(value);
-                                }
-                            },
-                            for value in 1..=4u8 {
-                                option {
-                                    value: "{value}",
-                                    selected: value == match_state.first_to,
-                                    "First to {value}"
-                                }
-                            }
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Status" }
-                        select {
-                            class: "fgc-native-select",
-                            value: match match_state.status {
-                                MatchStatus::Pre => "pre",
-                                MatchStatus::Live => "live",
-                                MatchStatus::Post => "post",
-                            },
-                            onchange: move |event| {
-                                let status = match event.value().as_str() {
-                                    "live" => MatchStatus::Live,
-                                    "post" => MatchStatus::Post,
-                                    _ => MatchStatus::Pre,
-                                };
-                                store.set_match_status(status);
-                            },
-                            option { value: "pre", "Upcoming" }
-                            option { value: "live", "Live" }
-                            option { value: "post", "Complete" }
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Side indicator" }
-                        select {
-                            class: "fgc-native-select",
-                            value: "{match_state.side.as_u8()}",
-                            onchange: move |event| {
-                                let side = match event.value().as_str() {
-                                    "1" => Side::HomeAttacks,
-                                    "2" => Side::HomeDefends,
-                                    _ => Side::Neutral,
-                                };
-                                store.set_match_side(side);
-                            },
-                            option { value: "0", "Neutral" }
-                            option { value: "1", "Attack / Defend" }
-                            option { value: "2", "Defend / Attack" }
-                        }
-                    }
-                }
-            }
-
-            Panel {
-                title: "Teams".to_owned(),
-                label { class: "fgc-field",
-                    span { class: "fgc-field__label", "Tournament" }
-                    select {
-                        class: "fgc-native-select",
-                        value: "{tournament_value}",
-                        onchange: move |event| {
-                            let value = event.value();
-                            store.update_match(|current| {
-                                current.tournament_id = if value.is_empty() {
-                                    None
-                                } else {
-                                    Some(TournamentId::from_raw(value))
-                                };
-                            });
-                        },
-                        option { value: "", "No tournament" }
-                        for tournament in tournaments.iter() {
-                            option {
-                                key: "{tournament.id}",
-                                value: "{tournament.id}",
-                                selected: tournament.id.as_str() == tournament_value.as_str(),
-                                "{tournament.name}"
-                            }
-                        }
-                    }
-                }
-                p { class: "fgc-note", "{record_note}" }
-                div { class: "fgc-match-teams",
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Team A" }
-                        select {
-                            class: "fgc-native-select",
-                            value: "{team_a_value}",
-                            onchange: move |event| {
-                                let value = event.value();
-                                store.set_match_team(
-                                    TeamSide::A,
-                                    if value.is_empty() { None } else { Some(TeamId::from_raw(value)) },
-                                );
-                            },
-                            option { value: "", "Select team" }
-                            for team in teams.iter() {
-                                option {
-                                    key: "{team.id}",
-                                    value: "{team.id}",
-                                    selected: team.id.as_str() == team_a_value.as_str(),
-                                    "{team.tag} — {team.name}"
-                                }
-                            }
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Team A record" }
-                        Input {
-                            value: "{record_a_value}",
-                            placeholder: "{record_a_auto}",
-                            maxlength: "24",
-                            aria_label: "Team A record",
-                            oninput: move |event: FormEvent| {
-                                let value = event.value();
-                                store.update_match(move |current| {
-                                    current.team_a_record = (!value.trim().is_empty()).then_some(value);
-                                });
-                            },
-                        }
-                    }
-                    div { class: "fgc-match-teams__swap",
-                        span { "VS" }
-                        Switch {
-                            checked: match_state.swap_sides,
-                            aria_label: "Swap sides",
-                            on_checked_change: move |checked| {
-                                store.update_match(|current| current.swap_sides = checked);
-                            },
-                        }
-                        span { class: "fgc-note", "Swap sides" }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Team B" }
-                        select {
-                            class: "fgc-native-select",
-                            value: "{team_b_value}",
-                            onchange: move |event| {
-                                let value = event.value();
-                                store.set_match_team(
-                                    TeamSide::B,
-                                    if value.is_empty() { None } else { Some(TeamId::from_raw(value)) },
-                                );
-                            },
-                            option { value: "", "Select team" }
-                            for team in teams.iter() {
-                                option {
-                                    key: "{team.id}",
-                                    value: "{team.id}",
-                                    selected: team.id.as_str() == team_b_value.as_str(),
-                                    "{team.tag} — {team.name}"
-                                }
-                            }
-                        }
-                    }
-                    label { class: "fgc-field",
-                        span { class: "fgc-field__label", "Team B record" }
-                        Input {
-                            value: "{record_b_value}",
-                            placeholder: "{record_b_auto}",
-                            maxlength: "24",
-                            aria_label: "Team B record",
-                            oninput: move |event: FormEvent| {
-                                let value = event.value();
-                                store.update_match(move |current| {
-                                    current.team_b_record = (!value.trim().is_empty()).then_some(value);
-                                });
-                            },
-                        }
-                    }
-                }
-            }
-
-            Panel {
-                title: "Score".to_owned(),
-                div { class: "fgc-match-score",
-                    div { class: "fgc-match-score__team",
-                        span { class: "fgc-match-score__tag", "{team_a_tag}" }
-                        span { class: "fgc-match-score__value", "{score_a}" }
-                    }
-                    span { class: "fgc-match-score__dash", "–" }
-                    div { class: "fgc-match-score__team",
-                        span { class: "fgc-match-score__tag", "{team_b_tag}" }
-                        span { class: "fgc-match-score__value", "{score_b}" }
-                    }
-                }
-                p { class: "fgc-note",
-                    if manual {
-                        "Manual score override."
-                    } else {
-                        "Derived from completed map wins; draws are ignored."
-                    }
-                }
-                div { class: "fgc-toggle-row",
-                    div { class: "fgc-toggle-row__text",
-                        p { class: "fgc-toggle-row__title", "Manual score override" }
-                        p { class: "fgc-toggle-row__hint", "Enter the match score directly." }
-                    }
-                    Switch {
-                        checked: manual,
-                        aria_label: "Manual score override",
-                        on_checked_change: move |checked| store.set_manual_scoring(checked),
-                    }
-                }
-                if manual {
+        div { class: "fgc-match-setup",
+            div { class: "fgc-match-setup__column",
+                Panel {
+                    title: "Match info".to_owned(),
                     div { class: "fgc-form-row",
                         label { class: "fgc-field",
-                            span { class: "fgc-field__label", "{team_a_tag}" }
+                            span { class: "fgc-field__label", "Title" }
                             Input {
-                                r#type: "number",
-                                value: "{manual_a}",
+                                value: "{match_state.title}",
+                                placeholder: "e.g. Grand Finals",
+                                oninput: move |event: FormEvent| store.update_match(|current| current.title = event.value()),
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Subtitle" }
+                            Input {
+                                value: "{match_state.subtitle}",
+                                placeholder: "e.g. Week 4",
+                                oninput: move |event: FormEvent| store.update_match(|current| current.subtitle = event.value()),
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Scheduled start" }
+                            Input {
+                                r#type: "datetime-local",
+                                value: "{match_state.scheduled_at.clone().unwrap_or_default()}",
+                                aria_label: "Scheduled start",
                                 oninput: move |event: FormEvent| {
-                                    store.set_manual_score(TeamSide::A, parse_score(&event.value()));
+                                    store.set_match_scheduled_at(event.value());
                                 },
                             }
                         }
                         label { class: "fgc-field",
-                            span { class: "fgc-field__label", "{team_b_tag}" }
+                            span { class: "fgc-field__label", "Format" }
+                            select {
+                                class: "fgc-native-select",
+                                value: "{match_state.first_to}",
+                                onchange: move |event| {
+                                    if let Ok(value) = event.value().parse::<u8>() {
+                                        store.set_match_first_to(value);
+                                    }
+                                },
+                                for value in 1..=4u8 {
+                                    option {
+                                        value: "{value}",
+                                        selected: value == match_state.first_to,
+                                        "First to {value}"
+                                    }
+                                }
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Status" }
+                            select {
+                                class: "fgc-native-select",
+                                value: match match_state.status {
+                                    MatchStatus::Pre => "pre",
+                                    MatchStatus::Live => "live",
+                                    MatchStatus::Post => "post",
+                                },
+                                onchange: move |event| {
+                                    let status = match event.value().as_str() {
+                                        "live" => MatchStatus::Live,
+                                        "post" => MatchStatus::Post,
+                                        _ => MatchStatus::Pre,
+                                    };
+                                    store.set_match_status(status);
+                                },
+                                option { value: "pre", "Upcoming" }
+                                option { value: "live", "Live" }
+                                option { value: "post", "Complete" }
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Side indicator" }
+                            select {
+                                class: "fgc-native-select",
+                                value: "{match_state.side.as_u8()}",
+                                onchange: move |event| {
+                                    let side = match event.value().as_str() {
+                                        "1" => Side::HomeAttacks,
+                                        "2" => Side::HomeDefends,
+                                        _ => Side::Neutral,
+                                    };
+                                    store.set_match_side(side);
+                                },
+                                option { value: "0", "Neutral" }
+                                option { value: "1", "Attack / Defend" }
+                                option { value: "2", "Defend / Attack" }
+                            }
+                        }
+                    }
+                }
+
+                Panel {
+                    title: "Teams".to_owned(),
+                    label { class: "fgc-field",
+                        span { class: "fgc-field__label", "Tournament" }
+                        select {
+                            class: "fgc-native-select",
+                            value: "{tournament_value}",
+                            onchange: move |event| {
+                                let value = event.value();
+                                store.update_match(|current| {
+                                    current.tournament_id = if value.is_empty() {
+                                        None
+                                    } else {
+                                        Some(TournamentId::from_raw(value))
+                                    };
+                                });
+                            },
+                            option { value: "", "No tournament" }
+                            for tournament in tournaments.iter() {
+                                option {
+                                    key: "{tournament.id}",
+                                    value: "{tournament.id}",
+                                    selected: tournament.id.as_str() == tournament_value.as_str(),
+                                    "{tournament.name}"
+                                }
+                            }
+                        }
+                    }
+                    p { class: "fgc-note", "{record_note}" }
+                    div { class: "fgc-match-teams",
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Team A" }
+                            select {
+                                class: "fgc-native-select",
+                                value: "{team_a_value}",
+                                onchange: move |event| {
+                                    let value = event.value();
+                                    store.set_match_team(
+                                        TeamSide::A,
+                                        if value.is_empty() { None } else { Some(TeamId::from_raw(value)) },
+                                    );
+                                },
+                                option { value: "", "Select team" }
+                                for team in teams.iter() {
+                                    option {
+                                        key: "{team.id}",
+                                        value: "{team.id}",
+                                        selected: team.id.as_str() == team_a_value.as_str(),
+                                        "{team.tag} — {team.name}"
+                                    }
+                                }
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Team A record" }
                             Input {
-                                r#type: "number",
-                                value: "{manual_b}",
+                                value: "{record_a_value}",
+                                placeholder: "{record_a_auto}",
+                                maxlength: "24",
+                                aria_label: "Team A record",
                                 oninput: move |event: FormEvent| {
-                                    store.set_manual_score(TeamSide::B, parse_score(&event.value()));
+                                    let value = event.value();
+                                    store.update_match(move |current| {
+                                        current.team_a_record = (!value.trim().is_empty()).then_some(value);
+                                    });
+                                },
+                            }
+                        }
+                        div { class: "fgc-match-teams__swap",
+                            span { "VS" }
+                            Switch {
+                                checked: match_state.swap_sides,
+                                aria_label: "Swap sides",
+                                on_checked_change: move |checked| {
+                                    store.update_match(|current| current.swap_sides = checked);
+                                },
+                            }
+                            span { class: "fgc-note", "Swap sides" }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Team B" }
+                            select {
+                                class: "fgc-native-select",
+                                value: "{team_b_value}",
+                                onchange: move |event| {
+                                    let value = event.value();
+                                    store.set_match_team(
+                                        TeamSide::B,
+                                        if value.is_empty() { None } else { Some(TeamId::from_raw(value)) },
+                                    );
+                                },
+                                option { value: "", "Select team" }
+                                for team in teams.iter() {
+                                    option {
+                                        key: "{team.id}",
+                                        value: "{team.id}",
+                                        selected: team.id.as_str() == team_b_value.as_str(),
+                                        "{team.tag} — {team.name}"
+                                    }
+                                }
+                            }
+                        }
+                        label { class: "fgc-field",
+                            span { class: "fgc-field__label", "Team B record" }
+                            Input {
+                                value: "{record_b_value}",
+                                placeholder: "{record_b_auto}",
+                                maxlength: "24",
+                                aria_label: "Team B record",
+                                oninput: move |event: FormEvent| {
+                                    let value = event.value();
+                                    store.update_match(move |current| {
+                                        current.team_b_record = (!value.trim().is_empty()).then_some(value);
+                                    });
                                 },
                             }
                         }
                     }
                 }
             }
+            div { class: "fgc-match-setup__column",
+                Panel {
+                    title: "Score".to_owned(),
+                    div { class: "fgc-match-score",
+                        div { class: "fgc-match-score__team",
+                            span { class: "fgc-match-score__tag", "{team_a_tag}" }
+                            span { class: "fgc-match-score__value", "{score_a}" }
+                        }
+                        span { class: "fgc-match-score__dash", "–" }
+                        div { class: "fgc-match-score__team",
+                            span { class: "fgc-match-score__tag", "{team_b_tag}" }
+                            span { class: "fgc-match-score__value", "{score_b}" }
+                        }
+                    }
+                    p { class: "fgc-note",
+                        if manual {
+                            "Manual score override."
+                        } else {
+                            "Derived from completed map wins; draws are ignored."
+                        }
+                    }
+                    div { class: "fgc-toggle-row",
+                        div { class: "fgc-toggle-row__text",
+                            p { class: "fgc-toggle-row__title", "Manual score override" }
+                            p { class: "fgc-toggle-row__hint", "Enter the match score directly." }
+                        }
+                        Switch {
+                            checked: manual,
+                            aria_label: "Manual score override",
+                            on_checked_change: move |checked| store.set_manual_scoring(checked),
+                        }
+                    }
+                    if manual {
+                        div { class: "fgc-form-row",
+                            label { class: "fgc-field",
+                                span { class: "fgc-field__label", "{team_a_tag}" }
+                                Input {
+                                    r#type: "number",
+                                    value: "{manual_a}",
+                                    oninput: move |event: FormEvent| {
+                                        store.set_manual_score(TeamSide::A, parse_score(&event.value()));
+                                    },
+                                }
+                            }
+                            label { class: "fgc-field",
+                                span { class: "fgc-field__label", "{team_b_tag}" }
+                                Input {
+                                    r#type: "number",
+                                    value: "{manual_b}",
+                                    oninput: move |event: FormEvent| {
+                                        store.set_manual_score(TeamSide::B, parse_score(&event.value()));
+                                    },
+                                }
+                            }
+                        }
+                    }
+                }
 
-            MatchLibraryPanel { saved: saved_matches, teams }
+                MatchLibraryPanel { saved: saved_matches, teams }
+            }
         }
     }
 }
@@ -647,11 +648,7 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
     let maps = match_state.maps.clone();
     let bans = match_state.hero_bans.clone();
     let map_count = maps.len();
-    let expected_maps = default_map_slots(match_state.first_to);
-    let mut custom_names = use_signal(BTreeMap::<usize, String>::new);
-    let mut custom_modes = use_signal(BTreeMap::<usize, String>::new);
-    let mut custom_hero_a = use_signal(BTreeMap::<usize, String>::new);
-    let mut custom_hero_b = use_signal(BTreeMap::<usize, String>::new);
+
     let map_names: Vec<String> = catalog
         .in_category(AssetCategory::Map)
         .map(|asset| asset.name.clone())
@@ -672,7 +669,7 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
         div { class: "fgc-view",
             div { class: "fgc-match__section-header",
                 p { class: "fgc-note",
-                    "{map_count} map slot(s); first to {match_state.first_to} defaults to {expected_maps}. The first map is picked by {team_a_label}; later maps follow the loser of the previous map when loser picks is enabled. A map's mode follows its game mode in Assets; choose Custom to override one slot."
+                    "{map_count} map slots for a first-to-{match_state.first_to} series. The first map is picked by {team_a_label}; later maps follow the previous map's loser when loser picks is on. A map's mode follows the selected map."
                 }
                 div { class: "fgc-actions",
                     Button {
@@ -702,58 +699,13 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                 for (index, map) in maps.into_iter().enumerate() {
                     {
                         let catalog_for_name = catalog.clone();
-                        let catalog_for_custom_name = catalog.clone();
                         let catalog_for_mode = catalog.clone();
                         let ban = bans.get(index).cloned().unwrap_or_else(empty_hero_bans);
                         let ban_team_a = ban.team_a.first().cloned().unwrap_or_default();
                         let ban_team_b = ban.team_b.first().cloned().unwrap_or_default();
-                        let custom_a = custom_hero_a.peek().contains_key(&index);
-                        let custom_b = custom_hero_b.peek().contains_key(&index);
-                        let hero_a_draft = custom_hero_a
-                            .peek()
-                            .get(&index)
-                            .cloned()
-                            .unwrap_or_else(|| ban_team_a.clone());
-                        let hero_b_draft = custom_hero_b
-                            .peek()
-                            .get(&index)
-                            .cloned()
-                            .unwrap_or_else(|| ban_team_b.clone());
-                        let hero_a_value = if custom_a {
-                            "__custom__".to_owned()
-                        } else {
-                            ban_team_a.clone()
-                        };
-                        let hero_b_value = if custom_b {
-                            "__custom__".to_owned()
-                        } else {
-                            ban_team_b.clone()
-                        };
                         let is_current = match_state.current_map == Some(index);
                         let chosen_by = map.chosen_by;
                         let loser_picks = match_state.loser_picks;
-                        let name_is_custom = custom_names.peek().contains_key(&index);
-                        let name_draft = custom_names
-                            .peek()
-                            .get(&index)
-                            .cloned()
-                            .unwrap_or_else(|| map.name.clone());
-                        let name_value = if name_is_custom {
-                            "__custom__".to_owned()
-                        } else {
-                            map.name.clone()
-                        };
-                        let mode_is_custom = custom_modes.peek().contains_key(&index);
-                        let mode_draft = custom_modes
-                            .peek()
-                            .get(&index)
-                            .cloned()
-                            .unwrap_or_else(|| map.game_mode_name.clone());
-                        let mode_value = if mode_is_custom {
-                            "__custom__".to_owned()
-                        } else {
-                            map.game_mode_name.clone()
-                        };
                         let label = format!("Map {}", index + 1);
                         rsx! {
                             Panel {
@@ -766,52 +718,18 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                                             select {
                                                 class: "fgc-native-select",
                                                 aria_label: "Map name",
-                                                value: name_value,
+                                                value: "{map.name}",
                                                 onchange: move |event| {
                                                     let value = event.value();
-                                                    if value == "__custom__" {
-                                                        let draft = custom_names
-                                                            .peek()
-                                                            .get(&index)
-                                                            .cloned()
-                                                            .unwrap_or_default();
-                                                        custom_names.write().insert(index, draft.clone());
-                                                        let mode = catalog_for_name.game_mode_for_map_name(&draft);
-                                                        store.set_map_name(index, &draft, &mode);
-                                                    } else {
-                                                        custom_names.write().remove(&index);
-                                                        let mode = catalog_for_name.game_mode_for_map_name(&value);
-                                                        store.set_map_name(index, &value, &mode);
-                                                    }
+                                                    let mode = catalog_for_name.game_mode_for_map_name(&value);
+                                                    store.set_map_name(index, &value, &mode);
                                                 },
                                                 option { value: "", "Select a map" }
                                                 for name in map_names.iter() {
                                                     option { value: "{name}", selected: *name == map.name, "{name}" }
                                                 }
                                                 if !map.name.is_empty() && !map_names.contains(&map.name) {
-                                                    option {
-                                                        value: "{map.name}",
-                                                        selected: name_value == map.name,
-                                                        "{map.name} (imported)"
-                                                    }
-                                                }
-                                                option {
-                                                    value: "__custom__",
-                                                    selected: name_is_custom,
-                                                    "Custom…"
-                                                }
-                                            }
-                                            if name_is_custom {
-                                                Input {
-                                                    value: name_draft,
-                                                    aria_label: "Custom map name",
-                                                    placeholder: "Type a map name",
-                                                    oninput: move |event: FormEvent| {
-                                                        let value = event.value();
-                                                        custom_names.write().insert(index, value.clone());
-                                                        let mode = catalog_for_custom_name.game_mode_for_map_name(&value);
-                                                        store.set_map_name(index, &value, &mode);
-                                                    },
+                                                    option { value: "{map.name}", selected: true, "{map.name} (imported)" }
                                                 }
                                             }
                                         }
@@ -820,57 +738,22 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                                             select {
                                                 class: "fgc-native-select",
                                                 aria_label: "Game mode",
-                                                value: mode_value,
+                                                value: "{map.game_mode_name}",
                                                 onchange: move |event| {
                                                     let value = event.value();
-                                                    if value == "__custom__" {
-                                                        let draft = custom_modes
-                                                            .peek()
-                                                            .get(&index)
-                                                            .cloned()
-                                                            .unwrap_or_default();
-                                                        custom_modes.write().insert(index, draft.clone());
-                                                        store.set_map_mode(index, &draft);
+                                                    if value.is_empty() {
+                                                        let derived = catalog_for_mode.game_mode_for_map_name(&map.name);
+                                                        store.set_map_name(index, &map.name, &derived);
                                                     } else {
-                                                        custom_modes.write().remove(&index);
-                                                        if value.is_empty() {
-                                                            let derived = catalog_for_mode
-                                                                .game_mode_for_map_name(&map.name);
-                                                            store.set_map_name(index, &map.name, &derived);
-                                                        } else {
-                                                            store.set_map_mode(index, &value);
-                                                        }
+                                                        store.set_map_mode(index, &value);
                                                     }
                                                 },
                                                 option { value: "", "From map" }
                                                 for name in mode_names.iter() {
                                                     option { value: "{name}", selected: *name == map.game_mode_name, "{name}" }
                                                 }
-                                                if !map.game_mode_name.is_empty()
-                                                    && !mode_names.contains(&map.game_mode_name)
-                                                {
-                                                    option {
-                                                        value: "{map.game_mode_name}",
-                                                        selected: mode_value == map.game_mode_name,
-                                                        "{map.game_mode_name} (imported)"
-                                                    }
-                                                }
-                                                option {
-                                                    value: "__custom__",
-                                                    selected: mode_is_custom,
-                                                    "Custom…"
-                                                }
-                                            }
-                                            if mode_is_custom {
-                                                Input {
-                                                    value: mode_draft,
-                                                    aria_label: "Custom game mode",
-                                                    placeholder: "Type a game mode",
-                                                    oninput: move |event: FormEvent| {
-                                                        let value = event.value();
-                                                        custom_modes.write().insert(index, value.clone());
-                                                        store.set_map_mode(index, &value);
-                                                    },
+                                                if !map.game_mode_name.is_empty() && !mode_names.contains(&map.game_mode_name) {
+                                                    option { value: "{map.game_mode_name}", selected: true, "{map.game_mode_name} (imported)" }
                                                 }
                                             }
                                         }
@@ -981,136 +864,69 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                                     }
 
                                     if show_bans {
-                                        Disclosure {
-                                            class: "fgc-disclosure--compact fgc-map-slot__bans",
-                                            title: "Hero bans".to_owned(),
-                                                div { class: "fgc-form-row",
-                                                    label { class: "fgc-field",
-                                                        span { class: "fgc-field__label", "First ban" }
-                                                        select {
-                                                            class: "fgc-native-select",
-                                                            aria_label: "First ban team",
-                                                            value: match ban.first_ban_team {
-                                                                Some(TeamSide::A) => "A",
-                                                                Some(TeamSide::B) => "B",
-                                                                None => "",
-                                                            },
-                                                            onchange: move |event| {
-                                                                let side = match event.value().as_str() {
-                                                                    "A" => Some(TeamSide::A),
-                                                                    "B" => Some(TeamSide::B),
-                                                                    _ => None,
-                                                                };
-                                                                store.set_first_ban_team(index, side);
-                                                            },
-                                                            option { value: "", "—" }
-                                                            option { value: "A", "{team_a_label}" }
-                                                            option { value: "B", "{team_b_label}" }
-                                                        }
+                                        div { class: "fgc-map-slot__bans",
+                                            p { class: "fgc-map-slot__bans-title", "Hero bans" }
+                                            div { class: "fgc-form-row",
+                                                label { class: "fgc-field",
+                                                    span { class: "fgc-field__label", "First ban" }
+                                                    select {
+                                                        class: "fgc-native-select",
+                                                        aria_label: "First ban team",
+                                                        value: match ban.first_ban_team {
+                                                            Some(TeamSide::A) => "A",
+                                                            Some(TeamSide::B) => "B",
+                                                            None => "",
+                                                        },
+                                                        onchange: move |event| {
+                                                            let side = match event.value().as_str() {
+                                                                "A" => Some(TeamSide::A),
+                                                                "B" => Some(TeamSide::B),
+                                                                _ => None,
+                                                            };
+                                                            store.set_first_ban_team(index, side);
+                                                        },
+                                                        option { value: "", "—" }
+                                                        option { value: "A", "{team_a_label}" }
+                                                        option { value: "B", "{team_b_label}" }
                                                     }
-                                                    label { class: "fgc-field",
-                                                        span { class: "fgc-field__label", "{team_a_label} ban" }
-                                                        select {
-                                                            class: "fgc-native-select",
-                                                            aria_label: "{team_a_label} ban",
-                                                            value: hero_a_value,
-                                                            onchange: move |event| {
-                                                                let value = event.value();
-                                                                if value == "__custom__" {
-                                                                    let draft = custom_hero_a
-                                                                        .peek()
-                                                                        .get(&index)
-                                                                        .cloned()
-                                                                        .unwrap_or_default();
-                                                                    custom_hero_a.write().insert(index, draft.clone());
-                                                                    store.set_hero_ban(index, TeamSide::A, &draft);
-                                                                } else {
-                                                                    custom_hero_a.write().remove(&index);
-                                                                    store.set_hero_ban(index, TeamSide::A, &value);
-                                                                }
-                                                            },
-                                                            option { value: "", "—" }
-                                                            for name in heroes.iter() {
-                                                                option { value: "{name}", selected: *name == ban_team_a, "{name}" }
-                                                            }
-                                                            if !ban_team_a.is_empty() && !heroes.contains(&ban_team_a) {
-                                                                option {
-                                                                    value: "{ban_team_a}",
-                                                                    selected: hero_a_value == ban_team_a,
-                                                                    "{ban_team_a} (imported)"
-                                                                }
-                                                            }
-                                                            option {
-                                                                value: "__custom__",
-                                                                selected: custom_a,
-                                                                "Custom…"
-                                                            }
+                                                }
+                                                label { class: "fgc-field",
+                                                    span { class: "fgc-field__label", "{team_a_label} ban" }
+                                                    select {
+                                                        class: "fgc-native-select",
+                                                        aria_label: "{team_a_label} ban",
+                                                        value: "{ban_team_a}",
+                                                        onchange: move |event| {
+                                                            store.set_hero_ban(index, TeamSide::A, &event.value());
+                                                        },
+                                                        option { value: "", "-" }
+                                                        for name in heroes.iter() {
+                                                            option { value: "{name}", selected: *name == ban_team_a, "{name}" }
                                                         }
-                                                        if custom_a {
-                                                            Input {
-                                                                value: hero_a_draft,
-                                                                aria_label: "Custom {team_a_label} ban",
-                                                                placeholder: "Type a hero name",
-                                                                oninput: move |event: FormEvent| {
-                                                                    let value = event.value();
-                                                                    custom_hero_a.write().insert(index, value.clone());
-                                                                    store.set_hero_ban(index, TeamSide::A, &value);
-                                                                },
-                                                            }
-                                                        }
-                                                    }
-                                                    label { class: "fgc-field",
-                                                        span { class: "fgc-field__label", "{team_b_label} ban" }
-                                                        select {
-                                                            class: "fgc-native-select",
-                                                            aria_label: "{team_b_label} ban",
-                                                            value: hero_b_value,
-                                                            onchange: move |event| {
-                                                                let value = event.value();
-                                                                if value == "__custom__" {
-                                                                    let draft = custom_hero_b
-                                                                        .peek()
-                                                                        .get(&index)
-                                                                        .cloned()
-                                                                        .unwrap_or_default();
-                                                                    custom_hero_b.write().insert(index, draft.clone());
-                                                                    store.set_hero_ban(index, TeamSide::B, &draft);
-                                                                } else {
-                                                                    custom_hero_b.write().remove(&index);
-                                                                    store.set_hero_ban(index, TeamSide::B, &value);
-                                                                }
-                                                            },
-                                                            option { value: "", "—" }
-                                                            for name in heroes.iter() {
-                                                                option { value: "{name}", selected: *name == ban_team_b, "{name}" }
-                                                            }
-                                                            if !ban_team_b.is_empty() && !heroes.contains(&ban_team_b) {
-                                                                option {
-                                                                    value: "{ban_team_b}",
-                                                                    selected: hero_b_value == ban_team_b,
-                                                                    "{ban_team_b} (imported)"
-                                                                }
-                                                            }
-                                                            option {
-                                                                value: "__custom__",
-                                                                selected: custom_b,
-                                                                "Custom…"
-                                                            }
-                                                        }
-                                                        if custom_b {
-                                                            Input {
-                                                                value: hero_b_draft,
-                                                                aria_label: "Custom {team_b_label} ban",
-                                                                placeholder: "Type a hero name",
-                                                                oninput: move |event: FormEvent| {
-                                                                    let value = event.value();
-                                                                    custom_hero_b.write().insert(index, value.clone());
-                                                                    store.set_hero_ban(index, TeamSide::B, &value);
-                                                                },
-                                                            }
+                                                        if !ban_team_a.is_empty() && !heroes.contains(&ban_team_a) {
+                                                            option { value: "{ban_team_a}", selected: true, "{ban_team_a} (imported)" }
                                                         }
                                                     }
                                                 }
+                                                label { class: "fgc-field",
+                                                    span { class: "fgc-field__label", "{team_b_label} ban" }
+                                                    select {
+                                                        class: "fgc-native-select",
+                                                        aria_label: "{team_b_label} ban",
+                                                        value: "{ban_team_b}",
+                                                        onchange: move |event| {
+                                                            store.set_hero_ban(index, TeamSide::B, &event.value());
+                                                        },
+                                                        option { value: "", "-" }
+                                                        for name in heroes.iter() {
+                                                            option { value: "{name}", selected: *name == ban_team_b, "{name}" }
+                                                        }
+                                                        if !ban_team_b.is_empty() && !heroes.contains(&ban_team_b) {
+                                                            option { value: "{ban_team_b}", selected: true, "{ban_team_b} (imported)" }
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1122,7 +938,7 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
 
             if !show_bans {
                 p { class: "fgc-note",
-                    "Hero bans are hidden. Turn them on in Config → Overlay appearance."
+                    "Hero bans are hidden. Turn them on in Match Controller → Config."
                 }
             }
         }
@@ -1176,71 +992,124 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
         })
         .collect();
     let player_options_for_change = player_options.clone();
+    let assignment_rows = match_state.talent.assignment_rows();
 
     rsx! {
         div { class: "fgc-view",
             Panel {
                 title: "Talent assignments".to_owned(),
-                description: "Assign casters, panel members and the interview desk.".to_owned(),
-                div { class: "fgc-talent-grid",
-                    for slot in TalentSlot::ALL {
-                        {
-                            let reference = match_state.talent.slot(slot);
-                            let current = reference
-                                .map_or_else(String::new, |reference| reference.talent_id.as_str().to_owned());
-                            let current_id = reference.map(|reference| reference.talent_id.clone());
-                            let role = reference.map_or_else(|| slot.default_role(), |reference| reference.role);
-                            rsx! {
-                                div {
-                                    key: "{slot.label()}",
-                                    class: "fgc-talent-row",
-                                    role: "group",
-                                    aria_label: "{slot.label()} assignment",
-                                    select {
-                                        class: "fgc-native-select",
-                                        aria_label: "{slot.label()} talent",
-                                        value: "{current}",
-                                        onchange: move |event| {
-                                            let value = event.value();
-                                            store.set_talent_slot(
-                                                slot,
-                                                if value.is_empty() {
-                                                    None
-                                                } else {
-                                                    Some(TalentId::from_raw(value))
-                                                },
-                                                role,
-                                            );
-                                        },
-                                        option { value: "", "— Select —" }
-                                        for talent in talents.iter() {
-                                            option {
-                                                key: "{talent.id}",
-                                                value: "{talent.id}",
-                                                selected: talent.id.as_str() == current.as_str(),
-                                                "{talent.display_name}"
+                description: "Add as many casters, hosts, analysts and interviewers as the broadcast needs.".to_owned(),
+                div { class: "fgc-actions",
+                    Button {
+                        variant: ButtonVariant::Secondary,
+                        size: ButtonSize::Sm,
+                        onclick: move |_| store.add_talent_assignment(),
+                        "+ Add talent"
+                    }
+                }
+                if assignment_rows.is_empty() {
+                    p { class: "fgc-note",
+                        "No talent assigned. Add a card for each person on air."
+                    }
+                } else {
+                    div { class: "fgc-talent-grid",
+                        for (index, assignment) in assignment_rows.iter().enumerate() {
+                            {
+                                let current = assignment
+                                    .talent_id
+                                    .as_ref()
+                                    .map_or_else(String::new, |id| id.as_str().to_owned());
+                                let current_id = assignment.talent_id.clone();
+                                let role = assignment.role;
+                                let row_label = format!("Talent {}", index + 1);
+                                let display_name = assignment
+                                    .talent_id
+                                    .as_ref()
+                                    .and_then(|id| talents.iter().find(|talent| &talent.id == id))
+                                    .map_or_else(|| "Unassigned".to_owned(), |talent| talent.display_name.clone());
+                                let assigned = !current.is_empty();
+                                rsx! {
+                                    div {
+                                        key: "{index}",
+                                        class: "fgc-talent-card",
+                                        role: "group",
+                                        aria_label: "{row_label} assignment",
+                                        div { class: "fgc-talent-card__head",
+                                            span {
+                                                class: "fgc-talent-card__index",
+                                                aria_hidden: "true",
+                                                "{index + 1}"
+                                            }
+                                            div { class: "fgc-talent-card__identity",
+                                                span {
+                                                    class: if assigned {
+                                                        "fgc-talent-card__name"
+                                                    } else {
+                                                        "fgc-talent-card__name fgc-talent-card__name--empty"
+                                                    },
+                                                    "{display_name}"
+                                                }
+                                                span { class: "fgc-talent-card__role", "{role.label()}" }
+                                            }
+                                            Button {
+                                                variant: ButtonVariant::Ghost,
+                                                size: ButtonSize::Sm,
+                                                aria_label: format!("Remove {row_label}"),
+                                                onclick: move |_| store.remove_talent_assignment(index),
+                                                "Remove"
                                             }
                                         }
-                                    }
-                                    select {
-                                        class: "fgc-native-select fgc-talent-role",
-                                        aria_label: "{slot.label()} role",
-                                        disabled: current_id.is_none(),
-                                        value: role.slug(),
-                                        onchange: move |event| {
-                                            let Some(next) = TalentType::from_slug(&event.value()) else {
-                                                return;
-                                            };
-                                            if let Some(id) = current_id.clone() {
-                                                store.set_talent_slot(slot, Some(id), next);
+                                        div { class: "fgc-talent-card__fields",
+                                            label { class: "fgc-field",
+                                                span { class: "fgc-field__label", "Person" }
+                                                select {
+                                                    class: "fgc-native-select",
+                                                    aria_label: "{row_label} talent",
+                                                    value: "{current}",
+                                                    onchange: move |event| {
+                                                        let value = event.value();
+                                                        store.set_talent_assignment(
+                                                            index,
+                                                            if value.is_empty() {
+                                                                None
+                                                            } else {
+                                                                Some(TalentId::from_raw(value))
+                                                            },
+                                                            role,
+                                                        );
+                                                    },
+                                                    option { value: "", "- Select -" }
+                                                    for talent in talents.iter() {
+                                                        option {
+                                                            key: "{talent.id}",
+                                                            value: "{talent.id}",
+                                                            selected: talent.id.as_str() == current.as_str(),
+                                                            "{talent.display_name}"
+                                                        }
+                                                    }
+                                                }
                                             }
-                                        },
-                                        for option in TalentType::ALL {
-                                            option {
-                                                key: "{option.slug()}",
-                                                value: option.slug(),
-                                                selected: option == role,
-                                                "{option.label()}"
+                                            label { class: "fgc-field",
+                                                span { class: "fgc-field__label", "Role" }
+                                                select {
+                                                    class: "fgc-native-select fgc-talent-role",
+                                                    aria_label: "{row_label} role",
+                                                    value: role.slug(),
+                                                    onchange: move |event| {
+                                                        let Some(next) = TalentType::from_slug(&event.value()) else {
+                                                            return;
+                                                        };
+                                                        store.set_talent_assignment(index, current_id.clone(), next);
+                                                    },
+                                                    for option in TalentType::ALL {
+                                                        option {
+                                                            key: "{option.slug()}",
+                                                            value: option.slug(),
+                                                            selected: option == role,
+                                                            "{option.label()}"
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1251,13 +1120,15 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                 }
             }
 
-            CollapsiblePanel {
+            Panel {
                 title: "Interview".to_owned(),
-                div { class: "fgc-form-row",
+                description: "Choose the guest for the post-series interview.".to_owned(),
+                div { class: "fgc-interview",
                     label { class: "fgc-field",
                         span { class: "fgc-field__label", "Interviewee" }
                         select {
                             class: "fgc-native-select",
+                            aria_label: "Interviewee",
                             value: "{interviewee_source}",
                             onchange: move |event| {
                                 let value = event.value();
@@ -1274,13 +1145,13 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                                     store.set_interviewee_talent(None);
                                 }
                             },
-                            option { value: "", selected: interviewee_source.is_empty(), "Custom…" }
+                            option { value: "", selected: interviewee_source.is_empty(), "Custom." }
                             for talent in talents.iter() {
                                 option {
                                     key: "talent:{talent.id}",
                                     value: "talent:{talent.id}",
                                     selected: interviewee_source == format!("talent:{}", talent.id),
-                                    "Talent · {talent.display_name}"
+                                    "Talent \u{2022} {talent.display_name}"
                                 }
                             }
                             for (_team_id, player_id, team_label, player_name) in player_options.iter() {
@@ -1288,61 +1159,66 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                                     key: "player:{player_id}",
                                     value: "player:{player_id}",
                                     selected: interviewee_source == format!("player:{player_id}"),
-                                    "{team_label} · {player_name}"
+                                    "{team_label} \u{2022} {player_name}"
                                 }
                             }
                         }
                         if player_options.is_empty() {
                             span { class: "fgc-field__hint",
-                                "No players on the match teams yet. Choose Custom… to enter a name."
+                                "No players on the match teams yet. Choose Custom. to enter a name."
                             }
                         }
                     }
                     if interviewee_source.is_empty() {
-                        label { class: "fgc-field",
-                            span { class: "fgc-field__label", "Custom name" }
-                            Input {
-                                value: "{custom_name}",
-                                placeholder: "Enter name",
-                                oninput: move |event: FormEvent| {
-                                    store.set_interviewee_custom(
-                                        &event.value(),
-                                        &custom_subtext_for_name,
-                                        custom_portrait_for_name.clone(),
-                                    );
-                                },
+                        div { class: "fgc-interview__custom",
+                            span { class: "fgc-interview__custom-title", "Custom guest" }
+                            div { class: "fgc-form-row",
+                                label { class: "fgc-field",
+                                    span { class: "fgc-field__label", "Custom name" }
+                                    Input {
+                                        value: "{custom_name}",
+                                        placeholder: "Enter name",
+                                        oninput: move |event: FormEvent| {
+                                            store.set_interviewee_custom(
+                                                &event.value(),
+                                                &custom_subtext_for_name,
+                                                custom_portrait_for_name.clone(),
+                                            );
+                                        },
+                                    }
+                                }
+                                label { class: "fgc-field",
+                                    span { class: "fgc-field__label", "Custom subtext" }
+                                    Input {
+                                        value: "{custom_subtext}",
+                                        placeholder: "e.g. Team, Role",
+                                        oninput: move |event: FormEvent| {
+                                            store.set_interviewee_custom(
+                                                &custom_name_for_subtext,
+                                                &event.value(),
+                                                custom_portrait_for_subtext.clone(),
+                                            );
+                                        },
+                                    }
+                                }
                             }
-                        }
-                        label { class: "fgc-field",
-                            span { class: "fgc-field__label", "Custom subtext" }
-                            Input {
-                                value: "{custom_subtext}",
-                                placeholder: "e.g. Team, Role",
-                                oninput: move |event: FormEvent| {
-                                    store.set_interviewee_custom(
-                                        &custom_name_for_subtext,
-                                        &event.value(),
-                                        custom_portrait_for_subtext.clone(),
-                                    );
-                                },
-                            }
-                        }
-                        div { class: "fgc-field",
-                            AssetPicker {
-                                label: "Guest image".to_owned(),
-                                category: AssetCategory::Portrait,
-                                value: custom_portrait,
-                                on_change: move |portrait| {
-                                    store.set_interviewee_custom(
-                                        &custom_name_for_image,
-                                        &custom_subtext_for_image,
-                                        portrait,
-                                    );
-                                },
+                            div { class: "fgc-field",
+                                AssetPicker {
+                                    label: "Guest image".to_owned(),
+                                    category: AssetCategory::Portrait,
+                                    value: custom_portrait,
+                                    on_change: move |portrait| {
+                                        store.set_interviewee_custom(
+                                            &custom_name_for_image,
+                                            &custom_subtext_for_image,
+                                            portrait,
+                                        );
+                                    },
+                                }
                             }
                         }
                     } else if interviewee_source.starts_with("player:") {
-                        span { class: "fgc-field__hint",
+                        p { class: "fgc-note",
                             "Portrait, team, role, position and pronouns come from the roster."
                         }
                     }
@@ -1352,17 +1228,75 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
     }
 }
 
-/// Ordered map pool used by the map-pool overlay.
+/// Overlay-facing match behaviour that is not tied to one map.
+#[component]
+fn ConfigTab(match_state: Match) -> Element {
+    let store = use_context::<AppStore>();
+    let state = store.state();
+    let settings = state.read().settings.clone();
+    let loser_picks = match_state.loser_picks;
+    let portraits = match_state.show_player_portraits;
+
+    rsx! {
+        div { class: "fgc-view",
+            Panel {
+                title: "Match behaviour".to_owned(),
+                description: "Controls that apply to the current match and its overlays.".to_owned(),
+                ToggleRow {
+                    title: "Loser picks".to_owned(),
+                    hint: Some(
+                        "Each map after the first is picked by the previous map's loser.".to_owned(),
+                    ),
+                    Switch {
+                        checked: loser_picks,
+                        aria_label: "Loser picks",
+                        on_checked_change: move |checked: bool| store.set_match_loser_picks(checked),
+                    }
+                }
+                ToggleRow {
+                    title: "Player portraits".to_owned(),
+                    hint: Some("Show portraits on the team roster overlays.".to_owned()),
+                    Switch {
+                        checked: portraits,
+                        aria_label: "Player portraits",
+                        on_checked_change: move |checked| {
+                            store.update_match(|current| {
+                                current.show_player_portraits = checked;
+                            });
+                        },
+                    }
+                }
+                ToggleRow {
+                    title: "Hero bans".to_owned(),
+                    hint: Some("Show hero bans inside Maps & Bans.".to_owned()),
+                    Switch {
+                        checked: settings.display.show_hero_bans,
+                        aria_label: "Hero bans",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.show_hero_bans = checked;
+                            });
+                        },
+                    }
+                }
+                p { class: "fgc-note",
+                    "Team colours and abbreviations live on the Overlay page with the rest of the overlay appearance."
+                }
+            }
+        }
+    }
+}
+
+/// Alphabetical map pool used by the map-pool overlay.
 #[component]
 fn MapPoolTab(match_state: Match) -> Element {
     let store = use_context::<AppStore>();
     let catalog = store.catalog();
-    let mut custom = use_signal(String::new);
     let pool = match_state.map_pool.clone();
     let groups = map_groups(&catalog);
 
     rsx! {
-        div { class: "fgc-grid fgc-grid--two",
+        div { class: "fgc-stack",
             Panel {
                 title: "Available maps".to_owned(),
                 description: "Select maps to include. The map-pool overlay only shows maps that have a map asset.".to_owned(),
@@ -1374,85 +1308,28 @@ fn MapPoolTab(match_state: Match) -> Element {
                     for (mode, names) in groups.iter() {
                         div { key: "{mode}", class: "fgc-map-pool__group",
                             p { class: "fgc-map-pool__mode", "{mode}" }
-                            for name in names.iter() {
-                                {
-                                    let included = pool.iter().any(|item| item == name);
-                                    let name_for_change = name.clone();
-                                    rsx! {
-                                        label { key: "{name}", class: "fgc-map-pool__item",
-                                            input {
-                                                r#type: "checkbox",
-                                                checked: included,
-                                                onchange: move |event| {
+                            div { class: "fgc-map-pool__pills",
+                                for name in names.iter() {
+                                    {
+                                        let included = pool.iter().any(|item| item == name);
+                                        let name_for_change = name.clone();
+                                        rsx! {
+                                            button {
+                                                key: "{name}",
+                                                r#type: "button",
+                                                class: if included {
+                                                    "fgc-map-pool__pill fgc-map-pool__pill--selected"
+                                                } else {
+                                                    "fgc-map-pool__pill"
+                                                },
+                                                aria_pressed: included,
+                                                onclick: move |_| {
                                                     store.set_map_pool_included(
                                                         &name_for_change,
-                                                        event.checked(),
+                                                        !included,
                                                     );
                                                 },
-                                            }
-                                            span { "{name}" }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                div { class: "fgc-map-pool__custom",
-                    Input {
-                        value: "{custom}",
-                        placeholder: "Custom map name",
-                        oninput: move |event: FormEvent| custom.set(event.value()),
-                    }
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        size: ButtonSize::Sm,
-                        onclick: move |_| {
-                            let name = custom.read().trim().to_owned();
-                            if !name.is_empty() {
-                                store.set_map_pool_included(&name, true);
-                                custom.set(String::new());
-                            }
-                        },
-                        "Add"
-                    }
-                }
-            }
-
-            Panel {
-                title: "Pool order".to_owned(),
-                description: "The overlay shows maps in this order.".to_owned(),
-                if pool.is_empty() {
-                    p { class: "fgc-note", "The pool is empty." }
-                } else {
-                    div { class: "fgc-map-pool__order",
-                        for (index, name) in pool.iter().enumerate() {
-                            {
-                                let name_for_remove = name.clone();
-                                let count = pool.len();
-                                rsx! {
-                                    div { key: "{name}", class: "fgc-map-pool__order-row",
-                                        span { class: "fgc-map-pool__order-name", "{name}" }
-                                        div { class: "fgc-actions",
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                disabled: index == 0,
-                                                onclick: move |_| store.move_map_pool(index, -1),
-                                                "↑"
-                                            }
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                disabled: index + 1 >= count,
-                                                onclick: move |_| store.move_map_pool(index, 1),
-                                                "↓"
-                                            }
-                                            Button {
-                                                variant: ButtonVariant::Destructive,
-                                                size: ButtonSize::Sm,
-                                                onclick: move |_| store.set_map_pool_included(&name_for_remove, false),
-                                                "Remove"
+                                                "{name}"
                                             }
                                         }
                                     }
@@ -1466,190 +1343,7 @@ fn MapPoolTab(match_state: Match) -> Element {
     }
 }
 
-/// Overlay appearance, branding and Browser Source URLs.
-#[component]
-fn ConfigTab(match_state: Match) -> Element {
-    let store = use_context::<AppStore>();
-    let state = store.state();
-    let settings = state.read().settings.clone();
-    let team_colors = settings.display.team_colors_enabled;
-
-    rsx! {
-        div { class: "fgc-view",
-            div { class: "fgc-grid fgc-grid--two",
-                Panel {
-                    title: "Overlay appearance".to_owned(),
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Team colours" }
-                            p { class: "fgc-toggle-row__hint",
-                                if team_colors {
-                                    "Team colours are used on the overlays."
-                                } else {
-                                    "Default white background with black text."
-                                }
-                            }
-                        }
-                        Switch {
-                            checked: team_colors,
-                            aria_label: "Team colours",
-                            on_checked_change: move |checked| {
-                                store.mutate(|state| {
-                                    state.settings.display.team_colors_enabled = checked;
-                                });
-                            },
-                        }
-                    }
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Team abbreviations" }
-                            p { class: "fgc-toggle-row__hint",
-                                "Show the short team tag instead of the full name."
-                            }
-                        }
-                        Switch {
-                            checked: settings.display.team_abbreviations,
-                            aria_label: "Team abbreviations",
-                            on_checked_change: move |checked| {
-                                store.mutate(|state| {
-                                    state.settings.display.team_abbreviations = checked;
-                                });
-                            },
-                        }
-                    }
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Player portraits" }
-                            p { class: "fgc-toggle-row__hint",
-                                "Show portraits on the team roster overlays."
-                            }
-                        }
-                        Switch {
-                            checked: match_state.show_player_portraits,
-                            aria_label: "Player portraits",
-                            on_checked_change: move |checked| {
-                                store.update_match(|current| {
-                                    current.show_player_portraits = checked;
-                                });
-                            },
-                        }
-                    }
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Loser picks" }
-                            p { class: "fgc-toggle-row__hint",
-                                "Each map after the first is picked by the previous map's loser."
-                            }
-                        }
-                        Switch {
-                            checked: match_state.loser_picks,
-                            aria_label: "Loser picks",
-                            on_checked_change: move |checked: bool| store.set_match_loser_picks(checked),
-                        }
-                    }
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Hero bans" }
-                            p { class: "fgc-toggle-row__hint",
-                                "Show hero bans inside Map Selection."
-                            }
-                        }
-                        Switch {
-                            checked: settings.display.show_hero_bans,
-                            aria_label: "Hero bans",
-                            on_checked_change: move |checked| {
-                                store.mutate(|state| {
-                                    state.settings.display.show_hero_bans = checked;
-                                });
-                            },
-                        }
-                    }
-                }
-
-                CollapsiblePanel {
-                    title: "Branding".to_owned(),
-                    description: "Tournament logo and watermark used by the overlays.".to_owned(),
-                    AssetPicker {
-                        label: "Tournament logo".to_owned(),
-                        category: AssetCategory::Logo,
-                        value: settings.display.tournament_logo.clone(),
-                        on_change: move |value: Option<AssetId>| {
-                            store.mutate(|state| state.settings.display.tournament_logo = value);
-                        },
-                    }
-                    AssetPicker {
-                        label: "Watermark".to_owned(),
-                        category: AssetCategory::Logo,
-                        value: settings.display.watermark_logo.clone(),
-                        on_change: move |value: Option<AssetId>| {
-                            store.mutate(|state| state.settings.display.watermark_logo = value);
-                        },
-                    }
-                }
-
-                Panel {
-                    title: "Overlay theme".to_owned(),
-                    Field {
-                        label: "Theme".to_owned(),
-                        hint: Some("Applied to every bundled overlay straight away.".to_owned()),
-                        select {
-                            class: "fgc-native-select",
-                            aria_label: "Overlay theme",
-                            value: settings.display.theme.as_str(),
-                            onchange: move |event| {
-                                let next = match event.value().as_str() {
-                                    "light" => ThemePreset::Light,
-                                    _ => ThemePreset::NightBroadcast,
-                                };
-                                store.set_theme(next);
-                            },
-                            for preset in ThemePreset::all() {
-                                option {
-                                    value: preset.as_str(),
-                                    selected: preset == settings.display.theme,
-                                    "{preset.label()}"
-                                }
-                            }
-                        }
-                    }
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Imported theme" }
-                            p { class: "fgc-toggle-row__hint",
-                                match &settings.display.theme_tokens {
-                                    Some(tokens) => format!(
-                                        "{} tokens are layered over the selected theme.",
-                                        tokens.len()
-                                    ),
-                                    None => "Import a JSON theme file to override individual tokens."
-                                        .to_owned(),
-                                }
-                            }
-                        }
-                        div { class: "fgc-actions",
-                            Button {
-                                variant: ButtonVariant::Secondary,
-                                onclick: move |_| store.import_theme(),
-                                "Import theme file"
-                            }
-                            if settings.display.theme_tokens.is_some() {
-                                Button {
-                                    variant: ButtonVariant::Outline,
-                                    onclick: move |_| store.set_theme_tokens(None),
-                                    "Remove"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            OverlayUrls {}
-        }
-    }
-}
-
-/// Groups map assets by their linked game mode.
+/// Groups map assets by their linked game mode, alphabetically.
 fn map_groups(catalog: &AssetCatalog) -> Vec<(String, Vec<String>)> {
     let mut groups: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for asset in catalog.in_category(AssetCategory::Map) {
@@ -1659,6 +1353,9 @@ fn map_groups(catalog: &AssetCatalog) -> Vec<(String, Vec<String>)> {
             .and_then(|id| catalog.get(id))
             .map_or_else(|| "Other".to_owned(), |asset| asset.name.clone());
         groups.entry(mode).or_default().push(asset.name.clone());
+    }
+    for names in groups.values_mut() {
+        names.sort();
     }
     groups.into_iter().collect()
 }
@@ -1732,11 +1429,9 @@ mod tests {
             "both hero pickers should render every hero and any imported value"
         );
         assert!(
-            source.contains("aria_label: \"Custom {team_a_label} ban\"")
-                && source.contains("aria_label: \"Custom {team_b_label} ban\"")
-                && source.contains("custom_hero_a.write().insert(index, value.clone())")
-                && source.contains("custom_hero_b.write().insert(index, value.clone())"),
-            "Custom… should keep the old free-text path for either team"
+            source.contains("store.set_hero_ban(index, TeamSide::A")
+                && source.contains("store.set_hero_ban(index, TeamSide::B"),
+            "hero bans should be plain catalog selects with no custom path"
         );
     }
 }

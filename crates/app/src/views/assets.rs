@@ -15,7 +15,7 @@ use crate::components::asset_picker::AssetThumb;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
-use crate::components::{CollapsiblePanel, Field, Panel};
+use crate::components::{Field, Panel};
 use crate::state::AppStore;
 
 /// How many asset cards one page holds.
@@ -208,10 +208,93 @@ pub fn AssetsView() -> Element {
     });
 
     rsx! {
-        div { class: "fgc-view",
+        div { class: "fgc-view fgc-assets",
+            div { class: "fgc-grid fgc-grid--two fgc-assets__top",
+                Panel {
+                    title: "Import assets".to_owned(),
+                    description: "Add images to the project library.".to_owned(),
+                    Field {
+                        label: "Category".to_owned(),
+                        select {
+                            class: "fgc-native-select",
+                            value: "{import_category().slug()}",
+                            aria_label: "Import category",
+                            onchange: move |event| {
+                                if let Some(category) = AssetCategory::from_slug(&event.value()) {
+                                    import_category.set(category);
+                                }
+                            },
+                            for option in AssetCategory::ALL {
+                                option {
+                                    value: "{option.slug()}",
+                                    selected: option == import_category(),
+                                    "{option.label()}"
+                                }
+                            }
+                        }
+                    }
+                    div { class: "fgc-actions",
+                        Button {
+                            variant: ButtonVariant::Primary,
+                            disabled: busy,
+                            onclick: move |_| store.import_assets_from_files(import_category()),
+                            if busy { "Working…" } else { "Import files…" }
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            disabled: busy,
+                            onclick: move |_| {
+                                url_error.set(None);
+                                show_url_dialog.set(true);
+                            },
+                            "Import from URL…"
+                        }
+                    }
+                    p { class: "fgc-note",
+                        "PNG, JPEG, WebP, GIF and SVG up to 20 MB. Identical files are stored once."
+                    }
+                }
+                Panel {
+                    title: "Content packs".to_owned(),
+                    description: "Share artwork without touching anybody's teams or settings.".to_owned(),
+                    div { class: "fgc-actions",
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            disabled: busy,
+                            onclick: move |_| {
+                                pack_name.set(String::new());
+                                pack_description.set(String::new());
+                                pack_author.set(String::new());
+                                pack_license.set(String::new());
+                                pack_homepage.set(String::new());
+                                show_pack_export.set(true);
+                            },
+                            "Export pack…"
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            disabled: busy,
+                            onclick: move |_| store.import_content_pack(),
+                            "Import pack…"
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            disabled: busy,
+                            onclick: move |_| {
+                                pack_url_error.set(None);
+                                show_pack_url.set(true);
+                            },
+                            "Import pack from URL…"
+                        }
+                    }
+                    p { class: "fgc-note",
+                        "A pack holds images only. Installing one adds its artwork to the library and leaves teams, players, tournaments and the running match exactly as they are. To move a whole project, use Settings → Project backup instead."
+                    }
+                }
+            }
             Panel {
                 title: format!("Library ({})", filtered.len()),
-                description: "Bundled assets ship with the application; imported assets are content-addressed and read-only once stored.".to_owned(),
+                description: "Bundled and imported images for this project.".to_owned(),
                 div { class: "fgc-asset-toolbar",
                     Input {
                         r#type: "search",
@@ -253,45 +336,6 @@ pub fn AssetsView() -> Element {
                                 "{option.label()} ({count})"
                             }
                         }
-                    }
-                }
-                div { class: "fgc-asset-import",
-                    select {
-                        class: "fgc-native-select",
-                        value: "{import_category().slug()}",
-                        aria_label: "Import category",
-                        onchange: move |event| {
-                            if let Some(category) = AssetCategory::from_slug(&event.value()) {
-                                import_category.set(category);
-                            }
-                        },
-                        for option in AssetCategory::ALL {
-                            option {
-                                value: "{option.slug()}",
-                                selected: option == import_category(),
-                                "{option.label()}"
-                            }
-                        }
-                    }
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        size: ButtonSize::Sm,
-                        disabled: busy,
-                        onclick: move |_| store.import_assets_from_files(import_category()),
-                        if busy { "Working…" } else { "Import files…" }
-                    }
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        size: ButtonSize::Sm,
-                        disabled: busy,
-                        onclick: move |_| {
-                            url_error.set(None);
-                            show_url_dialog.set(true);
-                        },
-                        "Import from URL…"
-                    }
-                    span { class: "fgc-asset-import__note",
-                        "PNG, JPEG, WebP, GIF and SVG up to 20 MB. Identical bytes are stored once."
                     }
                 }
                 if filtered.is_empty() {
@@ -354,45 +398,6 @@ pub fn AssetsView() -> Element {
                                 "Next"
                             }
                         }
-                    }
-                }
-            }
-            div { class: "fgc-grid",
-                CollapsiblePanel {
-                    title: "Content packs".to_owned(),
-                    description: "Share artwork without touching anybody's teams or settings.".to_owned(),
-                    div { class: "fgc-actions",
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            disabled: busy,
-                            onclick: move |_| {
-                                pack_name.set(String::new());
-                                pack_description.set(String::new());
-                                pack_author.set(String::new());
-                                pack_license.set(String::new());
-                                pack_homepage.set(String::new());
-                                show_pack_export.set(true);
-                            },
-                            "Export pack…"
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            disabled: busy,
-                            onclick: move |_| store.import_content_pack(),
-                            "Import pack…"
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            disabled: busy,
-                            onclick: move |_| {
-                                pack_url_error.set(None);
-                                show_pack_url.set(true);
-                            },
-                            "Import pack from URL…"
-                        }
-                    }
-                    p { class: "fgc-note",
-                        "A pack holds images only. Installing one adds its artwork to the library and leaves teams, players, tournaments and the running match exactly as they are. To move a whole project - teams, matches, settings and images - use Settings -> Project backup instead."
                     }
                 }
             }

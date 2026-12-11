@@ -23,16 +23,6 @@
     min-height: 0;
 }
 
-.fgc-tournaments--collapsed {
-    grid-template-columns: minmax(11rem, 13rem) minmax(0, 1fr);
-    gap: var(--fgc-space-3);
-}
-
-.fgc-tournaments--collapsed > .fgc-panel .fgc-panel__header,
-.fgc-tournaments--collapsed > .fgc-panel .fgc-panel__body {
-    padding: var(--fgc-space-3);
-}
-
 .fgc-tournament-list {
     display: flex;
     flex-direction: column;
@@ -161,10 +151,142 @@
     text-transform: uppercase;
 }
 
+.fgc-tournament-status-field {
+    display: flex;
+    align-items: center;
+    gap: var(--fgc-space-2);
+}
+
+.fgc-tournament-status-field .fgc-field__hint {
+    margin: 0;
+}
+
 .fgc-tournament-stack {
     display: flex;
     flex-direction: column;
     gap: var(--fgc-space-3);
+}
+
+.fgc-tournament-start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fgc-space-3);
+    padding: var(--fgc-space-3) var(--fgc-space-4);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-lg);
+    background: var(--fgc-panel);
+    box-shadow: var(--fgc-shadow-panel);
+}
+
+.fgc-tournament-start__text {
+    min-width: 14rem;
+    flex: 1;
+}
+
+.fgc-tournament-start__title {
+    font-size: var(--fgc-text-lg);
+    font-weight: 700;
+}
+
+.fgc-tournament-start__note {
+    margin-top: 0.15rem;
+    color: var(--fgc-text-muted);
+    font-size: var(--fgc-text-sm);
+}
+
+div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
+    width: min(52rem, calc(100vw - 3rem));
+    max-width: min(52rem, calc(100vw - 3rem));
+    max-height: calc(100vh - 3rem);
+    overflow: hidden;
+}
+
+.fgc-start-tournament {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    gap: var(--fgc-space-4);
+    min-height: 0;
+    max-height: calc(100vh - 15rem);
+    text-align: left;
+}
+
+.fgc-start-tournament__config,
+.fgc-start-tournament__seeds {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+    overflow: auto;
+    padding-right: var(--fgc-space-2);
+}
+
+.fgc-start-tournament__config h3,
+.fgc-start-tournament__seeds h3 {
+    margin: 0;
+    font-size: var(--fgc-text-sm);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.fgc-start-tournament__seed-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fgc-start-tournament__seed-row {
+    display: flex;
+    align-items: center;
+    gap: var(--fgc-space-2);
+    min-width: 0;
+    padding: var(--fgc-space-1) var(--fgc-space-2);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-sm);
+    background: var(--fgc-bg-elevated);
+}
+
+.fgc-start-tournament__seed-number {
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(141 153 173 / 14%);
+    color: var(--fgc-text-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.fgc-start-tournament__seed-name {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fgc-start-tournament__seed-actions {
+    display: flex;
+    flex: none;
+    gap: var(--fgc-space-1);
+}
+
+.fgc-start-tournament__error {
+    color: var(--fgc-danger);
+}
+
+@media (max-width: 760px) {
+    .fgc-start-tournament {
+        grid-template-columns: minmax(0, 1fr);
+        max-height: calc(100vh - 13rem);
+    }
 }
 
 .fgc-tournament-add {
@@ -1016,8 +1138,7 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
 /* Keep the board readable at 1080p; narrower screens get a single column. */
 
 @media (max-width: 1100px) {
-    .fgc-tournaments,
-    .fgc-tournaments--collapsed {
+    .fgc-tournaments {
         grid-template-columns: minmax(0, 1fr);
     }
 

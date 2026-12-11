@@ -436,6 +436,7 @@ fn build_match(state: &AppState) -> Result<Match> {
         }),
         panel3: None,
         interviewer: None,
+        assignments: Vec::new(),
         interviewee: Some(IntervieweeRef {
             talent_id: Some(sam),
             player_id: None,

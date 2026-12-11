@@ -147,3 +147,15 @@
         flex-direction: column;
     }
 }
+
+.fgc-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-4);
+}
+
+.fgc-settings__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-4);
+}

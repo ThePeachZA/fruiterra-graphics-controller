@@ -18,11 +18,15 @@ pub fn CollapsiblePanel(
     /// Optional supporting copy rendered under the heading.
     #[props(default)]
     description: Option<String>,
+    /// Whether the panel starts open.
+    #[props(default)]
+    open: bool,
     #[props(extends = GlobalAttributes)] attributes: Vec<Attribute>,
     children: Element,
 ) -> Element {
     let base = attributes!(details {
-        class: "fgc-panel fgc-panel--collapsible"
+        class: "fgc-panel fgc-panel--collapsible",
+        open: open
     });
     let merged = merge_attributes(vec![base, attributes]);
 

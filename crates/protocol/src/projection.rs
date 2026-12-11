@@ -139,25 +139,18 @@ impl<'a> Projector<'a> {
     /// Builds the `casters` payload.
     #[must_use]
     pub fn casters(&self, match_state: &Match) -> CastersDto {
-        let slots = [
-            match_state.talent.caster1.as_ref(),
-            match_state.talent.caster2.as_ref(),
-            match_state.talent.panel1.as_ref(),
-            match_state.talent.panel2.as_ref(),
-            match_state.talent.panel3.as_ref(),
-            match_state.talent.interviewer.as_ref(),
-        ];
-
-        let casters_data = slots
+        let casters_data = match_state
+            .talent
+            .assignment_rows()
             .into_iter()
-            .flatten()
-            .filter_map(|slot| {
+            .filter_map(|assignment| {
+                let talent_id = assignment.talent_id?;
                 self.state
                     .talents
                     .iter()
-                    .find(|talent| talent.id == slot.talent_id)
+                    .find(|talent| talent.id == talent_id)
                     .map(|talent| CasterDto {
-                        role: slot.role,
+                        role: assignment.role,
                         display_name: talent.display_name.clone(),
                         pronouns: talent.pronouns.clone(),
                         social_media: talent.social.clone(),

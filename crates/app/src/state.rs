@@ -19,13 +19,12 @@ use fgc_core::{
     AssetOrigin, AssetStore, BracketFormat, BracketMatchStatus, BracketSection, BracketSlot,
     DEFAULT_TIEBREAKERS, GroupId, IntervieweeRef, JsonStore, LinkError, LinkKind, MapSlot, Match,
     MatchId, MatchLink, MatchStatus, MemoryStore, Player, PlayerId, Position, RemoteAccessMode,
-    Role, Scoring, Side, SlotError, Store, Talent, TalentId, TalentRef, TalentSlot, TalentType,
-    Team, TeamId, TeamReference, TeamSide, ThemePreset, Tiebreaker, TimerAlignment, TimerMode,
-    TimerSettings, Tournament, TournamentId, TournamentStage, TournamentStatus, UnusedAssets,
-    add_entrant as core_add_entrant, add_group_fixture as core_add_group_fixture,
-    add_match as core_add_match, add_round as core_add_round, clear_player_references,
-    clear_talent_references, derived_scores, insert_map, match_mut as core_match_mut,
-    move_map as move_map_slot, move_map_pool as move_map_pool_slot, new_match, new_tournament,
+    Role, Scoring, Side, SlotError, Store, Talent, TalentId, TalentType, Team, TeamId,
+    TeamReference, TeamSide, ThemePreset, Tiebreaker, TimerAlignment, TimerMode, TimerSettings,
+    Tournament, TournamentId, TournamentStage, UnusedAssets, add_entrant as core_add_entrant,
+    add_group_fixture as core_add_group_fixture, add_match as core_add_match,
+    add_round as core_add_round, clear_player_references, clear_talent_references, derived_scores,
+    insert_map, match_mut as core_match_mut, move_map as move_map_slot, new_match, new_tournament,
     recalculate_loser_picks, referenced_hashes, refresh as core_refresh_tournament,
     remove_entrant as core_remove_entrant, remove_group as core_remove_group,
     remove_group_fixture as core_remove_group_fixture, remove_map,
@@ -880,10 +879,8 @@ impl AppStore {
             ControlAction::SetMapPoolIncluded { name, enabled } => {
                 self.with_match_undo(undo, move || self.set_map_pool_included(&name, enabled));
             }
-            ControlAction::MoveMapPool { index, direction } => {
-                self.with_match_undo(undo, move || {
-                    self.move_map_pool(index, isize::from(direction));
-                });
+            ControlAction::MoveMapPool { .. } => {
+                // Map pool is alphabetical; manual ordering is no longer used.
             }
             ControlAction::Show
             | ControlAction::Hide
@@ -1457,13 +1454,19 @@ impl AppStore {
         self.update_match(|current| set_hero_ban(current, index, side, hero));
     }
 
-    /// Assigns or clears one talent slot with its on-air role.
-    pub fn set_talent_slot(&self, slot: TalentSlot, talent: Option<TalentId>, role: TalentType) {
-        self.update_match(|current| {
-            current
-                .talent
-                .set_slot(slot, talent.map(|talent_id| TalentRef { talent_id, role }));
-        });
+    /// Assigns or clears one talent row with its on-air role.
+    pub fn set_talent_assignment(&self, index: usize, talent: Option<TalentId>, role: TalentType) {
+        self.update_match(|current| current.talent.set_assignment(index, talent, role));
+    }
+
+    /// Adds a blank talent row.
+    pub fn add_talent_assignment(&self) {
+        self.update_match(|current| current.talent.add_assignment());
+    }
+
+    /// Removes one talent row.
+    pub fn remove_talent_assignment(&self, index: usize) {
+        self.update_match(|current| current.talent.remove_assignment(index));
     }
 
     /// Assigns an interviewee from the talent library.
@@ -1514,13 +1517,6 @@ impl AppStore {
     /// Adds or removes a map name from the map pool.
     pub fn set_map_pool_included(&self, name: &str, included: bool) {
         self.update_match(|current| toggle_map_pool(current, name, included));
-    }
-
-    /// Moves a map-pool entry by `delta` positions.
-    pub fn move_map_pool(&self, index: usize, delta: isize) {
-        self.update_match(|current| {
-            move_map_pool_slot(current, index, delta);
-        });
     }
 
     /// Resends every projected overlay section.
@@ -1824,11 +1820,6 @@ impl AppStore {
     /// Clears one generated stage and its derived results.
     pub fn reset_tournament_stage(&self, id: &TournamentId, stage: TournamentStage) {
         self.with_tournament(id, |tournament| core_reset_stage(tournament, stage));
-    }
-
-    /// Manually overrides the tournament lifecycle state.
-    pub fn set_tournament_status(&self, id: &TournamentId, status: TournamentStatus) {
-        self.with_tournament(id, |tournament| tournament.status = status);
     }
 
     /// Sets or clears a manual champion override.

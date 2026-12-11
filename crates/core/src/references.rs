@@ -188,6 +188,12 @@ pub fn clear_talent_references(state: &mut AppState, talent: &TalentId) {
         }
     }
 
+    for assignment in &mut current.talent.assignments {
+        if assignment.talent_id.as_ref() == Some(talent) {
+            assignment.talent_id = None;
+        }
+    }
+
     if current
         .talent
         .interviewee

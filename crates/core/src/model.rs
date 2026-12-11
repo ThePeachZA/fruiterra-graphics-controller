@@ -826,6 +826,21 @@ pub struct IntervieweeRef {
     pub custom_portrait: Option<AssetId>,
 }
 
+/// One editable talent row on the current match.
+///
+/// A blank row is kept while the operator is choosing, so the row survives
+/// rerenders and can be filled later.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TalentAssignment {
+    /// Talent identifier, or `None` for a blank row.
+    #[serde(default)]
+    pub talent_id: Option<TalentId>,
+    /// Role chosen for this match assignment.
+    #[serde(default)]
+    pub role: TalentType,
+}
+
 /// Talent assignments for the current match.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -848,6 +863,9 @@ pub struct MatchTalent {
     /// Interviewer.
     #[serde(default)]
     pub interviewer: Option<TalentRef>,
+    /// Editable assignment rows. Older saves use the named slots above.
+    #[serde(default)]
+    pub assignments: Vec<TalentAssignment>,
     /// Interviewee.
     #[serde(default)]
     pub interviewee: Option<IntervieweeRef>,

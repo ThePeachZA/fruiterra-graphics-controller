@@ -4,15 +4,21 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_server::ServerStatus;
+use fgc_core::{AssetCategory, AssetId, ThemePreset};
+use fgc_server::{AssetMode, ServerStatus};
 
-use crate::assets_io::open_browser;
+use crate::assets_io::{open_browser, open_overlays_folder};
+use crate::components::asset_picker::AssetPicker;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
+use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Disclosure, KeyValue, KeyValues, Panel, ToggleRow};
+use crate::components::{
+    CollapsiblePanel, Disclosure, Field, KeyValue, KeyValues, Panel, ToggleRow,
+};
 use crate::remote_access::{self, OverlayUrlGroup};
 use crate::server::{
-    OVERLAY_FILES, SCENE_OVERLAY_FILES, overlay_source_files, overlay_url_with_background,
+    DEFAULT_PORT, OVERLAY_FILES, SCENE_OVERLAY_FILES, overlay_source_files,
+    overlay_url_with_background,
 };
 use crate::state::AppStore;
 use crate::status::{broadcast_age_text, client_count_text, status_text, status_tone};
@@ -25,6 +31,19 @@ pub fn OverlayView() -> Element {
     let status = server.status();
     let busy = server.busy();
     let base_url = server.base_url();
+    let asset_mode = server.asset_mode();
+    let state = store.state();
+    let settings = {
+        let snapshot = state.read();
+        snapshot.settings.clone()
+    };
+    let port_text = use_signal(|| settings.overlay.port.to_string());
+    let port_error = use_signal(|| None::<String>);
+    let overlays_path = fgc_core::overlays_override_dir().map_or_else(
+        |_| "Unavailable".to_owned(),
+        |path| path.display().to_string(),
+    );
+    let team_colors = settings.display.team_colors_enabled;
 
     let running = matches!(&status, ServerStatus::Running { .. });
     let tone = status_tone(&status);
@@ -51,125 +70,296 @@ pub fn OverlayView() -> Element {
     let needs_reconnect = running && clients == 0;
 
     rsx! {
-        div { class: "fgc-view",
-            div { class: "fgc-grid fgc-grid--two",
-                Panel {
-                    title: "Overlay server".to_owned(),
-                    description: "Serve the OBS-compatible overlays on the configured port.".to_owned(),
-                    div { class: "fgc-status-row",
-                        span { class: "fgc-status fgc-status--{tone}",
-                            span { class: "fgc-dot fgc-dot--{tone}" }
-                            "{label}"
-                        }
+        div { class: "fgc-view fgc-stack",
+            CollapsiblePanel {
+                title: "Overlay server".to_owned(),
+                description: "Start the local server and control the live overlays.".to_owned(),
+                open: true,
+                div { class: "fgc-status-row",
+                    span { class: "fgc-status fgc-status--{tone}",
+                        span { class: "fgc-dot fgc-dot--{tone}" }
+                        "{label}"
                     }
-                    KeyValues {
-                        KeyValue {
-                            label: "Base URL".to_owned(),
-                            value: if urls_visible {
-                                base_url.clone()
-                            } else {
-                                "Hidden".to_owned()
-                            },
-                        }
-                        KeyValue {
-                            label: "Overlay files".to_owned(),
-                            value: OVERLAY_FILES.len().to_string(),
-                        }
-                        KeyValue {
-                            label: "Live overlays".to_owned(),
-                            value: if overlays_visible { "Visible".to_owned() } else { "Hidden".to_owned() },
-                        }
-                        KeyValue {
-                            label: "Background".to_owned(),
-                            value: if background_opaque { "Opaque".to_owned() } else { "Transparent".to_owned() },
-                        }
-                        KeyValue {
-                            label: "Connected clients".to_owned(),
-                            value: client_count_text(clients),
-                        }
-                        KeyValue {
-                            label: "Last broadcast".to_owned(),
-                            value: broadcast_age_text(last_broadcast_age),
-                        }
-                        if let ServerStatus::Running { port, .. } = &status {
-                            KeyValue {
-                                label: "Listening on".to_owned(),
-                                value: format!("port {port}"),
-                            }
-                        }
+                }
+                KeyValues {
+                    KeyValue {
+                        label: "Base URL".to_owned(),
+                        value: if urls_visible {
+                            base_url.clone()
+                        } else {
+                            "Hidden".to_owned()
+                        },
                     }
-                    div { class: "fgc-actions",
+                    KeyValue {
+                        label: "Overlay files".to_owned(),
+                        value: OVERLAY_FILES.len().to_string(),
+                    }
+                    KeyValue {
+                        label: "Live overlays".to_owned(),
+                        value: if overlays_visible { "Visible".to_owned() } else { "Hidden".to_owned() },
+                    }
+                    KeyValue {
+                        label: "Background".to_owned(),
+                        value: if background_opaque { "Opaque".to_owned() } else { "Transparent".to_owned() },
+                    }
+                    KeyValue {
+                        label: "Connected clients".to_owned(),
+                        value: client_count_text(clients),
+                    }
+                    KeyValue {
+                        label: "Last broadcast".to_owned(),
+                        value: broadcast_age_text(last_broadcast_age),
+                    }
+                }
+                div { class: "fgc-actions",
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        disabled: !running || busy,
+                        aria_pressed: overlays_visible,
+                        onclick: move |_| store.set_overlays_visible(!overlays_visible),
+                        if overlays_visible { "Hide overlays" } else { "Show overlays" }
+                    }
+                    if running {
+                        Button {
+                            variant: ButtonVariant::Secondary,
+                            disabled: busy,
+                            onclick: move |_| store.stop_server(),
+                            "Stop server"
+                        }
                         Button {
                             variant: ButtonVariant::Outline,
-                            disabled: !running || busy,
-                            aria_pressed: overlays_visible,
-                            onclick: move |_| store.set_overlays_visible(!overlays_visible),
-                            if overlays_visible { "Hide overlays" } else { "Show overlays" }
+                            disabled: busy,
+                            onclick: move |_| store.restart_server(),
+                            "Restart"
                         }
-                        if running {
-                            Button {
-                                variant: ButtonVariant::Secondary,
-                                disabled: busy,
-                                onclick: move |_| store.stop_server(),
-                                "Stop server"
-                            }
-                            Button {
-                                variant: ButtonVariant::Outline,
-                                disabled: busy,
-                                onclick: move |_| store.restart_server(),
-                                "Restart"
-                            }
-                        } else {
-                            Button {
-                                variant: ButtonVariant::Primary,
-                                disabled: busy,
-                                onclick: move |_| store.start_server(),
-                                "Start server"
-                            }
-                        }
-                    }
-                    ToggleRow {
-                        title: "Opaque background".to_owned(),
-                        hint: Some(
-                            "Paint a solid theme colour with no hexagon lattice, or keep every overlay transparent. Connected Browser Sources switch straight away."
-                                .to_owned(),
-                        ),
-                        Switch {
-                            checked: background_opaque,
-                            disabled: !running || busy,
-                            aria_label: "Opaque background",
-                            on_checked_change: move |value| store.set_background_opaque(value),
-                        }
-                    }
-                    p { class: "fgc-note",
-                        "The base URL and Browser Source URLs stay hidden until you reveal them below. Port, remote access, asset URLs and auto-start are configured in Settings."
-                    }
-                    p { class: "fgc-note",
-                        "The background toggle updates connected Browser Sources straight away. It also changes the generated Browser Source URLs for sources opened later."
-                    }
-                    if needs_reconnect {
-                        p { class: "fgc-note", role: "status",
-                            "No Browser Sources are connected. Open or refresh an OBS Browser Source to reconnect."
+                    } else {
+                        Button {
+                            variant: ButtonVariant::Primary,
+                            disabled: busy,
+                            onclick: move |_| store.start_server(),
+                            "Start server"
                         }
                     }
                 }
-                CollapsiblePanel {
-                    title: "OBS setup".to_owned(),
-                    description: "Every overlay is a plain HTML Browser Source.".to_owned(),
-                    ol { class: "fgc-steps",
-                        li { "Add a Browser Source in OBS." }
-                        li { "Set the width to 1920 and the height to 1080." }
-                        li { "Paste one of the URLs below into the URL field." }
-                        li {
-                            "Turn off \"Shutdown source when not visible\" so the overlay keeps its state."
+                Field {
+                    label: "Port".to_owned(),
+                    hint: Some(format!("Default {DEFAULT_PORT}")),
+                    error: port_error(),
+                    div { class: "fgc-inline",
+                        Input {
+                            r#type: "number",
+                            min: "1",
+                            max: "65535",
+                            value: "{port_text}",
+                            aria_label: "Overlay server port",
+                            oninput: move |event: FormEvent| {
+                                set_port_text(port_text, event.value());
+                            },
+                            onkeydown: move |event: KeyboardEvent| {
+                                if event.key() == Key::Enter {
+                                    apply_port(store, port_text, port_error);
+                                }
+                            },
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            onclick: move |_| apply_port(store, port_text, port_error),
+                            "Apply"
                         }
                     }
-                    p { class: "fgc-note",
-                        "Overlays connect over WebSocket and repaint whenever the control UI changes."
+                }
+                ToggleRow {
+                    title: "Start server on launch".to_owned(),
+                    hint: Some(
+                        "Start the overlay server as soon as the application opens."
+                            .to_owned(),
+                    ),
+                    Switch {
+                        checked: settings.overlay.auto_start,
+                        aria_label: "Start server on launch",
+                        on_checked_change: move |value| store.set_auto_start(value),
+                    }
+                }
+                Field {
+                    label: "Asset URLs".to_owned(),
+                    hint: Some(
+                        "Served URLs keep payloads small. Inline data URLs embed every image in each message."
+                            .to_owned(),
+                    ),
+                    select {
+                        class: "fgc-native-select",
+                        value: if asset_mode == AssetMode::Served { "served" } else { "data-url" },
+                        aria_label: "Asset URL mode",
+                        onchange: move |event| {
+                            let mode = if event.value() == "data-url" {
+                                AssetMode::DataUrl
+                            } else {
+                                AssetMode::Served
+                            };
+                            store.set_asset_mode(mode);
+                        },
+                        option { value: "served", "Served URLs (/assets/…)" }
+                        option { value: "data-url", "Inline data URLs" }
+                    }
+                }
+                ToggleRow {
+                    title: "Opaque background".to_owned(),
+                    hint: Some(
+                        "Use a solid background instead of transparency."
+                            .to_owned(),
+                    ),
+                    Switch {
+                        checked: background_opaque,
+                        disabled: !running || busy,
+                        aria_label: "Opaque background",
+                        on_checked_change: move |value| store.set_background_opaque(value),
+                    }
+                }
+                p { class: "fgc-note",
+                    "Changing background updates connected Browser Sources and new URLs."
+                }
+                if needs_reconnect {
+                    p { class: "fgc-note", role: "status",
+                        "No Browser Sources are connected. Open or refresh an OBS Browser Source to reconnect."
                     }
                 }
             }
             AutoOverlayController {}
+            Panel {
+                title: "Overlay appearance".to_owned(),
+                description: "Choose what the overlays show.".to_owned(),
+                ToggleRow {
+                    title: "Team colours".to_owned(),
+                    hint: Some(
+                        if team_colors {
+                            "Team colours are used on the overlays.".to_owned()
+                        } else {
+                            "Default white background with black text.".to_owned()
+                        },
+                    ),
+                    Switch {
+                        checked: team_colors,
+                        aria_label: "Team colours",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.team_colors_enabled = checked;
+                            });
+                        },
+                    }
+                }
+                ToggleRow {
+                    title: "Team abbreviations".to_owned(),
+                    hint: Some("Show the short team tag instead of the full name.".to_owned()),
+                    Switch {
+                        checked: settings.display.team_abbreviations,
+                        aria_label: "Team abbreviations",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.team_abbreviations = checked;
+                            });
+                        },
+                    }
+                }
+            }
+            CollapsiblePanel {
+                title: "Branding".to_owned(),
+                description: "Tournament logo and watermark used by the overlays.".to_owned(),
+                AssetPicker {
+                    label: "Tournament logo".to_owned(),
+                    category: AssetCategory::Logo,
+                    value: settings.display.tournament_logo.clone(),
+                    on_change: move |value: Option<AssetId>| {
+                        store.mutate(|state| state.settings.display.tournament_logo = value);
+                    },
+                }
+                AssetPicker {
+                    label: "Watermark".to_owned(),
+                    category: AssetCategory::Logo,
+                    value: settings.display.watermark_logo.clone(),
+                    on_change: move |value: Option<AssetId>| {
+                        store.mutate(|state| state.settings.display.watermark_logo = value);
+                    },
+                }
+            }
+            CollapsiblePanel {
+                title: "Overlay theme".to_owned(),
+                description: "Apply a preset to every bundled overlay.".to_owned(),
+                Field {
+                    label: "Theme".to_owned(),
+                    hint: Some("Applied to every bundled overlay straight away.".to_owned()),
+                    select {
+                        class: "fgc-native-select",
+                        aria_label: "Overlay theme",
+                        value: settings.display.theme.as_str(),
+                        onchange: move |event| {
+                            let next = match event.value().as_str() {
+                                "light" => ThemePreset::Light,
+                                _ => ThemePreset::NightBroadcast,
+                            };
+                            store.set_theme(next);
+                        },
+                        for preset in ThemePreset::all() {
+                            option {
+                                value: preset.as_str(),
+                                selected: preset == settings.display.theme,
+                                "{preset.label()}"
+                            }
+                        }
+                    }
+                }
+                ToggleRow {
+                    title: "Imported theme".to_owned(),
+                    hint: Some(
+                        match &settings.display.theme_tokens {
+                            Some(tokens) => format!(
+                                "{} tokens are layered over the selected theme.",
+                                tokens.len()
+                            ),
+                            None => "Import a JSON theme file to override individual tokens."
+                                .to_owned(),
+                        },
+                    ),
+                    div { class: "fgc-actions",
+                        Button {
+                            variant: ButtonVariant::Secondary,
+                            onclick: move |_| store.import_theme(),
+                            "Import theme file"
+                        }
+                        if settings.display.theme_tokens.is_some() {
+                            Button {
+                                variant: ButtonVariant::Outline,
+                                onclick: move |_| store.set_theme_tokens(None),
+                                "Remove"
+                            }
+                        }
+                    }
+                }
+            }
+            CollapsiblePanel {
+                title: "Overlay files".to_owned(),
+                description: "Replace built-in overlay files locally.".to_owned(),
+                KeyValues {
+                    KeyValue { label: "Overlays folder".to_owned(), value: overlays_path }
+                }
+                div { class: "fgc-actions",
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        onclick: move |_| {
+                            match open_overlays_folder() {
+                                Ok(directory) => store.notify(format!(
+                                    "Opened {}.",
+                                    directory.display()
+                                )),
+                                Err(error) => store.report_error(error),
+                            }
+                        },
+                        "Open overlays folder"
+                    }
+                }
+                p { class: "fgc-note",
+                    "Put an overlay HTML file in this folder to override it. Missing or broken files fall back to the built-in version."
+                }
+            }
             OverlayUrls {}
         }
     }
@@ -190,9 +380,10 @@ fn AutoOverlayController() -> Element {
     };
 
     rsx! {
-        Panel {
+        CollapsiblePanel {
             title: "Auto-overlay scenes".to_owned(),
-            description: "Use one Browser Source and switch between a chosen subset of overlays.".to_owned(),
+            description: "Pick the scenes available to the auto source and choose the active one.".to_owned(),
+            open: true,
             div {
                 class: "fgc-auto-scenes",
                 tabindex: 0,
@@ -280,7 +471,7 @@ fn AutoOverlayController() -> Element {
                         p { class: "fgc-note", "Use Left and Right arrow keys to cycle through the included overlays." }
                     }
                     p { class: "fgc-note",
-                        "Selection and active scene last for this app session only. The auto Browser Source is listed under Browser sources below."
+                        "Scene selection lasts for this session only."
                     }
                 }
             }
@@ -290,8 +481,8 @@ fn AutoOverlayController() -> Element {
 
 /// Every Browser Source URL set currently available, hidden until revealed.
 ///
-/// The same component is used on Overlay, in Settings and in Match Controller →
-/// Config so the visibility choice stays consistent and no URL leaks anywhere.
+/// The same component is used on the Overlay page so the visibility choice
+/// stays consistent and no URL leaks anywhere.
 #[component]
 pub(crate) fn OverlayUrls() -> Element {
     let store = use_context::<AppStore>();
@@ -302,21 +493,28 @@ pub(crate) fn OverlayUrls() -> Element {
         let snapshot = state.read();
         remote_access::browser_source_groups(&snapshot, dns_name.as_deref())
     };
-    let actions = rsx! {
-        Button {
-            variant: ButtonVariant::Outline,
-            size: ButtonSize::Sm,
-            aria_pressed: visible,
-            onclick: move |_| store.set_urls_visible(!visible),
-            if visible { "Hide URLs" } else { "Show URLs" }
-        }
-    };
 
     rsx! {
-        Panel {
+        CollapsiblePanel {
             title: "Browser sources".to_owned(),
-            description: "One set for each enabled access path. Paste a URL into OBS at 1920×1080.".to_owned(),
-            actions: Some(actions),
+            description: "Copy a URL into an OBS Browser Source (1920x1080).".to_owned(),
+            open: false,
+            div { class: "fgc-url-toolbar",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    aria_pressed: visible,
+                    onclick: move |_| store.set_urls_visible(!visible),
+                    if visible { "Hide URLs" } else { "Show URLs" }
+                }
+                p { class: "fgc-note",
+                    if visible {
+                        "Use the address your OBS computer can reach."
+                    } else {
+                        "URLs are hidden. Show them when you are ready to copy."
+                    }
+                }
+            }
             div { class: "fgc-url-groups",
                 for group in groups {
                     UrlGroupCard {
@@ -325,9 +523,6 @@ pub(crate) fn OverlayUrls() -> Element {
                         visible,
                     }
                 }
-            }
-            p { class: "fgc-note",
-                "Each set contains the auto scene switcher plus all ten overlays. Use the URLs for the network your OBS computer can reach."
             }
         }
     }
@@ -343,8 +538,8 @@ fn UrlGroupCard(group: OverlayUrlGroup, visible: bool) -> Element {
     let count = format!("{} sources", overlay_source_files().count());
 
     rsx! {
-        section { class: "fgc-url-group fgc-url-group--{key}",
-            header { class: "fgc-url-group__head",
+        details { class: "fgc-url-group fgc-url-group--{key}",
+            summary { class: "fgc-url-group__head",
                 div { class: "fgc-url-group__identity",
                     div { class: "fgc-url-group__title-row",
                         h3 { class: "fgc-url-group__title", "{group.label}" }
@@ -352,19 +547,20 @@ fn UrlGroupCard(group: OverlayUrlGroup, visible: bool) -> Element {
                     }
                     p { class: "fgc-url-group__description", "{group.description}" }
                 }
+                span { class: "fgc-url-group__chevron", aria_hidden: "true", "▾" }
+            }
+            div { class: "fgc-url-group__body",
                 if visible {
                     code { class: "fgc-code fgc-url-group__base", "{base_url}" }
-                } else {
-                    code { class: "fgc-code fgc-code--hidden fgc-url-group__base", "Base URL hidden" }
                 }
-            }
-            div { class: "fgc-source-list",
-                for file in overlay_source_files() {
-                    SourceRow {
-                        key: "{file}",
-                        file: file.to_owned(),
-                        url: overlay_url_with_background(&group.base_url, file, background_opaque),
-                        visible,
+                div { class: "fgc-source-list",
+                    for file in overlay_source_files() {
+                        SourceRow {
+                            key: "{file}",
+                            file: file.to_owned(),
+                            url: overlay_url_with_background(&group.base_url, file, background_opaque),
+                            visible,
+                        }
                     }
                 }
             }
@@ -391,8 +587,6 @@ fn SourceRow(file: String, url: String, visible: bool) -> Element {
                 p { class: "fgc-source__file", "{file}" }
                 if visible {
                     code { class: "fgc-code", "{url_for_code}" }
-                } else {
-                    code { class: "fgc-code fgc-code--hidden", "URL hidden" }
                 }
             }
             div { class: "fgc-actions",
@@ -416,7 +610,6 @@ fn SourceRow(file: String, url: String, visible: bool) -> Element {
                 Button {
                     variant: ButtonVariant::Ghost,
                     size: ButtonSize::Sm,
-                    disabled: !visible,
                     aria_label: copy_label,
                     onclick: move |_| {
                         copy_to_clipboard(&url_for_click);
@@ -429,6 +622,21 @@ fn SourceRow(file: String, url: String, visible: bool) -> Element {
                 }
             }
         }
+    }
+}
+
+fn set_port_text(mut port_text: Signal<String>, value: String) {
+    port_text.set(value);
+}
+
+fn apply_port(store: AppStore, port_text: Signal<String>, mut port_error: Signal<Option<String>>) {
+    let raw = port_text.read().trim().to_owned();
+    match raw.parse::<u16>() {
+        Ok(port) if port != 0 => {
+            port_error.set(None);
+            store.set_port(port);
+        }
+        _ => port_error.set(Some("Enter a port between 1 and 65535.".to_owned())),
     }
 }
 

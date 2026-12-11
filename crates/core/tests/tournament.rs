@@ -1459,7 +1459,9 @@ fn incomplete_multistage_clears_stale_playoff_without_touching_elimination_brack
     assert!(tournament.grand_final.is_empty());
     assert_eq!(tournament.champion, None);
     assert!(!tournament.champion_manual);
-    assert_eq!(tournament.status, TournamentStatus::Setup);
+    // The seeded playoff is gone, but the completed group fixtures keep the
+    // event in progress under the derived status.
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
 
     // Elimination formats keep their brackets on an ordinary refresh.
     let mut single = tournament_with_teams(4, BracketFormat::SingleElim);
@@ -1469,6 +1471,86 @@ fn incomplete_multistage_clears_stale_playoff_without_touching_elimination_brack
     refresh(&mut single);
     assert_eq!(match_ids(&single), expected);
     assert_eq!(single.status, TournamentStatus::InProgress);
+}
+
+#[test]
+fn live_multistage_group_stage_keeps_in_progress_status_on_refresh() {
+    let mut tournament = tournament_with_teams(8, BracketFormat::MultiStage);
+    generate_multistage(&mut tournament, 2).expect("groups");
+    assert!(tournament.winners.is_empty());
+    tournament.status = TournamentStatus::InProgress;
+
+    // A live group stage without a playoff must not be reset to setup.
+    refresh(&mut tournament);
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
+    assert!(tournament.winners.is_empty());
+}
+
+#[test]
+fn generated_setup_board_stays_setup_until_play_begins() {
+    let mut tournament = tournament_with_teams(4, BracketFormat::SingleElim);
+    generate_single_elimination(&mut tournament);
+
+    assert_eq!(tournament.status, TournamentStatus::Setup);
+
+    refresh(&mut tournament);
+    assert_eq!(tournament.status, TournamentStatus::Setup);
+}
+
+#[test]
+fn recording_a_result_moves_setup_to_in_progress() {
+    let mut tournament = tournament_with_teams(4, BracketFormat::SingleElim);
+    generate_single_elimination(&mut tournament);
+    let id = tournament.winners[0].matches[0].id.clone();
+    let winner = tournament.winners[0].matches[0]
+        .slot1
+        .clone()
+        .expect("first match has both slots");
+
+    complete(&mut tournament, &id, &winner);
+    refresh(&mut tournament);
+
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
+}
+
+#[test]
+fn finishing_and_reopening_an_elimination_bracket_updates_status() {
+    let mut tournament = tournament_with_teams(2, BracketFormat::SingleElim);
+    generate_single_elimination(&mut tournament);
+    let id = tournament.winners[0].matches[0].id.clone();
+    let winner = tournament.winners[0].matches[0]
+        .slot1
+        .clone()
+        .expect("final has both slots");
+
+    complete(&mut tournament, &id, &winner);
+    refresh(&mut tournament);
+    assert_eq!(tournament.champion.as_ref(), Some(&winner));
+    assert_eq!(tournament.status, TournamentStatus::Completed);
+
+    reset_match(&mut tournament, &id);
+    refresh(&mut tournament);
+    assert!(tournament.champion.is_none());
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
+}
+
+#[test]
+fn completed_round_robin_is_complete_until_a_fixture_reopens() {
+    let mut tournament = tournament_with_teams(4, BracketFormat::RoundRobin);
+    generate_round_robin(&mut tournament, 1);
+    for fixture in &mut tournament.group_matches {
+        fixture.status = BracketMatchStatus::Completed;
+        fixture.score1 = 1;
+        fixture.score2 = 0;
+    }
+
+    refresh(&mut tournament);
+    assert!(group_stage_complete(&tournament));
+    assert_eq!(tournament.status, TournamentStatus::Completed);
+
+    tournament.group_matches[0].status = BracketMatchStatus::Pending;
+    refresh(&mut tournament);
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
 }
 
 // ---------------------------------------------------------------------------
@@ -1979,7 +2061,9 @@ fn reset_bracket_keeps_groups_and_entrants() {
     assert!(tournament.grand_final.is_empty());
     assert_eq!(tournament.champion, None);
     assert!(!tournament.champion_manual);
-    assert_eq!(tournament.status, TournamentStatus::Setup);
+    // Bracket reset clears the playoff, but recorded group results still mean
+    // the event is under way.
+    assert_eq!(tournament.status, TournamentStatus::InProgress);
     assert_eq!(tournament.groups.len(), group_count);
     assert_eq!(tournament.group_matches.len(), fixture_count);
     assert_eq!(tournament.entrants.len(), 8);

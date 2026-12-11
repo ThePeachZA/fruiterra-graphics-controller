@@ -1,19 +1,35 @@
-//! Settings destination: overlay network, startup and display defaults.
+//! Settings destination: access, control, and project defaults.
 
 use dioxus::prelude::*;
-use fgc_server::{AssetMode, ServerStatus};
+use fgc_server::ServerStatus;
 
 use crate::assets_io::format_bytes;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Field, KeyValue, KeyValues, Panel, ToggleRow};
+use crate::components::{Field, KeyValue, KeyValues, Panel};
 use crate::remote_access;
-use crate::server::DEFAULT_PORT;
 use crate::state::AppStore;
 use crate::tailscale::{TailscaleState, TailscaleStatus};
-use crate::views::overlay::{OverlayUrls, copy_to_clipboard};
+use crate::views::overlay::copy_to_clipboard;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SettingsSection {
+    Access,
+    Project,
+}
+
+impl SettingsSection {
+    const ALL: [Self; 2] = [Self::Access, Self::Project];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Access => "Access & control",
+            Self::Project => "Project",
+        }
+    }
+}
 
 /// Editable settings that are live in milestone M4 and M5.
 #[component]
@@ -22,17 +38,10 @@ pub fn SettingsView() -> Element {
     let state = store.state();
     let server = store.server();
     let settings = state.read().settings.clone();
-    let asset_mode = server.asset_mode();
     let unused = store.unused();
     let busy = store.asset_busy();
     let cleanup_allowed = store.cleanup_allowed();
-    let overlays_path = fgc_core::overlays_override_dir().map_or_else(
-        |_| "Unavailable".to_owned(),
-        |path| path.display().to_string(),
-    );
 
-    let port_text = use_signal(|| settings.overlay.port.to_string());
-    let port_error = use_signal(|| None::<String>);
     let mut confirm_backup = use_signal(|| false);
     let mut reveal_control_token = use_signal(|| false);
     let mut confirm_token = use_signal(|| false);
@@ -93,78 +102,34 @@ pub fn SettingsView() -> Element {
     );
     let tailscale_remedy = tailscale.as_ref().and_then(crate::tailscale::remedy);
 
+    let mut section = use_signal(|| SettingsSection::Access);
+    let active = *section.read();
+
     use_effect(move || store.refresh_unused());
 
     rsx! {
-        div { class: "fgc-view",
-            Panel {
-                title: "Overlay network".to_owned(),
-                description: "Where the overlay server listens and how assets are addressed.".to_owned(),
-                Field {
-                    label: "Port".to_owned(),
-                    hint: Some(format!("Default {DEFAULT_PORT}")),
-                    error: port_error(),
-                    div { class: "fgc-inline",
-                        Input {
-                            r#type: "number",
-                            min: "1",
-                            max: "65535",
-                            value: "{port_text}",
-                            aria_label: "Overlay server port",
-                            oninput: move |event: FormEvent| {
-                                set_port_text(port_text, event.value());
-                            },
-                            onkeydown: move |event: KeyboardEvent| {
-                                if event.key() == Key::Enter {
-                                    apply_port(store, port_text, port_error);
-                                }
-                            },
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            onclick: move |_| apply_port(store, port_text, port_error),
-                            "Apply"
-                        }
-                    }
-                }
-                ToggleRow {
-                    title: "Start server on launch".to_owned(),
-                    hint: Some(
-                        "Start the overlay server as soon as the application opens."
-                            .to_owned(),
-                    ),
-                    Switch {
-                        checked: settings.overlay.auto_start,
-                        aria_label: "Start server on launch",
-                        on_checked_change: move |value| store.set_auto_start(value),
-                    }
-                }
-                Field {
-                    label: "Asset URLs".to_owned(),
-                    hint: Some(
-                        "Served URLs keep payloads small. Inline data URLs embed every image in each message."
-                            .to_owned(),
-                    ),
-                    select {
-                        class: "fgc-native-select",
-                        value: if asset_mode == AssetMode::Served { "served" } else { "data-url" },
-                        aria_label: "Asset URL mode",
-                        onchange: move |event| {
-                            let mode = if event.value() == "data-url" {
-                                AssetMode::DataUrl
-                            } else {
-                                AssetMode::Served
-                            };
-                            store.set_asset_mode(mode);
-                        },
-                        option { value: "served", "Served URLs (/assets/…)" }
-                        option { value: "data-url", "Inline data URLs" }
+        div { class: "fgc-view fgc-settings",
+            div { class: "fgc-tabs", role: "tablist", aria_label: "Settings sections",
+                for item in SettingsSection::ALL {
+                    button {
+                        r#type: "button",
+                        role: "tab",
+                        class: if active == item { "fgc-tab fgc-tab--active" } else { "fgc-tab" },
+                        aria_selected: if active == item { "true" } else { "false" },
+                        aria_controls: "settings-panel",
+                        tabindex: if active == item { "0" } else { "-1" },
+                        onclick: move |_| section.set(item),
+                        "{item.label()}"
                     }
                 }
             }
+
+            div { id: "settings-panel", role: "tabpanel", class: "fgc-settings__panel",
+            if active == SettingsSection::Access {
+            div { class: "fgc-stack",
             Panel {
                 title: "Remote access".to_owned(),
-                description: "Choose who can open the overlays. Both switches can be on.".to_owned(),
+                description: "Choose who can open overlays and the remote page.".to_owned(),
                 div { class: "fgc-access-grid",
                     section { class: "fgc-access-card fgc-access-card--local",
                         div { class: "fgc-access-card__head",
@@ -173,7 +138,7 @@ pub fn SettingsView() -> Element {
                                 div {
                                     h3 { class: "fgc-access-card__title", "Local network" }
                                     p { class: "fgc-access-card__hint",
-                                        "Other devices on this network. Windows firewall must allow the app on private networks."
+                                        "Devices on this network. Allow the app through Windows firewall."
                                     }
                                 }
                             }
@@ -191,7 +156,7 @@ pub fn SettingsView() -> Element {
                                 div {
                                     h3 { class: "fgc-access-card__title", "Tailscale" }
                                     p { class: "fgc-access-card__hint",
-                                        "Devices signed in to your tailnet at /fgc and /. Needs a connected Tailscale client."
+                                        "Devices on your tailnet. Needs Tailscale connected."
                                     }
                                 }
                             }
@@ -228,21 +193,21 @@ pub fn SettingsView() -> Element {
                 }
             }
             Panel {
-                title: "Local control".to_owned(),
-                description: "Hardware buttons can drive show actions through a loopback-only endpoint.".to_owned(),
+                title: "Control".to_owned(),
+                description: "Local endpoint for hardware and the browser control page.".to_owned(),
                 KeyValues {
                     KeyValue {
-                        label: "Control endpoint".to_owned(),
+                        label: "Endpoint".to_owned(),
                         value: control_endpoint.clone(),
                     }
                     KeyValue {
-                        label: "Access".to_owned(),
-                        value: "Loopback only".to_owned(),
+                        label: "Local access".to_owned(),
+                        value: "This computer only".to_owned(),
                     }
                     KeyValue {
-                        label: "Remote browser control".to_owned(),
+                        label: "Browser control".to_owned(),
                         value: if remote_control_available {
-                            "Enabled".to_owned()
+                            "Available on remote access".to_owned()
                         } else {
                             "Off".to_owned()
                         },
@@ -250,6 +215,7 @@ pub fn SettingsView() -> Element {
                 }
                 if remote_control_available {
                     div { class: "fgc-remote-pages",
+                        p { class: "fgc-note", "Open /remote on an enabled network address." }
                         for (label, url) in remote_pages.clone() {
                             div { class: "fgc-inline",
                                 span { "{label}" }
@@ -267,15 +233,15 @@ pub fn SettingsView() -> Element {
                                         "Copy"
                                     }
                                 } else {
-                                    span { class: "fgc-note", "Hidden — select Show URLs" }
+                                    span { class: "fgc-note", "Show URLs on the Overlay page to copy this." }
                                 }
                             }
                         }
                     }
                 }
                 Field {
-                    label: "Bearer token".to_owned(),
-                    hint: Some("Keep this private. Regenerate it if it has been shared.".to_owned()),
+                    label: "Control token".to_owned(),
+                    hint: Some("Needed for local scripts and the remote page.".to_owned()),
                     error: server.control_error(),
                     div { class: "fgc-inline",
                         Input {
@@ -286,15 +252,15 @@ pub fn SettingsView() -> Element {
                                 masked_control_token.clone()
                             },
                             readonly: true,
-                            aria_label: "Local control bearer token",
+                            aria_label: "Control token",
                         }
                         Button {
                             variant: ButtonVariant::Outline,
                             size: ButtonSize::Sm,
                             aria_label: if reveal_control_token() {
-                                "Hide local control token"
+                                "Hide control token"
                             } else {
-                                "Show local control token"
+                                "Show control token"
                             },
                             onclick: move |_| reveal_control_token.set(!reveal_control_token()),
                             if reveal_control_token() { "Hide" } else { "Reveal" }
@@ -302,10 +268,10 @@ pub fn SettingsView() -> Element {
                         Button {
                             variant: ButtonVariant::Ghost,
                             size: ButtonSize::Sm,
-                            aria_label: "Copy local control token",
+                            aria_label: "Copy control token",
                             onclick: move |_| {
                                 copy_to_clipboard(&token_for_copy);
-                                store.notify("Local control token copied.");
+                                store.notify("Control token copied.");
                             },
                             "Copy"
                         }
@@ -315,10 +281,10 @@ pub fn SettingsView() -> Element {
                     Button {
                         variant: ButtonVariant::Ghost,
                         size: ButtonSize::Sm,
-                        aria_label: "Copy local control endpoint",
+                        aria_label: "Copy control endpoint",
                         onclick: move |_| {
                             copy_to_clipboard(&endpoint_for_copy);
-                            store.notify("Local control endpoint copied.");
+                            store.notify("Control endpoint copied.");
                         },
                         "Copy endpoint"
                     }
@@ -330,49 +296,16 @@ pub fn SettingsView() -> Element {
                     }
                 }
                 p { class: "fgc-note",
-                    "Loopback clients POST JSON with Authorization: Bearer <token>, a current Unix timestamp and a unique nonce. Remote pages sign the same request with HMAC-SHA256 using this token; type it into the page, and regenerate it here to revoke every client."
+                    "Regenerating the token disconnects existing hardware and remote pages."
                 }
             }
-            OverlayUrls {}
-            CollapsiblePanel {
-                title: "Display".to_owned(),
-                description: "Team colouring and the logos embedded in scoreboard payloads.".to_owned(),
-                ToggleRow {
-                    title: "Use team colours".to_owned(),
-                    hint: Some("Tint scoreboard elements with each team's primary colour.".to_owned()),
-                    Switch {
-                        checked: settings.display.team_colors_enabled,
-                        aria_label: "Use team colours",
-                        on_checked_change: move |value| {
-                            store.mutate(move |state| {
-                                state.settings.display.team_colors_enabled = value;
-                            });
-                        },
-                    }
-                }
-                KeyValues {
-                    KeyValue {
-                        label: "Watermark logo".to_owned(),
-                        value: settings
-                            .display
-                            .watermark_logo
-                            .as_ref()
-                            .map_or_else(|| "Bundled default (Peach)".to_owned(), ToString::to_string),
-                    }
-                    KeyValue {
-                        label: "Tournament logo".to_owned(),
-                        value: settings
-                            .display
-                            .tournament_logo
-                            .as_ref()
-                            .map_or_else(|| "None".to_owned(), ToString::to_string),
-                    }
-                }
-                p { class: "fgc-note", "Asset pickers arrive with the Teams, Talent and Tournament views." }
             }
-            CollapsiblePanel {
+
+            if active == SettingsSection::Project {
+            div { class: "fgc-stack",
+            Panel {
                 title: "Asset storage".to_owned(),
-                description: "Content-addressed images used by the overlays and the asset library.".to_owned(),
+                description: "Images stored for this project.".to_owned(),
                 KeyValues {
                     KeyValue {
                         label: "Unused asset data".to_owned(),
@@ -384,35 +317,22 @@ pub fn SettingsView() -> Element {
                         variant: ButtonVariant::Outline,
                         disabled: busy || !cleanup_allowed || unused.files == 0,
                         onclick: move |_| store.clean_up_unused(),
-                        if busy { "Working…" } else { "Clean up now" }
-                    }
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        onclick: move |_| {
-                            match crate::assets_io::open_overlays_folder() {
-                                Ok(directory) => store.notify(format!(
-                                    "Opened {}.",
-                                    directory.display()
-                                )),
-                                Err(error) => store.report_error(error),
-                            }
-                        },
-                        "Open overlays folder"
+                        if busy { "Working..." } else { "Clean up now" }
                     }
                 }
                 if cleanup_allowed {
                     p { class: "fgc-note",
-                        "Unreferenced image data is deleted automatically after a successful save and on startup. Clean up now removes anything the saved and current projects no longer use."
+                        "Unused images are cleaned after save and on startup. Clean up now removes images this project no longer uses."
                     }
                 } else {
                     p { class: "fgc-note", role: "status",
-                        "Asset cleanup is paused because the saved state could not be read. Restore app.json or import a project before clearing unused files; nothing will be deleted in the meantime."
+                        "Cleanup is paused because the saved project could not be read. Restore or import a project before deleting unused files."
                     }
                 }
             }
-            CollapsiblePanel {
+            Panel {
                 title: "Project folder".to_owned(),
-                description: "Where this build keeps the open project.".to_owned(),
+                description: "Where this build stores its data.".to_owned(),
                 KeyValues {
                     KeyValue {
                         label: "Project folder".to_owned(),
@@ -420,39 +340,33 @@ pub fn SettingsView() -> Element {
                     }
                 }
                 p { class: "fgc-note",
-                    "A debug build keeps its own project in a separate folder, so running it from the terminal never overwrites the project of the shipped build. Start the application with --data-dir <folder> to open a specific project instead."
+                    "Debug builds use a separate project folder. Use --data-dir <folder> to open a specific project."
                 }
             }
-            CollapsiblePanel {
+            Panel {
                 title: "Project backup".to_owned(),
-                description: "Move this project and its images to another machine.".to_owned(),
+                description: "Export or import this project.".to_owned(),
                 div { class: "fgc-actions",
                     Button {
                         variant: ButtonVariant::Outline,
                         disabled: store.asset_busy(),
                         onclick: move |_| store.export_bundle(),
-                        "Export project…"
+                        "Export project..."
                     }
                     Button {
                         variant: ButtonVariant::Outline,
                         disabled: store.asset_busy(),
                         onclick: move |_| confirm_backup.set(true),
-                        "Import project…"
+                        "Import project..."
                     }
                 }
                 p { class: "fgc-note",
-                    "An export is a folder with app.json, export.json and the referenced images. Importing one replaces teams, talent, tournaments, settings and the asset library with what the folder holds. To add artwork without touching the project, install a content pack in the Assets tab instead."
+                    "Export creates a folder with project data and images. Import replaces the current project. To add art without replacing the project, use a content pack in Assets."
                 }
             }
-            CollapsiblePanel {
-                title: "Overlay overrides".to_owned(),
-                description: "Tweak one overlay without rebuilding the application.".to_owned(),
-                KeyValues {
-                    KeyValue { label: "Overlays folder".to_owned(), value: overlays_path }
-                }
-                p { class: "fgc-note",
-                    "Place a copy of any of the nine overlay HTML files in this folder to override it. A missing or broken override falls back to the embedded file, and the other eight overlays are unaffected."
-                }
+            }
+            }
+            }
             }
         }
 
@@ -504,20 +418,5 @@ pub fn SettingsView() -> Element {
                 }
             }
         }
-    }
-}
-
-fn set_port_text(mut port_text: Signal<String>, value: String) {
-    port_text.set(value);
-}
-
-fn apply_port(store: AppStore, port_text: Signal<String>, mut port_error: Signal<Option<String>>) {
-    let raw = port_text.read().trim().to_owned();
-    match raw.parse::<u16>() {
-        Ok(port) if port != 0 => {
-            port_error.set(None);
-            store.set_port(port);
-        }
-        _ => port_error.set(Some("Enter a port between 1 and 65535.".to_owned())),
     }
 }

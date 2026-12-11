@@ -1364,6 +1364,15 @@ fn clear_stale_playoff(tournament: &mut Tournament) {
     if tournament.format != BracketFormat::MultiStage || group_stage_complete(tournament) {
         return;
     }
+    let stale = !tournament.winners.is_empty()
+        || !tournament.losers.is_empty()
+        || !tournament.grand_final.is_empty()
+        || tournament.champion.is_some();
+    if !stale {
+        // A live group stage with no playoff yet keeps its status; only an
+        // abandoned playoff resets the event to setup.
+        return;
+    }
     tournament.winners.clear();
     tournament.losers.clear();
     tournament.grand_final.clear();
@@ -1398,6 +1407,7 @@ pub fn refresh(tournament: &mut Tournament) {
     sync_grand_final_reset(tournament);
     recompute_standings(tournament);
     sync_champion(tournament);
+    sync_status(tournament);
 }
 
 fn match_count(tournament: &Tournament) -> usize {
@@ -1682,6 +1692,57 @@ fn sync_champion(tournament: &mut Tournament) {
     }
     if previous.is_none() && next.is_some() && tournament.status != TournamentStatus::Completed {
         tournament.status = TournamentStatus::Completed;
+    }
+}
+
+/// Whether one bracket match shows real operator activity.
+///
+/// Structural byes are auto-completed with one empty slot and no score; they
+/// must not make a freshly generated board look live.
+fn match_has_activity(game: &BracketMatch) -> bool {
+    match game.status {
+        BracketMatchStatus::Pending => false,
+        BracketMatchStatus::Live => true,
+        BracketMatchStatus::Completed => {
+            (game.slot1.is_some() && game.slot2.is_some())
+                || game.score1 > 0
+                || game.score2 > 0
+                || game.winner_manual
+        }
+    }
+}
+
+/// Derives the tournament status from its results.
+///
+/// Finished events are marked completed as soon as a champion exists or a pure
+/// round robin has played every fixture. Any live or recorded match promotes a
+/// setup event to in-progress, while reopening a completed event returns it to
+/// in-progress. An event that was explicitly started stays in-progress until it
+/// finishes, even before the first result is entered.
+fn sync_status(tournament: &mut Tournament) {
+    let finished = tournament.champion.is_some()
+        || (tournament.format == BracketFormat::RoundRobin && group_stage_complete(tournament));
+    if finished {
+        tournament.status = TournamentStatus::Completed;
+        return;
+    }
+    if tournament.status == TournamentStatus::Completed {
+        tournament.status = TournamentStatus::InProgress;
+        return;
+    }
+    let activity = tournament
+        .group_matches
+        .iter()
+        .any(|fixture| fixture.status != BracketMatchStatus::Pending)
+        || tournament
+            .winners
+            .iter()
+            .chain(tournament.losers.iter())
+            .chain(tournament.grand_final.iter())
+            .flat_map(|round| round.matches.iter())
+            .any(match_has_activity);
+    if activity {
+        tournament.status = TournamentStatus::InProgress;
     }
 }
 

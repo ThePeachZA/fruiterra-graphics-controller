@@ -165,21 +165,6 @@ fn Sidebar(
                     p { class: "fgc-brand__sub", "Graphics Controller" }
                 }
             }
-            div { class: "fgc-sidebar__tools",
-                button {
-                    class: "fgc-nav-toggle",
-                    r#type: "button",
-                    aria_label: toggle_label,
-                    title: toggle_label,
-                    onclick: move |_| on_toggle_compact.call(()),
-                    if compact {
-                        PanelLeftOpen { size: 16 }
-                    } else {
-                        PanelLeftClose { size: 16 }
-                    }
-                    span { class: "fgc-nav-toggle__label", if compact { "Expand" } else { "Collapse" } }
-                }
-            }
             nav { class: "fgc-nav", aria_label: "Destinations",
                 for item in Destination::ALL {
                     button {
@@ -204,8 +189,21 @@ fn Sidebar(
                 }
             }
             div { class: "fgc-sidebar__footer",
-                span { "Version {fgc_core::VERSION}" }
-                span { "Overlays · 1920×1080" }
+                span { class: "fgc-sidebar__meta", "Version {fgc_core::VERSION}" }
+                span { class: "fgc-sidebar__meta", "Overlays 1920x1080" }
+                button {
+                    class: "fgc-nav-toggle fgc-nav-toggle--footer",
+                    r#type: "button",
+                    aria_label: toggle_label,
+                    title: toggle_label,
+                    onclick: move |_| on_toggle_compact.call(()),
+                    if compact {
+                        PanelLeftOpen { size: 16 }
+                    } else {
+                        PanelLeftClose { size: 16 }
+                    }
+                    span { class: "fgc-nav-toggle__label", if compact { "Expand sidebar" } else { "Collapse sidebar" } }
+                }
             }
         }
     }
@@ -227,24 +225,14 @@ fn nav_icon(destination: Destination) -> Element {
     }
 }
 
-/// Page title, blurb and milestone pill for the current destination.
+/// Page title and description for the current destination.
 #[component]
 fn PageHeader(destination: Destination) -> Element {
-    let pill = if destination.is_implemented() {
-        "Live"
-    } else {
-        destination.milestone()
-    };
-
     rsx! {
         header { class: "fgc-page-header",
             div {
-                p { class: "fgc-eyebrow", "Fruiterra Graphics Controller" }
                 h1 { class: "fgc-page-header__title", "{destination.label()}" }
                 p { class: "fgc-page-header__blurb", "{destination.blurb()}" }
-            }
-            div { class: "fgc-page-header__actions",
-                span { class: "fgc-pill", "{pill}" }
             }
         }
     }

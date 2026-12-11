@@ -7,7 +7,10 @@
 //! map picked by the loser of the most recent map (or the previous picker after
 //! a draw).
 
-use crate::{MapHeroBans, MapSlot, Match, MatchId, MatchTalent, TalentRef, TalentType, TeamSide};
+use crate::{
+    MapHeroBans, MapSlot, Match, MatchId, MatchTalent, TalentAssignment, TalentId, TalentRef,
+    TalentType, TeamSide,
+};
 
 /// First-to target used by a new match.
 pub const DEFAULT_FIRST_TO: u8 = 3;
@@ -347,7 +350,7 @@ pub fn move_map(match_state: &mut Match, index: usize, delta: isize) -> Option<u
     Some(target)
 }
 
-/// Adds or removes a map name from the pool, preserving insertion order.
+/// Adds or removes a map name from the pool, keeping the list alphabetical.
 pub fn toggle_map_pool(match_state: &mut Match, name: &str, included: bool) {
     if included {
         if !match_state.map_pool.iter().any(|item| item == name) {
@@ -356,6 +359,8 @@ pub fn toggle_map_pool(match_state: &mut Match, name: &str, included: bool) {
     } else {
         match_state.map_pool.retain(|item| item != name);
     }
+    match_state.map_pool.sort();
+    match_state.map_pool.dedup();
 }
 
 /// Moves a map-pool entry by `delta` positions.
@@ -466,7 +471,29 @@ impl TalentSlot {
 }
 
 impl MatchTalent {
-    /// Returns the assignment for `slot`.
+    /// Returns the editable assignment rows.
+    ///
+    /// Older saves store up to six named assignments. Those become rows the
+    /// first time the list is edited; until then they are returned as a
+    /// read-only fallback so old projects keep their on-air talent.
+    #[must_use]
+    pub fn assignment_rows(&self) -> Vec<TalentAssignment> {
+        if !self.assignments.is_empty() {
+            return self.assignments.clone();
+        }
+
+        TalentSlot::ALL
+            .into_iter()
+            .filter_map(|slot| {
+                self.slot(slot).map(|reference| TalentAssignment {
+                    talent_id: Some(reference.talent_id.clone()),
+                    role: reference.role,
+                })
+            })
+            .collect()
+    }
+
+    /// Returns the assignment for a legacy named slot.
     #[must_use]
     pub fn slot(&self, slot: TalentSlot) -> Option<&TalentRef> {
         match slot {
@@ -479,16 +506,42 @@ impl MatchTalent {
         }
     }
 
-    /// Replaces the assignment for `slot`.
-    pub fn set_slot(&mut self, slot: TalentSlot, value: Option<TalentRef>) {
-        match slot {
-            TalentSlot::Caster1 => self.caster1 = value,
-            TalentSlot::Caster2 => self.caster2 = value,
-            TalentSlot::Panel1 => self.panel1 = value,
-            TalentSlot::Panel2 => self.panel2 = value,
-            TalentSlot::Panel3 => self.panel3 = value,
-            TalentSlot::Interviewer => self.interviewer = value,
+    /// Replaces one editable assignment row's talent and role.
+    pub fn set_assignment(&mut self, index: usize, talent: Option<TalentId>, role: TalentType) {
+        self.materialize_assignments();
+        if let Some(row) = self.assignments.get_mut(index) {
+            row.talent_id = talent;
+            row.role = role;
         }
+    }
+
+    /// Appends a blank assignment row.
+    pub fn add_assignment(&mut self) {
+        self.materialize_assignments();
+        self.assignments.push(TalentAssignment::default());
+    }
+
+    /// Removes one assignment row.
+    pub fn remove_assignment(&mut self, index: usize) {
+        self.materialize_assignments();
+        if index < self.assignments.len() {
+            self.assignments.remove(index);
+        }
+    }
+
+    /// Moves legacy named assignments into the editable list and clears them so
+    /// later edits are authoritative.
+    fn materialize_assignments(&mut self) {
+        if !self.assignments.is_empty() {
+            return;
+        }
+        self.assignments = self.assignment_rows();
+        self.caster1 = None;
+        self.caster2 = None;
+        self.panel1 = None;
+        self.panel2 = None;
+        self.panel3 = None;
+        self.interviewer = None;
     }
 }
 
@@ -739,34 +792,36 @@ mod tests {
     }
 
     #[test]
-    fn map_pool_preserves_order_and_supports_moves() {
+    fn map_pool_is_alphabetical_and_deduped() {
         let mut match_state = new_match();
-        toggle_map_pool(&mut match_state, "Ilios", true);
         toggle_map_pool(&mut match_state, "Nepal", true);
         toggle_map_pool(&mut match_state, "Ilios", true);
+        toggle_map_pool(&mut match_state, "Nepal", true);
         assert_eq!(match_state.map_pool, vec!["Ilios", "Nepal"]);
 
-        assert_eq!(move_map_pool(&mut match_state, 0, 1), Some(1));
-        assert_eq!(match_state.map_pool, vec!["Nepal", "Ilios"]);
-
-        toggle_map_pool(&mut match_state, "Nepal", false);
-        assert_eq!(match_state.map_pool, vec!["Ilios"]);
+        toggle_map_pool(&mut match_state, "Ilios", false);
+        assert_eq!(match_state.map_pool, vec!["Nepal"]);
     }
 
     #[test]
-    fn talent_slots_read_and_write_the_right_fields() {
+    fn talent_assignments_support_dynamic_rows() {
         let mut talent = MatchTalent::default();
-        let reference = TalentRef {
-            talent_id: crate::TalentId::from_raw("talent-1"),
-            role: TalentType::Caster,
-        };
-        talent.set_slot(TalentSlot::Caster1, Some(reference.clone()));
-        assert_eq!(talent.slot(TalentSlot::Caster1), Some(&reference));
-        assert!(talent.slot(TalentSlot::Panel1).is_none());
+        talent.add_assignment();
+        talent.set_assignment(
+            0,
+            Some(crate::TalentId::from_raw("talent-1")),
+            TalentType::Caster,
+        );
+        assert_eq!(talent.assignment_rows().len(), 1);
+        assert_eq!(
+            talent.assignment_rows()[0]
+                .talent_id
+                .as_ref()
+                .map(|id| id.as_str()),
+            Some("talent-1")
+        );
 
-        talent.set_slot(TalentSlot::Caster1, None);
-        assert!(talent.slot(TalentSlot::Caster1).is_none());
-        assert_eq!(TalentSlot::ALL.len(), 6);
-        assert_eq!(TalentSlot::Interviewer.label(), "Interviewer");
+        talent.remove_assignment(0);
+        assert!(talent.assignment_rows().is_empty());
     }
 }
