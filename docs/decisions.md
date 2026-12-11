@@ -1893,3 +1893,30 @@ activations visually static. Fresh frames keep those reveals visible under and
 after the host fade while leaving the overlay pages themselves unchanged. The
 owner reviewed the live 300ms, 650ms, 900ms and replay captures and approved
 the behaviour on 2026-11-26. IDE-028 is closed as `wont-do`.
+### D28 - Tournament status is derived from match activity
+
+**Decision.** A95 removes the manual **Status** dropdown from the Setup card and
+deletes `set_tournament_status`. Every `refresh` now ends with `sync_status`,
+which owns `TournamentStatus`:
+
+- **Completed** when a champion exists, or when a round-robin event's fixtures
+  are all complete.
+- **In progress** when a completed event no longer meets that condition, or when
+  any group fixture is no longer pending, or when a bracket match has activity.
+- **Unchanged** otherwise, so a freshly generated board stays **Setup** and an
+  explicitly started event stays **In progress** before its first result.
+
+A bracket match counts as activity when it is live, or when it is completed with
+both slots present, a non-zero score, or a manual winner. Structural byes are
+therefore not treated as play. The Setup card still shows the status pill, now
+with the note "Updates automatically from match results." The start dialog keeps
+its explicit **In progress** transition after generation.
+
+**Reason.** The owner wants the badge to describe reality rather than a
+remembered dropdown value, and the old override could leave a finished event
+labelled **Setup** or a live event labelled **Completed**. Deriving the value in
+core keeps the toolbar, the list and the saved file consistent without each view
+implementing its own rules. Requiring real activity avoids the opposite failure,
+where generating a bracket immediately made an untouched event look live, and
+ignoring structural byes keeps a large bracket from appearing to have started
+before anyone plays.

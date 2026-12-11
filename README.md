@@ -133,9 +133,10 @@ tagged release.
 4. Start the overlay server on the default port **3001**.
 5. Add the overlay URLs to OBS as Browser Sources at 1920×1080.
 
-For a tournament, add entrants on the Tournament **Setup** tab, generate the
-bracket, then use **Board** to run results and **Groups** / **Settings** for
-round-robin and tiebreaker configuration.
+For a tournament, add entrants on the Tournament **Setup** tab, select **Start
+tournament** to confirm seeding and settings, then use **Bracket** to run
+results and **Groups** / **Settings** for round-robin and tiebreaker
+configuration.
 
 The end-user guide covers the same flow in more detail, starting at
 [`docs/wiki/Home.md`](docs/wiki/Home.md).

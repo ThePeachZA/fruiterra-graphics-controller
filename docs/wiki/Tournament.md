@@ -5,10 +5,9 @@ The Tournament page builds and runs brackets and round-robin groups.
 Select **+ New tournament** to create one. New tournaments start as a single
 elimination event and open on **Setup**.
 
-The **Tournaments** sidebar lists every created event. Use the chevron beside
-**+ New tournament** to collapse or expand the list; collapsing it gives the
-selected tournament's detail area more room. The toggle works with a mouse or
-keyboard.
+The **Tournaments** sidebar lists every created event and stays visible beside
+the selected event. **+ New tournament** creates another event without hiding
+the list.
 
 The tabs depend on the tournament format:
 
@@ -30,7 +29,7 @@ locked until every group fixture is complete.
 | **Name** | The tournament name. |
 | **Format** | **Single elimination**, **Double elimination**, **Round robin** or **Multi-stage**. |
 | **First to** | The match length used by generated bracket matches. |
-| **Status** | **Setup**, **In progress** or **Completed**. |
+| **Status** | Read-only. **Setup** before play starts, **In progress** once a fixture or bracket match is live or completed, and **Completed** when a champion is decided or every round-robin fixture is complete. Reopening a result moves it back to **In progress**. |
 | **Grand-final reset** | Play a second grand final when the losers-bracket team wins the first. |
 
 ### Entrants
@@ -48,11 +47,31 @@ a preview and discards the old structure and results when confirmed. The `⌫`
 confirmation and keep the entrant list. All stage actions sit in one horizontal,
 colour-coded row beside the heading.
 
-### Generating
+### Starting a tournament
 
-Setup has no **Generate** card or button. Every generation action starts from
-the stage heading row on **Groups** or **Bracket**, opens a preview first, and
-saves nothing until you select **Generate** in that preview.
+When the event is still in **Setup** and has at least two entrants, **Start
+tournament** appears in the toolbar and on the Setup card. The start dialog
+confirms the format, first-to length, group count for group formats, grand-final
+reset for double-elimination and multi-stage events, and the seed order. Use the
+arrows beside each entrant to reorder the seeds before starting.
+
+Confirming generates the bracket or groups, marks the event **In progress**,
+moves to **Bracket** for elimination formats or **Groups** for round robin and
+multi-stage, and locks the entrant list. If a bracket or groups already exist,
+confirming keeps the current structure and only marks the event live. The action
+is disabled below two entrants.
+
+The tournament also shows a status note under **Status**: it updates
+automatically from match results, so there is no manual status dropdown.
+
+### Regenerating
+
+After the event starts, generation is still available from the stage heading row
+on **Groups** or **Bracket**. Every action opens a preview first and saves
+nothing until you select **Generate** in that preview. To change the field after
+generation, use **Regenerate**; it discards the old structure and results when
+confirmed. **Reset group stage** and **Reset bracket** clear only that stage and
+keep the entrant list.
 
 - Elimination formats offer **Preview … bracket** in the **Bracket** heading
   row. A double-elimination bracket needs at least two entrants.
@@ -64,11 +83,11 @@ saves nothing until you select **Generate** in that preview.
   not **Groups**. The `▷` **Preview playoff** action shows the group-completion
   error until all group fixtures are complete.
 
-Group generation splits the entrants into two groups. The preview shows only
-what is being generated: group-stage previews show seeding and group
-distribution, while bracket and playoff previews show seeding and bracket
-placements in the same traditional bracket layout as the Bracket tab. There is
-no group-count selector and no manual **+ Group** action.
+Group generation splits the entrants across the group count chosen in the start
+dialog (two by default). The preview shows only what is being generated:
+group-stage previews show seeding and group distribution, while bracket and
+playoff previews show seeding and bracket placements in the same traditional
+bracket layout as the Bracket tab. There is no manual **+ Group** action.
 Drag a team chip to another group to change the distribution, drag a bracket
 slot onto another slot in the same round to swap participants, or edit/reorder
 seeds in a bracket preview to regenerate its placements. A visible drag ghost

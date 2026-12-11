@@ -2239,7 +2239,14 @@ at the three target scales. Automated CDP evidence is recorded in `docs/manual-q
 
 ---
 
-### A39 — Multi-stage tournaments, group-stage UX and Push to match
+### A39 - Multi-stage tournaments, group-stage UX and Push to match
+
+> **Superseded in part on 2026-12-11.** The Tournaments sidebar no longer
+> collapses, hero bans are always visible, talent assignments are dynamic cards,
+> Setup starts events through **Start tournament** with the group count in that
+> dialog, and tournament status is derived instead of toggled. Where this suite
+> still checks those older behaviours, treat it as historical evidence for A39
+> and verify the current behaviour against AN.
 
 **Covers:** All nine original A39 findings, the five owner findings from the
 2026-11-18 re-check, the generation-preview scope issued at item 4, the

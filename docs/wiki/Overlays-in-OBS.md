@@ -34,9 +34,10 @@ between **Night Broadcast** (dark) and **Light**. The change reaches the
 overlays live, so the OBS Browser Source picks it up without a reload. You can
 also import a JSON theme file to override individual colour tokens.
 
-The **Overlay** page lists the same match-overlay URLs with a **Copy URL** button for each.
-URLs are hidden by default; select **Show URLs** to reveal them and **Hide
-URLs** to hide them again.
+The **Overlay** page lists the same match-overlay URLs with a **Copy URL** button
+for each. URLs are hidden by default, but **Copy URL** works without revealing
+them. Select **Show URLs** to reveal them for reading and **Hide URLs** to hide
+them again.
 
 ## Add a Browser Source
 

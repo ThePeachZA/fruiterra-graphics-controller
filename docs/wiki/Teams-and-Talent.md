@@ -78,12 +78,13 @@ Open **Talent** in the sidebar.
 
 3. Changes save automatically.
 
-The on-air role is not stored on the person. Set **Role** on each talent slot in
-**Match Controller → Talent**: **Caster**, **Host**, **Analyst**, **Interviewer**
-or **Other**. The same person can take a different role in another match.
+The on-air role is not stored on the person. Set **Role** on each talent
+assignment card in **Match Controller → Talent**: **Caster**, **Host**,
+**Analyst**, **Interviewer** or **Other**. The same person can take a different
+role in another match.
 
-Deleting a talent member removes them from the current match's caster, panel and
-interview slots.
+Deleting a talent member clears them from the current match's talent
+assignments and interview.
 
 ## Image pickers
 

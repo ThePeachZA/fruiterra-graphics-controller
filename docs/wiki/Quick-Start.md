@@ -53,8 +53,9 @@ See [Assets](Assets) for categories, limits and SVG rules.
 4. Choose **Team A** and **Team B**.
 5. Open **Maps & Bans**, select the map for each slot and mark the **Current
    map**.
-6. Open **Talent** and assign **Caster 1**, **Caster 2** and any panel slots.
-   Set each slot's **Role**; there is no role on the talent library record.
+6. Open **Talent** and add talent assignment cards with **+ Add talent**. Choose
+   each person and set the card's **Role**; there is no role on the talent library
+   record. The **Interview** panel below chooses the post-series guest.
 7. Use the timer widget above the status bar. Open **Timer settings** to choose
    **Count up** or **Count down**, then select the icon **Start** when you go
    live. The widget stays available on every page.

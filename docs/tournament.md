@@ -102,7 +102,7 @@ Generation produces a valid starting bracket. It is previewed first, then commit
 ### Round robin
 
 - Circle method per group; every team plays every other team once.
-- Groups are created manually or split evenly from the entrant list.
+- Groups are created by the start dialog, split evenly across the chosen group count from the entrant list.
 - Standings are recomputed from completed fixtures. A fixture's effective winner
   is the manual `winner` when `winner_manual` is true and the team is still in one
   of the two slots, otherwise the higher score. Head-to-head ties use the same
@@ -147,17 +147,39 @@ A bye is a match with one empty slot marked `completed`, `winner = the present t
 
 ## 3. Editing
 
-### 3.1 Generation preview
+### 3.1 Starting an event
+
+A tournament in **Setup** with at least two entrants shows **Start tournament**
+in the detail toolbar and on the Setup card. The dialog is the one place that
+configures the first structure and the event settings together:
+
+- **Format**: single elimination, double elimination, round robin or multi-stage.
+- **First to**: the default match length written to generated matches.
+- **Groups**: the group count for round robin and multi-stage events, from one to
+  the entrant count, defaulting to two.
+- **Grand-final reset**: shown for double elimination and multi-stage.
+- **Seeding**: the numbered entrant order, reorderable with the arrows before the
+  event starts. Seed 1 is the top seed.
+
+**Start tournament** is disabled below two entrants. Confirming applies the
+settings, generates the structure, refreshes standings and marks the event
+`InProgress`. It then opens **Bracket** for elimination formats or **Groups** for
+group formats. Entrants are locked after generation. If a bracket or groups
+already exist, confirming keeps the current structure and only marks the event
+live.
+
+### 3.2 Generation preview
 
 Every generation action opens a preview before anything is saved. **Groups**
 offers **Preview group stage** / **Preview round robin** from its heading action
 row, and **Bracket** offers **Preview … bracket** for elimination formats and
-**Preview playoff** for a round-robin event. Setup has no generation panel or
-button at all. For a multi-stage event the playoff preview/generate is on
-**Bracket**, never on **Groups**. Group generation creates two groups; there is
-no group-count selector in the preview and no manual **+ Group** action. The
-preview works on a clone of the tournament and shows only the details being
-committed:
+**Preview playoff** for a round-robin event. After the event has started, the
+Setup card's **Start tournament** action is the only generation entry that does
+not sit on a stage heading. For a multi-stage event the playoff preview/generate
+is on **Bracket**, never on **Groups**. Group generation splits entrants across
+the group count chosen at start; the preview shows that distribution and there is
+no manual **+ Group** action. The preview works on a clone of the tournament and
+shows only the details being committed:
 
 - group-stage previews show **Seeding** and **Group distribution**;
 - bracket and playoff previews show **Seeding** and **Bracket placements** using
@@ -179,7 +201,7 @@ Pointer dragging is supported in the preview alone:
 the button that opened it. **Generate** commits the previewed tournament in one
 mutation. No generation result is written to `app.json` before **Generate**.
 
-### 3.2 Structure
+### 3.3 Structure
 
 Before generation, an event may be arranged by hand: groups, group teams and
 fixtures can be added and removed, and the bracket can receive rounds and
@@ -200,10 +222,9 @@ kept, and a group reset also drops the playoff seeded from those standings.
 Groups and Bracket expose their own stage actions in one horizontal row beside
 the heading: `▷` Preview in accent orange, `↻` Regenerate in amber, `+` Add in
 green and `⌫` Reset in red. Each action keeps a visible label and matching
-`aria-label`/`title`; there is no stage-settings dropdown and no Setup
-**Generate** panel.
+`aria-label`/`title`; there is no stage-settings dropdown.
 
-### 3.3 Results and auto-advance (Q3)
+### 3.4 Results and auto-advance (Q3)
 
 - Completing a match derives the winner from scores (higher score, first to `first_to`).
 - An explicit winner override is available and shown with a badge; `winner_manual = true`.
@@ -220,20 +241,23 @@ green and `⌫` Reset in red. Each action keeps a visible label and matching
   the winner actually in force. Group result edits never surface a playoff
   seeding error.
 
-### 3.4 Champion
+### 3.5 Champion
 
 - Auto-set from the grand final winner (or reset winner when played), unless `champion_manual`.
-- The tournament status flips to `Completed` when a champion exists; manual status override is allowed.
+- Status is derived, not manually set: `Setup` before activity, `InProgress` once
+  any fixture or bracket match is live or completed, and `Completed` when a
+  champion exists or every round-robin fixture is complete. Reopening a result
+  moves the event back to `InProgress`.
 - A manual champion is never overwritten by auto-advance.
 
-### 3.5 Grand final reset (Q1)
+### 3.6 Grand final reset (Q1)
 
 - `grand_finals_reset` defaults on.
 - When the losers-bracket team wins the first grand final, the reset match is created (if absent) and populated with the same two teams. The winner of the reset is champion.
 - If the winners-bracket team wins the first final, the tournament completes immediately; the reset match is removed or left empty and excluded.
 - Both behaviours can be overridden by hand (add/remove the second final).
 
-### 3.6 Interaction mechanics
+### 3.7 Interaction mechanics
 
 - **Placements** are arranged in the generation preview, not on the live board. The live board has no slot selection, drag handles or match move buttons.
 - **Slot details** are available from each match's pencil/details dialog; completed results auto-advance the bracket under the normal rules.
@@ -242,7 +266,7 @@ green and `⌫` Reset in red. Each action keeps a visible label and matching
   the correct next-round cards without crossing. Upper-bracket loser drops are
   dotted stubs because they lead into the separate lower-bracket section.
 
-### 3.7 Push to match
+### 3.8 Push to match
 
 Group fixtures and bracket matches expose an icon-only ↗ **Push to match**
 action. Selecting it asks **Replace the current Match Controller match with this

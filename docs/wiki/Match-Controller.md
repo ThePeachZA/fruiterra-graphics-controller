@@ -102,29 +102,32 @@ picks** is on.
 score, stay in place.
 
 When **Hero bans** is enabled on the [Config](#config) tab, each map card also
-shows a collapsible **Hero bans** section with the banned hero pickers for the
-two selected teams. The **First ban** option and both ban labels use the teams'
-display names. Bans for unplayed maps do not appear on the hero-bans overlay
-until that map is relevant.
+shows a **Hero bans** block with the banned hero pickers for the two selected
+teams. The block is always visible while the setting is on; there is nothing to
+expand. The **First ban** option and both ban labels use the teams' display
+names. Bans for unplayed maps do not appear on the hero-bans overlay until that
+map is relevant.
 
 ## Talent
 
-**Match assignments** links the casters row and panel to people in the Talent
-library:
+**Talent assignments** is a dynamic list. Select **+ Add talent** to add a card
+for each on-air role you need; there is no fixed caster or panel slot count.
+Each card shows its position number, the selected person (or **Unassigned**), the
+role label, a **Remove** action, a **Person** select from the Talent library, and
+a **Role** select: **Caster**, **Host**, **Analyst**, **Interviewer** or
+**Other**. The role belongs to this match assignment, so the same person can be
+a host in one match and an analyst in another.
 
-| Slot | Overlay role |
-|---|---|
-| **Caster 1**, **Caster 2** | The two casters in the row |
-| **Panel 1** to **Panel 3** | Up to three panel members |
-
-Each person slot also has a **Role** select: **Caster**, **Host**, **Analyst**,
-**Interviewer** or **Other**. The role belongs to this match assignment, so the
-same person can be a host in one match and an analyst in another.
+The overlay rows read assignments by role: the casters row takes **Caster**
+assignments, the hosts row takes **Host** and **Analyst** assignments, and the
+interviews row takes **Interviewer** assignments. Assignments in the remaining
+roles stay in the project data without appearing on those rows.
 
 ### Interview
 
 The **Interview** panel chooses one interview subject from three mutually
-exclusive sources. The **Interviewee** select starts with **Custom…**, then lists
+exclusive sources. It is a normal panel, not a collapsible one. The
+**Interviewee** select starts with **Custom…**, then lists
 every Talent library entry as `Talent · <name>`, then lists every player on the
 two teams currently set on the Match tab as `<team> · <player>`. Players from
 teams outside this match are not offered. If neither team has a roster yet, the
@@ -146,14 +149,16 @@ the others.
 
 ## Map Pool
 
-The pool is the list of maps offered in **Maps & Bans** and the order shown by
-the map-pool overlay.
+The pool is the set of maps offered in **Maps & Bans** and the alphabetical
+order shown by the map-pool overlay.
 
-- **Reset** restores the pool to all bundled maps, grouped by game mode.
-- **Use empty pool** clears the list. With an empty pool, **Maps & Bans**
-  offers every map and the map-pool overlay shows **All maps**.
-- Drag a map by its handle, or use the up and down arrows, to change the order.
-- Select the remove control on a map to take it out of the pool.
+- **Available maps** groups every map asset by its linked game mode, with modes
+  and names sorted alphabetically.
+- Select a map pill to include it in the pool; select it again to remove it.
+- Included maps are saved in alphabetical order, so the overlay always follows
+  that order. There is no manual ordering control.
+- With no maps selected, **Maps & Bans** offers every map and the map-pool
+  overlay shows **All maps**.
 
 ## Timer
 

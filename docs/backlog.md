@@ -2414,3 +2414,64 @@ Fixed risks from A92:
 | A scene snaps in instead of crossfading | Fixed by A92 | The incoming frame starts hidden, `void incoming.offsetWidth;` flushes the style, and `requestAnimationFrame` promotes it so both frames animate for 600ms. |
 | Reveal animations only play once per overlay page | Fixed by A92 | Each activation replaces the target iframe and retires inactive frames after the fade, so a later return receives a fresh init and replays its reveal. |
 | Duplicate or hidden switches trigger a fade | Fixed by A92 | `displayed === target` returns early and hidden selection creates no frame; live proof returned `same` for duplicates and left no frames while hidden. |
+## AN. Main-app layout pass and derived tournament status (2026-12-11)
+
+The owner approved a layout and behaviour pass across the tournament, match
+controller, asset, overlay and settings pages on 2026-12-11. No schema or
+protocol fields changed; `SCHEMA_VERSION` stays 2 and frozen overlay payloads
+keep their shape.
+
+**Page clearance and card rhythm.** Every page now reserves space below its
+content for the floating timer. A `--fgc-timer-clearance: 5rem` token is added
+to the depth palette and folded into `.fgc-content` bottom padding, giving 7rem
+of computed space (112px live) so the timer cannot cover the last control or
+card. The Match page swapped its 2x2 auto-fit grid for `fgc-match-setup`, two
+paired columns: Match info above Teams on the left, Score above Match library on
+the right. Columns collapse to one stack at 1000px. Card gaps are the standard
+`--fgc-space-4`; the previous uneven row heights came from a tall Teams card
+stretching the grid row and leaving dead space under Match info.
+
+**Tournament page.** The **Tournaments** sidebar is always visible; the
+collapse toggle, collapsed class and hidden region are gone. Tournament status
+is derived from match activity and the Setup card no longer offers a status
+dropdown. The toolbar and Setup card expose **Start tournament** while the event
+is in Setup and has at least two entrants. Its dialog configures format, first
+to, group count for group formats, grand-final reset for double elimination and
+multi-stage, and an arrow-reordered seed list. Confirming generates the
+structure, marks the event **In progress**, lands on Bracket or Groups and locks
+entrants; an already-generated event only flips to live. The Setup card shows the
+status pill with an automatic-update note.
+
+**Match controller.** Hero bans on each map card are an always-visible block
+instead of a disclosure. Talent assignments are dynamic cards with a numbered
+index, person and role labels, Remove, Person and Role selects; **+ Add talent**
+adds another assignment with no fixed slot count. Interview is a regular panel
+with the interviewee select and a custom-guest block when **Custom…** is chosen.
+The Map Pool tab is one alphabetical **Available maps** panel grouped by game
+mode with toggle pills; inclusion is stored alphabetically and there is no
+manual order, reset or empty-pool control.
+
+**Earlier slices in the same pass.** Import assets and Content packs share a
+two-column top row on Assets; Settings cards use the standard section spacing;
+the OBS setup card is removed from Overlay; Browser Source **Copy URL** works
+while URLs stay hidden; collapsible panels use the Dioxus component styling
+instead of the old bespoke details styling.
+
+Verification: `cargo fmt`, `cargo clippy --workspace --all-targets -- -D
+warnings`, the full workspace test suite and `dx build --desktop` all passed.
+Live CDP checks covered the 112px timer clearance, Match page column geometry,
+four always-visible ban blocks, two talent cards with the interview panel, the
+always-visible tournament sidebar, the start dialog, and status moving Setup to
+In progress to Completed as bracket results were recorded. The owner reviewed
+the captures and approved on 2026-12-11.
+
+Fixed risks from AN:
+
+| Risk | Status | Guard |
+|---|---|---|
+| Timer covers the last menu item or card | Fixed by AN | `--fgc-timer-clearance` is part of shared `.fgc-content` padding, so every destination inherits the clearance. |
+| Uneven gaps between Match page cards | Fixed by AN | Paired column stacks replace the shared grid row; each column owns its own gap. |
+| Tournament status drifts from reality | Fixed by AN | `sync_status` runs at the end of `refresh`; manual status mutation and the dropdown are removed. |
+| Untouched generated bracket looks live | Fixed by AN | A completed match counts as activity only with both slots, a score or a manual winner; structural byes are ignored. |
+| Copied overlay URL requires revealing it | Fixed earlier in AN | **Copy URL** reads the hidden value directly; **Show URLs** only controls display. |
+| Talent added beyond the old fixed slots | Fixed by AN | Assignments are a dynamic list, and overlay rows filter by assignment role. |
