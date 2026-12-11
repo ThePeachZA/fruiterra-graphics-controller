@@ -1569,7 +1569,7 @@ dependencies = [
 
 [[package]]
 name = "fgc-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "dioxus",
@@ -1595,7 +1595,7 @@ dependencies = [
 
 [[package]]
 name = "fgc-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "directories",
  "serde",
@@ -1611,7 +1611,7 @@ dependencies = [
 
 [[package]]
 name = "fgc-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64 0.22.1",
  "fgc-core",
@@ -1622,7 +1622,7 @@ dependencies = [
 
 [[package]]
 name = "fgc-server"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "axum",
  "fgc-core",
