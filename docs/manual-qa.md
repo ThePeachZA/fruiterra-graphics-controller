@@ -918,6 +918,7 @@ The v1.0.0 sign-off above is unchanged. These checks cover post-v1 work on
 | 2026-12-12 | 1.1.0 RC working tree (Settings -> Project tab) | Windows 11, `dx build --desktop` debug binary PID 37704, WebView2/CDP 9222, isolated `--data-dir` | A95 | Run by the assistant | Settings -> Project rendered the **Asset storage**, **Project folder** and **Project backup** panels again after one misplaced brace was moved out of the Access branch. Real DOM checks confirmed the three panels plus the Export project and Import project buttons; the other Settings tabs were unchanged and all workspace gates passed. |
 | 2026-12-13 | 1.1.0 RC working tree (server start diagnostics) | Windows 11, `dx build --desktop` debug binary PID 38972, CDP 9222, isolated `--data-dir`, Node listener on `127.0.0.1:3001` PID 38908 | A96 | Run by the assistant | With a listener already holding the loopback port, **Start server** displayed `Server failed · 127.0.0.1:3001 is already in use. Close the other copy of the app, or choose a different port.` A `0.0.0.0` listener did not reproduce the conflict because Windows allowed the specific loopback bind, so the proof used the exact address. Unit tests cover `AddrInUse` and keep the original text for other errors. |
 | 2026-12-13 | 1.1.0 RC working tree (content-pack import progress) | Windows 11, `dx build --desktop` debug binary PID 38268, WebView2 159.0.4402.55, CDP 9222, isolated `--data-dir`, delayed local HTTP server on `127.0.0.1:8124` | A97 | Run by the assistant | A URL import of a valid one-asset pack showed **Importing a content pack**, **Downloading the content pack**, `role="progressbar"` and the fetch detail at 0.2 s. After the 8 s delay the dialog cleared, the library grew from 1 to 2, and the toast read `Installed 1 asset(s) from the content pack (1 file(s), 120.9 KB).` The Unpacking and Importing artwork stages are set in code and are sub-second for this small pack; the modal cannot be dismissed with Escape or an outside click. Screenshots were not usable because both captures caught the same animation frame, so the CDP DOM results above are the evidence. |
+| 2026-12-13 | packaged 1.1.0 artifacts (final LAN control pass) | Windows 11, `dist/fruiterra-gc-1.1.0-windows-x64-setup.exe` and portable ZIP, smoke test exit 0, fresh `--data-dir` with `remoteAccess: "lan"`, host LAN `192.168.50.122:3001`, server bound `0.0.0.0` | A98 | Run by the assistant | `/health` returned `{"overlays":0,"port":3001,"status":"ok","version":"1.1.0"}` over the LAN address, `/remote` returned 200 `text/html` with the Scenes, Match, Score, Maps and Unlock markers, and `/remote/data` returned 200 with `Cache-Control: no-store`. HMAC `/control` writes over the LAN address returned 200 for `create_match` and `set_match_title`; the new title appeared in `/remote/data` and persisted to `app.json`, a replayed nonce returned 409, and an included `set_scene` returned 200. The control token file remained in the disposable data root. The second-device LAN and tailnet run in A94 is still outstanding. |
 
 ### 7.2 Sign-off entries
 | Date | Version | Environment | Items completed | Tester | Notes |
@@ -1022,7 +1023,9 @@ new owner check remains for A84 or A85.
 
 The 2026-12-12 v1.1.0 RC findings were closed as A95 (Settings -> Project),
 A96 (server port-conflict diagnostics) and A97 (content-pack import progress).
-A94 still needs the second-device LAN and tailnet run from runbook A94 on the
-final 1.1.0 build; the clean-build loopback and same-host LAN control writes are
-recorded above but are not substituted for that run. A17 remains accepted for
-1.1.0 with the second-machine project import still unrun.
+A98 repeated the loopback-adjacent LAN control writes on the final packaged
+artifacts, including `create_match`, `set_match_title`, `set_scene` and replay
+rejection. A94 still needs the second-device LAN and tailnet run from runbook
+A94 on the final 1.1.0 build; A98 and the clean-build control writes are not
+substituted for that run. A17 remains accepted for 1.1.0 with the
+second-machine project import still unrun.
