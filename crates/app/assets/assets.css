@@ -325,3 +325,48 @@
     font-weight: 600;
     white-space: nowrap;
 }
+
+/* Content-pack import progress. The bar is indeterminate because the server
+   does not always provide a total size, but the stage text still says whether
+   the archive is downloading, unpacking or being added to the project. */
+.fgc-pack-progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+}
+
+.fgc-pack-progress__track {
+    position: relative;
+    overflow: hidden;
+    height: 8px;
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-pill);
+    background: var(--fgc-bg-elevated);
+}
+
+.fgc-pack-progress__bar {
+    position: absolute;
+    inset-block: 0;
+    width: 40%;
+    border-radius: inherit;
+    background: var(--fgc-accent);
+    animation: fgc-pack-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes fgc-pack-progress {
+    from {
+        transform: translateX(-120%);
+    }
+
+    to {
+        transform: translateX(320%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fgc-pack-progress__bar {
+        width: 100%;
+        opacity: 0.6;
+        animation: none;
+    }
+}

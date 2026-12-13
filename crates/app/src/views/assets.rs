@@ -83,6 +83,7 @@ pub fn AssetsView() -> Element {
     let store = use_context::<AppStore>();
     let state = store.state();
     let busy = store.asset_busy();
+    let pack_stage = store.pack_stage();
 
     let mut category = use_signal(|| None::<AssetCategory>);
     let mut search = use_signal(String::new);
@@ -856,6 +857,25 @@ pub fn AssetsView() -> Element {
                     },
                     "Install"
                 }
+            }
+        }
+
+        if let Some(stage) = pack_stage {
+            Dialog {
+                open: true,
+                on_open_change: move |_open: bool| {},
+                DialogTitle { "Importing a content pack" }
+                DialogDescription { "{stage.label()}." }
+                div {
+                    class: "fgc-pack-progress",
+                    role: "progressbar",
+                    aria_label: "Content pack import progress",
+                    aria_busy: "true",
+                    div { class: "fgc-pack-progress__track",
+                        div { class: "fgc-pack-progress__bar" }
+                    }
+                }
+                p { class: "fgc-note", "{stage.detail()}" }
             }
         }
     }

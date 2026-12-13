@@ -112,6 +112,43 @@ fn canonical_auto_overlay(
     (included, active)
 }
 
+/// Steps of an in-flight content-pack import, shown to the operator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PackImportStage {
+    /// The archive is being fetched from a URL.
+    Downloading,
+    /// The archive is being checked and unpacked.
+    Unpacking,
+    /// The artwork is being added to the project.
+    Installing,
+}
+
+impl PackImportStage {
+    /// Short heading for the progress dialog.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Downloading => "Downloading the content pack",
+            Self::Unpacking => "Unpacking the content pack",
+            Self::Installing => "Importing artwork",
+        }
+    }
+
+    /// One sentence explaining what is happening and that nothing is replaced.
+    #[must_use]
+    pub const fn detail(self) -> &'static str {
+        match self {
+            Self::Downloading => {
+                "Fetching the archive. Large packs can take a few minutes on a slow connection."
+            }
+            Self::Unpacking => "Checking the archive and preparing its images.",
+            Self::Installing => {
+                "Adding the images to this project. Teams, settings and the running match are left untouched."
+            }
+        }
+    }
+}
+
 /// One in-memory inverse captured for a remote write.
 struct UndoEntry {
     issued: Instant,
@@ -143,6 +180,8 @@ pub struct AppStore {
     dirty: Signal<bool>,
     saving: Signal<bool>,
     asset_busy: Signal<bool>,
+    /// Stage of an in-flight content-pack import, or `None`.
+    pack_stage: Signal<Option<PackImportStage>>,
     cleanup_allowed: Signal<bool>,
     unused: Signal<UnusedAssets>,
     last_error: Signal<Option<String>>,
@@ -201,6 +240,7 @@ impl AppStore {
         let dirty = use_signal(|| false);
         let saving = use_signal(|| false);
         let asset_busy = use_signal(|| false);
+        let pack_stage = use_signal(|| None::<PackImportStage>);
         let cleanup_allowed = use_signal(|| loaded);
         let unused = use_signal(UnusedAssets::default);
         let last_error = use_signal(|| error);
@@ -225,6 +265,7 @@ impl AppStore {
             dirty,
             saving,
             asset_busy,
+            pack_stage,
             cleanup_allowed,
             unused,
             last_error,
@@ -270,6 +311,7 @@ impl AppStore {
             dirty: Signal::new(false),
             saving: Signal::new(false),
             asset_busy: Signal::new(false),
+            pack_stage: Signal::new(None),
             cleanup_allowed: Signal::new(true),
             unused: Signal::new(UnusedAssets::default()),
             last_error: Signal::new(None),
@@ -316,6 +358,12 @@ impl AppStore {
     #[must_use]
     pub fn asset_busy(&self) -> bool {
         *self.asset_busy.read()
+    }
+
+    /// Current step of a content-pack import, or `None` when idle.
+    #[must_use]
+    pub fn pack_stage(&self) -> Option<PackImportStage> {
+        *self.pack_stage.read()
     }
 
     /// True while saved state is trustworthy enough to delete unused blobs.
@@ -3168,6 +3216,7 @@ impl AppStore {
         };
 
         self.set_asset_busy(true);
+        self.set_pack_stage(Some(PackImportStage::Downloading));
         let this = *self;
         spawn(async move {
             let fetched = crate::assets_io::fetch_pack(url).await;
@@ -3175,11 +3224,13 @@ impl AppStore {
                 Ok(bytes) => bytes,
                 Err(error) => {
                     this.report_error(error);
+                    this.set_pack_stage(None);
                     this.set_asset_busy(false);
                     return;
                 }
             };
 
+            this.set_pack_stage(Some(PackImportStage::Unpacking));
             let directory = std::env::temp_dir().join(format!(
                 "fgc-pack-{}",
                 std::time::SystemTime::now()
@@ -3195,11 +3246,13 @@ impl AppStore {
                 Ok(Ok(directory)) => directory,
                 Ok(Err(error)) => {
                     this.report_error(error);
+                    this.set_pack_stage(None);
                     this.set_asset_busy(false);
                     return;
                 }
                 Err(error) => {
                     this.report_error(format!("The unpack task failed: {error}"));
+                    this.set_pack_stage(None);
                     this.set_asset_busy(false);
                     return;
                 }
@@ -3511,6 +3564,11 @@ impl AppStore {
     fn set_asset_busy(&self, busy: bool) {
         let mut asset_busy = self.asset_busy;
         asset_busy.set(busy);
+    }
+
+    fn set_pack_stage(&self, stage: Option<PackImportStage>) {
+        let mut pack_stage = self.pack_stage;
+        pack_stage.set(stage);
     }
 
     fn allow_cleanup(&self) {
@@ -3931,6 +3989,7 @@ async fn install_content_pack(
     asset_store: AssetStore,
     directory: std::path::PathBuf,
 ) {
+    this.set_pack_stage(Some(PackImportStage::Installing));
     let installed = this.state.peek().assets.clone();
     let imported = tokio::task::spawn_blocking(move || {
         asset_store.import_content_pack(&installed, &directory)
@@ -3968,6 +4027,7 @@ async fn install_content_pack(
         Ok(Err(error)) => this.report_error(format!("Could not install the content pack: {error}")),
         Err(error) => this.report_error(format!("The import task failed: {error}")),
     }
+    this.set_pack_stage(None);
     this.set_asset_busy(false);
 }
 

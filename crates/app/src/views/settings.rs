@@ -300,6 +300,7 @@ pub fn SettingsView() -> Element {
                 }
             }
             }
+            }
 
             if active == SettingsSection::Project {
             div { class: "fgc-stack",
@@ -363,7 +364,6 @@ pub fn SettingsView() -> Element {
                 p { class: "fgc-note",
                     "Export creates a folder with project data and images. Import replaces the current project. To add art without replacing the project, use a content pack in Assets."
                 }
-            }
             }
             }
             }

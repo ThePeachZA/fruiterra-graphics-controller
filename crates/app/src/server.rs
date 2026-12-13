@@ -14,7 +14,9 @@ use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, 
 use fgc_protocol::{
     AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, theme_message,
 };
-use fgc_server::{AssetMode, ControlAction, Outbound, ServerConfig, ServerHandle, ServerStatus};
+use fgc_server::{
+    AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
+};
 use serde_json::json;
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
@@ -264,7 +266,7 @@ impl ServerController {
                 }
                 Ok(Err(error)) => {
                     warn!(%error, "overlay server failed to start");
-                    status_signal.set(ServerStatus::Failed(error.to_string()));
+                    status_signal.set(ServerStatus::Failed(start_failure_text(&error)));
                 }
                 Err(error) => {
                     warn!(%error, "overlay server start task failed");
@@ -373,7 +375,7 @@ impl ServerController {
                 }
                 Ok(Err(error)) => {
                     warn!(%error, "overlay server failed to restart");
-                    status_signal.set(ServerStatus::Failed(error.to_string()));
+                    status_signal.set(ServerStatus::Failed(start_failure_text(&error)));
                 }
                 Err(error) => {
                     warn!(%error, "overlay server restart task failed");
@@ -832,9 +834,43 @@ pub(crate) fn lan_ipv4() -> Option<Ipv4Addr> {
     }
 }
 
+/// Turns a start failure into a message the status bar can act on.
+///
+/// A port conflict is the common failure when an older copy of the app is
+/// still running. The raw bind error names the socket but not the fix, so the
+/// status bar would otherwise only show "address already in use".
+fn start_failure_text(error: &ServerError) -> String {
+    match error {
+        ServerError::Bind { address, source } if source.kind() == std::io::ErrorKind::AddrInUse => {
+            format!(
+                "{address} is already in use. Close the other copy of the app, or choose a different port."
+            )
+        }
+        other => other.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bind_conflict_explains_how_to_recover() {
+        let error = ServerError::Bind {
+            address: "0.0.0.0:3001".to_owned(),
+            source: std::io::Error::new(std::io::ErrorKind::AddrInUse, "in use"),
+        };
+        let text = start_failure_text(&error);
+        assert!(text.contains("0.0.0.0:3001"));
+        assert!(text.contains("already in use"));
+        assert!(text.contains("Close the other copy"));
+    }
+
+    #[test]
+    fn other_start_errors_keep_the_original_text() {
+        let error = ServerError::StartTimeout;
+        assert_eq!(start_failure_text(&error), error.to_string());
+    }
 
     #[test]
     fn base_url_uses_loopback_by_default() {
