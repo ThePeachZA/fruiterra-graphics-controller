@@ -9,6 +9,7 @@ use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
@@ -241,7 +242,7 @@ impl ServerController {
         let mut busy_signal = self.busy;
         let mut last_broadcast_signal = self.last_broadcast;
 
-        spawn(async move {
+        spawn_forever(async move {
             let started = tokio::task::spawn_blocking(move || ServerHandle::start(config)).await;
             match started {
                 Ok(Ok(handle)) => {
@@ -299,7 +300,7 @@ impl ServerController {
         let mut status_signal = self.status;
         let mut busy_signal = self.busy;
 
-        spawn(async move {
+        spawn_forever(async move {
             match handle.stop().await {
                 Ok(()) => {
                     debug!("overlay server stopped");
@@ -344,7 +345,7 @@ impl ServerController {
         let mut busy_signal = self.busy;
         let mut last_broadcast_signal = self.last_broadcast;
 
-        spawn(async move {
+        spawn_forever(async move {
             if let Some(previous) = previous
                 && let Err(error) = previous.stop().await
             {

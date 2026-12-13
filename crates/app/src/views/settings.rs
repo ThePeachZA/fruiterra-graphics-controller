@@ -215,7 +215,16 @@ pub fn SettingsView() -> Element {
                 }
                 if remote_control_available {
                     div { class: "fgc-remote-pages",
-                        p { class: "fgc-note", "Open /remote on an enabled network address." }
+                        div { class: "fgc-inline",
+                            p { class: "fgc-note", "Open /remote on an enabled network address." }
+                            Button {
+                                variant: ButtonVariant::Outline,
+                                size: ButtonSize::Sm,
+                                aria_pressed: store.urls_visible(),
+                                onclick: move |_| store.set_urls_visible(!store.urls_visible()),
+                                if store.urls_visible() { "Hide URLs" } else { "Show URLs" }
+                            }
+                        }
                         for (label, url) in remote_pages.clone() {
                             div { class: "fgc-inline",
                                 span { "{label}" }
@@ -233,7 +242,7 @@ pub fn SettingsView() -> Element {
                                         "Copy"
                                     }
                                 } else {
-                                    span { class: "fgc-note", "Show URLs on the Overlay page to copy this." }
+                                    span { class: "fgc-note", "Hidden. Use Show URLs to reveal it." }
                                 }
                             }
                         }

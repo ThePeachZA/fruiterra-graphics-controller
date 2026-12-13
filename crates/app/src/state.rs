@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
 use fgc_core::{
     AppState, Asset as CoreAsset, AssetAttachment, AssetAttachmentKind, AssetCategory, AssetId,
@@ -942,9 +943,14 @@ impl AppStore {
     }
 
     /// Drains control actions on the Dioxus UI task.
+    ///
+    /// The receiver outlives the page that triggered the server start, so it is
+    /// spawned at the root scope. A page-scoped task would be dropped when the
+    /// user navigates away, closing the channel and making every remote write
+    /// fail as `control_unavailable`.
     pub fn spawn_control_receiver(&self, mut receiver: mpsc::UnboundedReceiver<ControlAction>) {
         let store = *self;
-        spawn(async move {
+        spawn_forever(async move {
             while let Some(action) = receiver.recv().await {
                 store.apply_control_action(action);
             }

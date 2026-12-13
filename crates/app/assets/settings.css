@@ -22,6 +22,10 @@
     gap: var(--fgc-space-2);
 }
 
+.fgc-remote-pages > .fgc-inline {
+    flex-wrap: wrap;
+}
+
 .fgc-remote-pages > .fgc-inline > span:first-child {
     flex: 0 0 8rem;
     color: var(--fgc-text-muted);
