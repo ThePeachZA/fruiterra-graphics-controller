@@ -10,7 +10,7 @@ button.
 |---|---|
 | **Port** | The port the overlay server listens on. Default `3001`. Enter a value and select **Apply**. A running server restarts on the new port. |
 | **Start server on launch** | Starts the overlay server automatically when the app opens. Off by default. |
-| **Remote access** | Two independent switches. **Local network** binds all interfaces so another machine can load overlays. **Tailscale** publishes them through Tailscale Serve under `/fgc`. Both may be on at once, and **Browser sources** lists a URL set for each enabled path. Off by default. |
+| **Remote access** | Two independent switches. **Local network** binds all interfaces so another machine can load overlays. **Tailscale** publishes them through Tailscale Serve under `/fgc`. Both may be on at once, and **Browser sources** lists a URL set for each enabled path, with its own **Show URLs** / **Hide URLs** button. Off by default. |
 | **Asset URLs** | **Served URLs (/assets/…)** keeps messages small. **Inline data URLs** embeds every image in each message. |
 
 > [!NOTE]

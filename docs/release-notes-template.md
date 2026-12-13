@@ -58,6 +58,12 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
   remote control unready.
 - Content packs imported from a folder or URL show a progress dialog while the
   archive downloads, unpacks and installs, then report how many assets arrived.
+- Remote page writes keep working after you visit another page in the app, so
+  scene, team and score changes no longer fail with "The controller is not
+  ready."
+- **Settings -> Remote access** now has its own **Show URLs** and **Hide URLs**
+  button beside the remote page list, so the addresses can be revealed without
+  switching to the Overlay page.
 
 ## Known issues
 

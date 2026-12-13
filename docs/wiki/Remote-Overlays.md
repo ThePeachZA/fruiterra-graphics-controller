@@ -60,10 +60,10 @@ client, signed in and connected on the computer running the controller.
    **Start server on launch** on). Leave **Local network** on if you also need
    LAN access.
 3. Confirm the status line says Tailscale Serve is active at `/fgc` and `/`.
-4. On the **Overlay** page, select **Show URLs**; Settings shows the same list
-   when URLs are revealed. Use `https://<dnsname>/fgc/overlays/<file>.html` for
-   each Browser Source. There is no `?port=` suffix and no LAN IP in a
-   Tailscale URL.
+4. Select **Show URLs** on the **Overlay** page or in **Settings -> Remote
+   access**; both controls reveal the same list. Use
+   `https://<dnsname>/fgc/overlays/<file>.html` for each Browser Source. There
+   is no `?port=` suffix and no LAN IP in a Tailscale URL.
 5. On another device signed in to the same tailnet, load one overlay and change
    a score in the controller. The overlay should update without reloading the
    Browser Source.
