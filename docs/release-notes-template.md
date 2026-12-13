@@ -51,6 +51,13 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
 - Overlay text remains escaped, asset URLs stay content-addressed, project
   bundles are verified before writing, and the saved file keeps a backup and is
   repaired on load.
+- **Settings -> Project** now shows the asset storage, project folder and
+  project backup controls again instead of an empty tab.
+- A server that cannot start now says the address is already in use and how to
+  recover, so a stale copy holding port 3001 is identified instead of leaving
+  remote control unready.
+- Content packs imported from a folder or URL show a progress dialog while the
+  archive downloads, unpacks and installs, then report how many assets arrived.
 
 ## Known issues
 
