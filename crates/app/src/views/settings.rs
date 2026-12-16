@@ -45,6 +45,9 @@ pub fn SettingsView() -> Element {
     let mut confirm_backup = use_signal(|| false);
     let mut reveal_control_token = use_signal(|| false);
     let mut confirm_token = use_signal(|| false);
+    let mut token_draft = use_signal(String::new);
+    let mut token_dirty = use_signal(|| false);
+    let mut qr_url = use_signal(|| None::<(String, String)>);
 
     let control_status = server.status();
     let control_port = match &control_status {
@@ -54,8 +57,12 @@ pub fn SettingsView() -> Element {
     let control_endpoint = format!("http://127.0.0.1:{control_port}/control");
     let endpoint_for_copy = control_endpoint.clone();
     let control_token = server.control_token();
+    if !token_dirty() && token_draft() != control_token {
+        token_draft.set(control_token.clone());
+    }
+    let token_for_save = token_draft();
     let token_for_copy = control_token.clone();
-    let masked_control_token = "•".repeat(control_token.len());
+    let qr_svg_markup = qr_url().as_ref().and_then(|(_, url)| qr_svg(url));
 
     let tailscale: Option<TailscaleStatus> = store.tailscale_status();
     let tailscale_ready = matches!(
@@ -215,7 +222,7 @@ pub fn SettingsView() -> Element {
                 }
                 if remote_control_available {
                     div { class: "fgc-remote-pages",
-                        div { class: "fgc-inline",
+                        div { class: "fgc-inline fgc-inline--split",
                             p { class: "fgc-note", "Open /remote on an enabled network address." }
                             Button {
                                 variant: ButtonVariant::Outline,
@@ -226,61 +233,89 @@ pub fn SettingsView() -> Element {
                             }
                         }
                         for (label, url) in remote_pages.clone() {
-                            div { class: "fgc-inline",
-                                span { "{label}" }
-                                if store.urls_visible() {
-                                    code { "{url}" }
-                                    Button {
-                                        variant: ButtonVariant::Ghost,
-                                        size: ButtonSize::Sm,
-                                        aria_label: format!("Copy {label} remote control page URL"),
-                                        onclick: move |_| {
-                                            let target = url.clone();
-                                            copy_to_clipboard(&target);
-                                            store.notify("Remote control page URL copied.");
-                                        },
-                                        "Copy"
+                            {
+                                let label_text = label.clone();
+                                let url_text = url.clone();
+                                let copy_url = url.clone();
+                                let qr_label = label.clone();
+                                let qr_target = url.clone();
+                                rsx! {
+                                    div { class: "fgc-inline fgc-inline--url",
+                                        span { "{label_text}" }
+                                        if store.urls_visible() {
+                                            code { "{url_text}" }
+                                            Button {
+                                                variant: ButtonVariant::Ghost,
+                                                size: ButtonSize::Sm,
+                                                aria_label: format!("Copy {label} remote control page URL"),
+                                                onclick: move |_| {
+                                                    copy_to_clipboard(&copy_url);
+                                                    store.notify("Remote control page URL copied.");
+                                                },
+                                                "Copy"
+                                            }
+                                            Button {
+                                                variant: ButtonVariant::Ghost,
+                                                size: ButtonSize::Sm,
+                                                aria_label: format!("Show QR code for {label} remote control page"),
+                                                onclick: move |_| qr_url.set(Some((qr_label.clone(), qr_target.clone()))),
+                                                "QR"
+                                            }
+                                        } else {
+                                            span { class: "fgc-note", "Hidden. Use Show URLs to reveal it." }
+                                        }
                                     }
-                                } else {
-                                    span { class: "fgc-note", "Hidden. Use Show URLs to reveal it." }
                                 }
                             }
                         }
                     }
                 }
                 Field {
-                    label: "Control token".to_owned(),
-                    hint: Some("Needed for local scripts and the remote page.".to_owned()),
+                    label: "Control password".to_owned(),
+                    hint: None,
                     error: server.control_error(),
                     div { class: "fgc-inline",
                         Input {
                             r#type: if reveal_control_token() { "text" } else { "password" },
-                            value: if reveal_control_token() {
-                                control_token.clone()
-                            } else {
-                                masked_control_token.clone()
+                            value: token_draft(),
+                            oninput: move |event: FormEvent| {
+                                token_dirty.set(true);
+                                token_draft.set(event.value());
                             },
-                            readonly: true,
-                            aria_label: "Control token",
+                            aria_label: "Control password",
+                            autocomplete: "off",
                         }
                         Button {
                             variant: ButtonVariant::Outline,
                             size: ButtonSize::Sm,
                             aria_label: if reveal_control_token() {
-                                "Hide control token"
+                                "Hide control password"
                             } else {
-                                "Show control token"
+                                "Show control password"
                             },
                             onclick: move |_| reveal_control_token.set(!reveal_control_token()),
-                            if reveal_control_token() { "Hide" } else { "Reveal" }
+                            if reveal_control_token() { "Hide" } else { "Show" }
+                        }
+                        Button {
+                            variant: ButtonVariant::Secondary,
+                            size: ButtonSize::Sm,
+                            disabled: token_for_save.trim().is_empty() || token_for_save == control_token,
+                            onclick: {
+                                let value = token_for_save.clone();
+                                move |_| {
+                                    store.set_control_token(value.clone());
+                                    token_dirty.set(false);
+                                }
+                            },
+                            "Save"
                         }
                         Button {
                             variant: ButtonVariant::Ghost,
                             size: ButtonSize::Sm,
-                            aria_label: "Copy control token",
+                            aria_label: "Copy control password",
                             onclick: move |_| {
                                 copy_to_clipboard(&token_for_copy);
-                                store.notify("Control token copied.");
+                                store.notify("Control password copied.");
                             },
                             "Copy"
                         }
@@ -301,11 +336,8 @@ pub fn SettingsView() -> Element {
                         variant: ButtonVariant::Destructive,
                         size: ButtonSize::Sm,
                         onclick: move |_| confirm_token.set(true),
-                        "Regenerate token"
+                        "Generate random"
                     }
-                }
-                p { class: "fgc-note",
-                    "Regenerating the token disconnects existing hardware and remote pages."
                 }
             }
             }
@@ -407,9 +439,9 @@ pub fn SettingsView() -> Element {
         Dialog {
             open: confirm_token(),
             on_open_change: move |open: bool| if !open { confirm_token.set(false) },
-            DialogTitle { "Regenerate the local control token?" }
+            DialogTitle { "Generate a random control password?" }
             DialogDescription {
-                "Existing Stream Deck and Touch Portal profiles will stop working until their bearer token is updated."
+                "Connected remote pages and local scripts using the old password will need the new one."
             }
             div { class: "fgc-dialog-actions",
                 Button {
@@ -421,11 +453,50 @@ pub fn SettingsView() -> Element {
                     variant: ButtonVariant::Destructive,
                     onclick: move |_| {
                         store.regenerate_control_token();
+                        token_dirty.set(false);
                         confirm_token.set(false);
                     },
-                    "Regenerate token"
+                    "Generate password"
+                }
+            }
+        }
+
+        Dialog {
+            open: qr_url().is_some(),
+            on_open_change: move |open: bool| if !open { qr_url.set(None) },
+            DialogTitle { "Remote control QR" }
+            DialogDescription { "Scan to open the remote page on a phone or tablet." }
+            if let Some((label, url)) = qr_url() {
+                div { class: "fgc-qr",
+                    if let Some(svg) = qr_svg_markup.as_ref() {
+                        div {
+                            class: "fgc-qr__image",
+                            dangerous_inner_html: "{svg}",
+                        }
+                    }
+                    p { class: "fgc-note", "{label}" }
+                    code { class: "fgc-qr__url", "{url}" }
+                }
+            }
+            div { class: "fgc-dialog-actions",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    onclick: move |_| qr_url.set(None),
+                    "Close"
                 }
             }
         }
     }
+}
+
+fn qr_svg(url: &str) -> Option<String> {
+    let code = qrcode::QrCode::new(url.as_bytes()).ok()?;
+    let image = code
+        .render::<qrcode::render::svg::Color<'_>>()
+        .min_dimensions(220, 220)
+        .dark_color(qrcode::render::svg::Color("#111827"))
+        .light_color(qrcode::render::svg::Color("#ffffff"))
+        .quiet_zone(true)
+        .build();
+    Some(image)
 }

@@ -906,7 +906,7 @@ fn PlayerEditor(
             }
             Field {
                 label: "Pronouns".to_owned(),
-                hint: Some("Optional, for example he/him".to_owned()),
+                hint: None,
                 Input {
                     value: player.pronouns.clone().unwrap_or_default(),
                     aria_label: "Player pronouns",

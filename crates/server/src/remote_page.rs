@@ -5,7 +5,7 @@
 //! the desktop UI to the browser. The page uses the same colour and type tokens
 //! as the app UI, inlined as CSS because it is a separate document.
 //!
-//! The operator types the control token into the page. It is kept in a
+//! The operator types the control password into the page. It is kept in a
 //! JavaScript variable for the life of the tab and is never written to a URL,
 //! storage, or a request body. Signing uses a small SHA-256/HMAC implementation
 //! rather than Web Crypto: `crypto.subtle` is undefined on the plain HTTP LAN
@@ -199,40 +199,27 @@ const HTML: &str = r####"<!doctype html>
     background: var(--danger);
     box-shadow: 0 0 0 3px rgb(239 91 91 / 15%);
   }
-  .session-card, .panel {
+  .panel, .login-gate {
     background: linear-gradient(180deg, rgb(21 25 34 / 88%), rgb(11 13 18 / 94%));
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow);
   }
-  .session-card {
+  .login-gate {
     display: grid;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
+    gap: 0.9rem;
+    max-width: 32rem;
+    margin: min(10vh, 5rem) auto 0;
+    padding: 1.1rem;
   }
-  .session-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 1rem;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  .session-head .hint { margin-top: 0.2rem; }
-  .session-state {
-    padding: 0.28rem 0.6rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    color: var(--text-muted);
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-  }
-  .session-state[data-state="on"] {
-    color: var(--success);
-    border-color: rgb(62 207 142 / 45%);
-    background: rgb(62 207 142 / 8%);
-  }
+  .login-gate[hidden], .app-view[hidden] { display: none !important; }
+  .login-head { display: grid; gap: 0.3rem; }
+  .app-view { display: grid; gap: 1rem; }
+  .topbar-actions { display: flex; align-items: center; gap: 0.65rem; margin-left: auto; }
+  .help-tip { display: inline-flex; align-items: center; justify-content: center; color: var(--text-faint); cursor: help; vertical-align: middle; border-radius: 999px; outline: none; flex: 0 0 auto; }
+  .help-tip:hover, .help-tip:focus-visible { color: var(--text-muted); }
+  .help-tip svg { display: block; }
+  .panel-head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
   .unlock {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -628,6 +615,9 @@ const HTML: &str = r####"<!doctype html>
   .bans[open] > summary::after { content: "−"; }
   .bans-body { display: grid; gap: 0.55rem; padding: 0.7rem; }
   .confirm-panel {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 20;
     display: grid;
     gap: 0.6rem;
     min-width: 0;
@@ -635,8 +625,9 @@ const HTML: &str = r####"<!doctype html>
     border: 1px solid var(--accent);
     border-left-width: 3px;
     border-radius: var(--radius-sm);
-    background: linear-gradient(90deg, rgb(255 122 26 / 14%), rgb(21 25 34 / 94%));
+    background: linear-gradient(90deg, rgb(255 122 26 / 22%), rgb(21 25 34 / 97%));
     box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
   }
   .confirm-panel .session { justify-content: flex-start; }
   .confirm-panel .hint { color: var(--accent-strong); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -668,32 +659,31 @@ const HTML: &str = r####"<!doctype html>
         <h1>Match control</h1>
       </div>
     </div>
-    <div class="connection" id="connection" data-state="checking">
-      <span class="connection-dot" aria-hidden="true"></span>
-      <span id="connection-label">Checking</span>
+    <div class="topbar-actions">
+      <div class="connection" id="connection" data-state="checking">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">Checking</span>
+      </div>
+      <button type="button" class="ghost" id="disconnect" hidden>Disconnect</button>
     </div>
   </header>
 
-  <section class="session-card" aria-labelledby="access-title">
-    <div class="session-head">
-      <div>
-        <p class="eyebrow" id="access-title">Session</p>
-        <p class="hint">Token from Settings → Local control.</p>
-      </div>
-      <span class="session-state" id="session-state" data-state="off">Locked</span>
+  <section class="login-gate" id="login-gate" aria-labelledby="login-title">
+    <div class="login-head">
+      <p class="eyebrow" id="login-title">Remote access</p>
+      <h2>Enter control password</h2>
+      <p class="hint">Use the control password from Settings → Local control. <span class="help-tip" tabindex="0" title="This password is saved on this device after unlock until you disconnect."><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 6.1a1.9 1.9 0 1 1 3.2 1.35c-.62.58-.9.86-.9 1.55" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="8" cy="11.1" r="0.55" fill="currentColor"/></svg></span></p>
     </div>
     <form id="unlock-form" class="unlock">
       <div class="field">
-        <label for="token">Control token</label>
+        <label for="token">Control password</label>
         <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" required>
       </div>
       <button type="submit" id="unlock" class="primary">Unlock controls</button>
     </form>
-    <div class="session" id="session" hidden>
-      <button type="button" class="ghost" id="forget">Forget token</button>
-    </div>
   </section>
 
+  <div class="app-view" id="app-view" hidden>
   <p class="alert" id="alert" role="alert" hidden></p>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Control sections">
@@ -712,6 +702,7 @@ const HTML: &str = r####"<!doctype html>
     <section class="panel" id="panel-scenes" role="tabpanel" aria-labelledby="tab-scenes">
       <div class="panel-head">
         <h2>Scenes</h2>
+        <span class="help-tip" tabindex="0" title="Show or hide overlays. Changes apply immediately."><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 6.1a1.9 1.9 0 1 1 3.2 1.35c-.62.58-.9.86-.9 1.55" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="8" cy="11.1" r="0.55" fill="currentColor"/></svg></span>
       </div>
       <div class="scene-grid" id="scene-buttons">
         <p class="empty">Loading scenes…</p>
@@ -721,6 +712,7 @@ const HTML: &str = r####"<!doctype html>
     <section class="panel" id="panel-match" role="tabpanel" aria-labelledby="tab-match" hidden>
       <div class="panel-head">
         <h2>Match setup</h2>
+        <span class="help-tip" tabindex="0" title="Match identity, teams, and format. Save buttons apply each group."><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 6.1a1.9 1.9 0 1 1 3.2 1.35c-.62.58-.9.86-.9 1.55" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="8" cy="11.1" r="0.55" fill="currentColor"/></svg></span>
       </div>
       <div class="sets">
         <details class="set" open>
@@ -923,9 +915,9 @@ const HTML: &str = r####"<!doctype html>
   const alertBox = document.getElementById("alert");
   const unlockForm = document.getElementById("unlock-form");
   const tokenInput = document.getElementById("token");
-  const session = document.getElementById("session");
-  const sessionState = document.getElementById("session-state");
-  const forget = document.getElementById("forget");
+  const loginGate = document.getElementById("login-gate");
+  const appView = document.getElementById("app-view");
+  const disconnect = document.getElementById("disconnect");
   const matchControls = document.getElementById("match-controls");
   const confirmPanel = document.getElementById("confirm-panel");
   const confirmDetail = document.getElementById("confirm-detail");
@@ -987,7 +979,7 @@ const HTML: &str = r####"<!doctype html>
   };
 
   const ERROR_TEXT = {
-    unauthorised: "The token was not accepted. Check it in Settings → Local control.",
+    unauthorised: "The password was not accepted. Check it in Settings → Local control.",
     loopback_only: "Remote control is not enabled on the controller.",
     stale_timestamp: "The request was too old. Check the controller's clock and try again.",
     invalid_nonce: "The request could not be identified. Try the button again.",
@@ -996,7 +988,7 @@ const HTML: &str = r####"<!doctype html>
     control_unavailable: "The controller is not ready. Start the overlay server and try again.",
     invalid_request: "The controller could not read that request. Try the button again.",
     confirmation_required: "Confirm this change before sending it again.",
-    undo_unavailable: "That undo token has expired or was already used."
+    undo_unavailable: "That undo action has expired or was already used."
   };
 
   function selectTab(tab, focus) {
@@ -1007,14 +999,16 @@ const HTML: &str = r####"<!doctype html>
       panels[i].hidden = !selected;
     }
     if (focus) {
-      tab.focus();
-      tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      tab.focus({ preventScroll: true });
     }
   }
 
   function setSession(active) {
-    sessionState.textContent = active ? "Unlocked" : "Locked";
-    sessionState.dataset.state = active ? "on" : "off";
+    const on = !!active && !!token;
+    loginGate.hidden = on;
+    appView.hidden = !on;
+    disconnect.hidden = !on;
+    if (!on) tokenInput.focus({ preventScroll: true });
   }
 
   function setConnection(state) {
@@ -1053,7 +1047,7 @@ const HTML: &str = r####"<!doctype html>
       if (!online) {
         say("Cannot reach the controller.");
       } else if (!token) {
-        say("Enter the control token to unlock.");
+        say("Enter the control password to unlock.");
       } else {
         say("Ready.");
       }
@@ -1102,8 +1096,7 @@ const HTML: &str = r####"<!doctype html>
     confirmDetail.textContent = button.dataset.confirm;
     confirmPanel.hidden = false;
     syncButtons(true);
-    confirmApply.focus();
-    confirmPanel.scrollIntoView({ block: "nearest" });
+    confirmApply.focus({ preventScroll: true });
   }
 
   function closeConfirm(returnFocus) {
@@ -1116,7 +1109,7 @@ const HTML: &str = r####"<!doctype html>
       syncButtons();
       refreshData(true).finally(() => {
         const target = focusId ? document.getElementById(focusId) : null;
-        if (target && !target.disabled) target.focus();
+        if (target && !target.disabled) target.focus({ preventScroll: true });
       });
     } else {
       syncButtons(true);
@@ -1310,12 +1303,8 @@ const HTML: &str = r####"<!doctype html>
       '" data-action="set_map_scores" data-fields="index:' + i + '|int,score_a:#map-' + i + '-score-a|int,score_b:#map-' + i + '-score-b|int" data-confirm="Replace both scores for this map?"></div>' +
       "</div>" +
       bans +
-      '<div class="map-actions">' +
-      '<button type="button" data-action="move_map" data-fields="index:' + i + '|int,direction:-1|int" data-confirm="Move this map slot up?"' +
-      (i === 0 ? ' data-always-disabled="true" disabled' : "") + ">Move up</button>" +
-      '<button type="button" data-action="move_map" data-fields="index:' + i + '|int,direction:1|int" data-confirm="Move this map slot down?"' +
-      (i === match.maps.length - 1 ? ' data-always-disabled="true" disabled' : "") + ">Move down</button>" +
-      '<button type="button" class="team-b" data-action="remove_map" data-fields="index:' + i + '|int" data-confirm="Remove this map slot?">Remove</button>' +
+      '<div class="map-footer">' +
+      '<button type="button" class="danger-quiet" data-action="remove_map" data-fields="index:' + i + '|int" data-confirm="Remove this map slot? This cannot be undone.">Remove map slot</button>' +
       "</div></article>";
   }
 
@@ -1393,13 +1382,11 @@ const HTML: &str = r####"<!doctype html>
     event.preventDefault();
     const entered = tokenInput.value.trim();
     if (!entered) {
-      warn("Enter the control token from Settings → Local control.");
+      warn("Enter the control password from Settings → Local control.");
       return;
     }
     token = entered;
     tokenInput.value = "";
-    unlockForm.hidden = true;
-    session.hidden = false;
     setSession(true);
     clearAlert();
     syncButtons(true);
@@ -1409,12 +1396,10 @@ const HTML: &str = r####"<!doctype html>
     });
   });
 
-  forget.addEventListener("click", () => {
+  disconnect.addEventListener("click", () => {
     token = null;
     lastUndo = null;
     if (prepared) closeConfirm(false);
-    session.hidden = true;
-    unlockForm.hidden = false;
     tokenInput.value = "";
     setSession(false);
     clearAlert();

@@ -751,15 +751,44 @@
     // the bottom and centred on its own width rather than on the canvas.
     function placeCutout(img, box) {
       const subject = subjectBox(img);
+      const art = img.parentElement;
       if (!subject) {
-        img.classList.add('hero-half__art--cutout-fallback');
+        // Canvas may be tainted/unreadable. Fall back to centering the full
+        // canvas so the hero is not pinned to the left edge.
+        if (art) {
+          art.classList.remove('hero-half__art--cutout');
+          art.classList.add('hero-half__art--cutout-fallback');
+        }
+        img.style.transform = '';
+        img.style.transformOrigin = '';
         return;
       }
 
+      if (art) {
+        art.classList.add('hero-half__art--cutout');
+        art.classList.remove('hero-half__art--cutout-fallback');
+      }
       const scale = box.height / subject.height;
       const centre = subject.x + subject.width / 2;
-      const offset = box.width / 2 - (img.naturalWidth / 2 + (centre - img.naturalWidth / 2) * scale);
-      img.style.transform = `translate(${offset}px, 0) scale(${scale})`;
+      const subjectBottom = subject.y + subject.height;
+      const tx = box.width / 2 - centre * scale;
+      const ty = box.height - subjectBottom * scale;
+      img.style.transformOrigin = '0 0';
+      img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    function placeCutoutWhenReady(img) {
+      const attempt = (remaining) => {
+        if (!img.isConnected) return;
+        const art = img.parentElement;
+        const box = art ? art.getBoundingClientRect() : null;
+        if (box && box.width && box.height && img.naturalWidth && img.naturalHeight) {
+          placeCutout(img, { width: box.width, height: box.height });
+          return;
+        }
+        if (remaining > 0) requestAnimationFrame(() => attempt(remaining - 1));
+      };
+      attempt(120);
     }
 
     // Renders one half. The transparent cut-out is preferred, because it lets
@@ -785,12 +814,9 @@
           img.alt = heroName;
           if (cutout) {
             art.classList.add('hero-half__art--cutout');
-            img.addEventListener('load', () => {
-              const box = art.getBoundingClientRect();
-              if (box.width && box.height) {
-                placeCutout(img, { width: box.width, height: box.height });
-              }
-            });
+            const place = () => placeCutoutWhenReady(img);
+            if (img.complete && img.naturalWidth) place();
+            else img.addEventListener('load', place, { once: true });
           }
           art.appendChild(img);
         }

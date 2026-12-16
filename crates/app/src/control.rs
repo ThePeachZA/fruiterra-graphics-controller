@@ -9,6 +9,7 @@ use std::io::Write;
 use std::path::Path;
 
 const TOKEN_FILE: &str = "control-token";
+const MAX_TOKEN_LEN: usize = 128;
 
 /// Reads the saved token or generates and saves one when it is missing.
 pub(crate) fn load_or_create_token() -> Result<String, String> {
@@ -36,6 +37,17 @@ pub(crate) fn create_token() -> Result<String, String> {
     Ok(token)
 }
 
+/// Saves a user-chosen control password.
+pub(crate) fn save_token(token: &str) -> Result<String, String> {
+    fgc_core::ensure_app_dirs().map_err(|error| error.to_string())?;
+    let path = fgc_core::data_dir()
+        .map_err(|error| error.to_string())?
+        .join(TOKEN_FILE);
+    let token = normalize_token(token)?;
+    write_token_at(&path, &token)?;
+    Ok(token)
+}
+
 fn read_token_at(path: &Path) -> Result<Option<String>, String> {
     let bytes = match fs::read_to_string(path) {
         Ok(bytes) => bytes,
@@ -52,7 +64,7 @@ fn read_token_at(path: &Path) -> Result<Option<String>, String> {
 
 fn write_token_at(path: &Path, token: &str) -> Result<(), String> {
     if !is_token(token) {
-        return Err("generated control token has an invalid shape".to_owned());
+        return Err("control password is invalid".to_owned());
     }
 
     let name = path
@@ -67,6 +79,7 @@ fn write_token_at(path: &Path, token: &str) -> Result<(), String> {
         .create_new(true)
         .open(&temporary)
         .map_err(|error| format!("could not create control token file: {error}"))?;
+    let temporary = path.with_file_name(format!("{name}.tmp-{}", std::process::id()));
     file.write_all(token.as_bytes())
         .and_then(|()| file.sync_all())
         .map_err(|error| format!("could not write control token: {error}"))?;
@@ -80,22 +93,24 @@ fn write_token_at(path: &Path, token: &str) -> Result<(), String> {
         .map_err(|error| format!("could not install control token: {error}"))
 }
 
-fn is_token(token: &str) -> bool {
-    let bytes = token.as_bytes();
-    if bytes.len() != 36
-        || bytes[8] != b'-'
-        || bytes[13] != b'-'
-        || bytes[18] != b'-'
-        || bytes[23] != b'-'
-        || bytes[14] != b'4'
-        || !matches!(bytes[19], b'8' | b'9' | b'a' | b'b')
-    {
-        return false;
+fn normalize_token(token: &str) -> Result<String, String> {
+    let token = token.trim();
+    if is_token(token) {
+        Ok(token.to_owned())
+    } else if token.is_empty() {
+        Err("Control password cannot be empty.".to_owned())
+    } else if token.chars().count() > MAX_TOKEN_LEN {
+        Err(format!(
+            "Control password is too long (max {MAX_TOKEN_LEN} characters)."
+        ))
+    } else {
+        Err("Control password cannot contain line breaks or control characters.".to_owned())
     }
-    bytes
-        .iter()
-        .enumerate()
-        .all(|(index, byte)| [8, 13, 18, 23].contains(&index) || byte.is_ascii_hexdigit())
+}
+
+fn is_token(token: &str) -> bool {
+    let length = token.chars().count();
+    !token.is_empty() && length <= MAX_TOKEN_LEN && !token.chars().any(char::is_control)
 }
 
 #[cfg(test)]
@@ -109,11 +124,21 @@ mod tests {
     }
 
     #[test]
-    fn tokens_without_a_v4_version_are_rejected() {
-        let mut bytes = fgc_server::generate_control_token().into_bytes();
-        bytes[14] = b'1';
-        let token = String::from_utf8(bytes).expect("valid UTF-8 token");
-        assert!(!is_token(&token));
+    fn custom_passwords_are_accepted() {
+        assert!(is_token("court-side-password"));
+        assert!(is_token("  spaced pass  ".trim()));
+    }
+
+    #[test]
+    fn empty_and_control_passwords_are_rejected() {
+        assert!(!is_token(""));
+        assert!(!is_token("line\nbreak"));
+    }
+
+    #[test]
+    fn password_length_is_counted_in_characters() {
+        assert!(is_token(&"é".repeat(MAX_TOKEN_LEN)));
+        assert!(!is_token(&"é".repeat(MAX_TOKEN_LEN + 1)));
     }
 
     #[test]

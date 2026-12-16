@@ -13,6 +13,9 @@
 .dx-switch {
   all: unset;
   position: relative;
+  display: block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   width: 2rem;
   height: 1.15rem;
   border-radius: 9999px;

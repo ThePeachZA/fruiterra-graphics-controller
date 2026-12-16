@@ -232,10 +232,10 @@ fn TalentEditor(talent: Talent, on_request_delete: EventHandler<Talent>) -> Elem
                 }
                 Disclosure {
                     title: "Optional details".to_owned(),
-                    hint: Some("Real name, pronouns, social link and portrait".to_owned()),
+                    hint: None,
                     Field {
                         label: "Real name".to_owned(),
-                    hint: Some("Optional".to_owned()),
+                        hint: None,
                     Input {
                         value: talent.real_name.clone().unwrap_or_default(),
                         aria_label: "Talent real name",
@@ -249,7 +249,7 @@ fn TalentEditor(talent: Talent, on_request_delete: EventHandler<Talent>) -> Elem
                 }
                 Field {
                     label: "Pronouns".to_owned(),
-                    hint: Some("Optional, for example they/them".to_owned()),
+                    hint: None,
                     Input {
                         value: talent.pronouns.clone().unwrap_or_default(),
                         aria_label: "Talent pronouns",

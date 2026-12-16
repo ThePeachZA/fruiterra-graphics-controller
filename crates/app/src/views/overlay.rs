@@ -30,7 +30,7 @@ pub fn OverlayView() -> Element {
     let server = store.server();
     let status = server.status();
     let busy = server.busy();
-    let base_url = server.base_url();
+
     let asset_mode = server.asset_mode();
     let state = store.state();
     let settings = {
@@ -48,7 +48,7 @@ pub fn OverlayView() -> Element {
     let running = matches!(&status, ServerStatus::Running { .. });
     let tone = status_tone(&status);
     let label = status_text(&status);
-    let urls_visible = store.urls_visible();
+    let _urls_visible = store.urls_visible();
     let overlays_visible = store.overlays_visible();
     let background_opaque = store.background_opaque();
     let mut clock = use_signal(Instant::now);
@@ -82,14 +82,6 @@ pub fn OverlayView() -> Element {
                     }
                 }
                 KeyValues {
-                    KeyValue {
-                        label: "Base URL".to_owned(),
-                        value: if urls_visible {
-                            base_url.clone()
-                        } else {
-                            "Hidden".to_owned()
-                        },
-                    }
                     KeyValue {
                         label: "Overlay files".to_owned(),
                         value: OVERLAY_FILES.len().to_string(),
@@ -215,9 +207,7 @@ pub fn OverlayView() -> Element {
                         on_checked_change: move |value| store.set_background_opaque(value),
                     }
                 }
-                p { class: "fgc-note",
-                    "Changing background updates connected Browser Sources and new URLs."
-                }
+
                 if needs_reconnect {
                     p { class: "fgc-note", role: "status",
                         "No Browser Sources are connected. Open or refresh an OBS Browser Source to reconnect."
@@ -249,7 +239,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Team abbreviations".to_owned(),
-                    hint: Some("Show the short team tag instead of the full name.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: settings.display.team_abbreviations,
                         aria_label: "Team abbreviations",
@@ -534,7 +524,6 @@ fn UrlGroupCard(group: OverlayUrlGroup, visible: bool) -> Element {
     let store = use_context::<AppStore>();
     let background_opaque = store.background_opaque();
     let key = group.key;
-    let base_url = group.base_url.clone();
     let count = format!("{} sources", overlay_source_files().count());
 
     rsx! {
@@ -550,9 +539,7 @@ fn UrlGroupCard(group: OverlayUrlGroup, visible: bool) -> Element {
                 span { class: "fgc-url-group__chevron", aria_hidden: "true", "▾" }
             }
             div { class: "fgc-url-group__body",
-                if visible {
-                    code { class: "fgc-code fgc-url-group__base", "{base_url}" }
-                }
+
                 div { class: "fgc-source-list",
                     for file in overlay_source_files() {
                         SourceRow {

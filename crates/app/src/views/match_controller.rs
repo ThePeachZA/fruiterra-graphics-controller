@@ -228,9 +228,7 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
             )
         }
         Some(_) => "Manual records override the selected tournament.".to_owned(),
-        None => {
-            "Optional. Choose a tournament to fill records from its standings or seed.".to_owned()
-        }
+        None => "Optional. Use a tournament for records/seed.".to_owned(),
     };
     let team_a_tag = team_a
         .as_ref()
@@ -476,17 +474,10 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                             span { class: "fgc-match-score__value", "{score_b}" }
                         }
                     }
-                    p { class: "fgc-note",
-                        if manual {
-                            "Manual score override."
-                        } else {
-                            "Derived from completed map wins; draws are ignored."
-                        }
-                    }
+
                     div { class: "fgc-toggle-row",
                         div { class: "fgc-toggle-row__text",
                             p { class: "fgc-toggle-row__title", "Manual score override" }
-                            p { class: "fgc-toggle-row__hint", "Enter the match score directly." }
                         }
                         Switch {
                             checked: manual,
@@ -1255,7 +1246,7 @@ fn ConfigTab(match_state: Match) -> Element {
                 }
                 ToggleRow {
                     title: "Player portraits".to_owned(),
-                    hint: Some("Show portraits on the team roster overlays.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: portraits,
                         aria_label: "Player portraits",
@@ -1268,7 +1259,7 @@ fn ConfigTab(match_state: Match) -> Element {
                 }
                 ToggleRow {
                     title: "Hero bans".to_owned(),
-                    hint: Some("Show hero bans inside Maps & Bans.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: settings.display.show_hero_bans,
                         aria_label: "Hero bans",

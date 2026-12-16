@@ -7,6 +7,32 @@
 use dioxus::prelude::*;
 use dioxus_primitives::{dioxus_attributes::attributes, merge_attributes};
 
+/// Small hover/focus help icon.
+#[component]
+fn HelpTip(text: String) -> Element {
+    rsx! {
+        span { class: "fgc-help-tip", tabindex: "0", title: text.clone(), aria_label: text,
+            svg {
+                class: "fgc-help-tip__icon",
+                view_box: "0 0 16 16",
+                width: "14",
+                height: "14",
+                "aria-hidden": "true",
+
+                circle { cx: "8", cy: "8", r: "6.25", fill: "none", stroke: "currentColor", stroke_width: "1.2" }
+                path {
+                    d: "M6.2 6.1a1.9 1.9 0 1 1 3.2 1.35c-.62.58-.9.86-.9 1.55",
+                    fill: "none",
+                    stroke: "currentColor",
+                    stroke_width: "1.1",
+                    stroke_linecap: "round"
+                }
+                circle { cx: "8", cy: "11.1", r: "0.55", fill: "currentColor" }
+            }
+        }
+    }
+}
+
 /// A secondary titled section that starts collapsed.
 ///
 /// Uses a native `details` element so mouse, keyboard and screen-reader
@@ -33,9 +59,11 @@ pub fn CollapsiblePanel(
     rsx! {
         details { ..merged,
             summary { class: "fgc-panel__header fgc-panel__summary",
-                h2 { class: "fgc-panel__title", "{title}" }
-                if let Some(description) = description {
-                    span { class: "fgc-panel__description", "{description}" }
+                div { class: "fgc-panel__heading fgc-panel__heading--inline",
+                    h2 { class: "fgc-panel__title", "{title}" }
+                    if let Some(description) = description {
+                        HelpTip { text: description }
+                    }
                 }
                 span { class: "fgc-panel__chevron", aria_hidden: "true", "▾" }
             }
@@ -63,10 +91,10 @@ pub fn Disclosure(
     rsx! {
         details { ..merged,
             summary { class: "fgc-disclosure__summary",
-                span { class: "fgc-disclosure__chevron", aria_hidden: "true", "▸" }
+                span { class: "fgc-disclosure__chevron", aria_hidden: "true", "▾" }
                 span { class: "fgc-disclosure__title", "{title}" }
                 if let Some(hint) = hint {
-                    span { class: "fgc-disclosure__hint", "{hint}" }
+                    HelpTip { text: hint }
                 }
             }
             div { class: "fgc-disclosure__body", {children} }
@@ -91,18 +119,18 @@ pub fn Panel(
 ) -> Element {
     let base = attributes!(section { class: "fgc-panel" });
     let merged = merge_attributes(vec![base, attributes]);
-    let has_header = title.is_some() || description.is_some();
+    let has_header = title.is_some() || description.is_some() || actions.is_some();
 
     rsx! {
         section { ..merged,
             if has_header {
                 header { class: "fgc-panel__header",
-                    div { class: "fgc-panel__heading",
+                    div { class: "fgc-panel__heading fgc-panel__heading--inline",
                         if let Some(title) = title {
                             h2 { class: "fgc-panel__title", "{title}" }
                         }
                         if let Some(description) = description {
-                            p { class: "fgc-panel__description", "{description}" }
+                            HelpTip { text: description }
                         }
                     }
                     if let Some(actions) = actions {
@@ -120,7 +148,7 @@ pub fn Panel(
 pub fn Field(
     /// Visible label.
     label: String,
-    /// Optional hint shown beside the label.
+    /// Optional hint shown on hover.
     #[props(default)]
     hint: Option<String>,
     /// Optional validation message shown below the control.
@@ -133,7 +161,7 @@ pub fn Field(
             div { class: "fgc-field__label",
                 span { "{label}" }
                 if let Some(hint) = hint {
-                    span { class: "fgc-field__hint", "{hint}" }
+                    HelpTip { text: hint }
                 }
             }
             {children}
@@ -149,17 +177,17 @@ pub fn Field(
 pub fn ToggleRow(
     /// Row title.
     title: String,
-    /// Explanation of what the toggle does.
+    /// Explanation of what the toggle does, shown on hover.
     #[props(default)]
     hint: Option<String>,
     children: Element,
 ) -> Element {
     rsx! {
         div { class: "fgc-toggle-row",
-            div { class: "fgc-toggle-row__text",
+            div { class: "fgc-toggle-row__text fgc-toggle-row__text--inline",
                 p { class: "fgc-toggle-row__title", "{title}" }
                 if let Some(hint) = hint {
-                    p { class: "fgc-toggle-row__hint", "{hint}" }
+                    HelpTip { text: hint }
                 }
             }
             {children}
@@ -175,16 +203,18 @@ pub fn KeyValues(children: Element) -> Element {
     }
 }
 
-/// One key/value pair inside [`KeyValues`].
+/// One row in a [`KeyValues`] list.
 #[component]
 pub fn KeyValue(
-    /// Left-hand label.
+    /// The label.
     label: String,
-    /// Right-hand value.
+    /// The value.
     value: String,
 ) -> Element {
     rsx! {
-        dt { class: "fgc-kv__key", "{label}" }
-        dd { class: "fgc-kv__value", "{value}" }
+        div { class: "fgc-kv__row",
+            dt { class: "fgc-kv__label", "{label}" }
+            dd { class: "fgc-kv__value", "{value}" }
+        }
     }
 }

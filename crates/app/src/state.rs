@@ -1000,7 +1000,25 @@ impl AppStore {
         notice.set(Some(message.into()));
     }
 
-    /// Replaces the local control token and applies it to a running server.
+    /// Replaces the local control password and applies it to a running server.
+    pub fn set_control_token(&self, token: String) {
+        match crate::control::save_token(&token) {
+            Ok(token) => {
+                self.server.set_control_token(token);
+                self.server.clear_control_error();
+                if self.server.is_running() {
+                    self.restart_server();
+                }
+                self.notify("Control password saved.");
+            }
+            Err(error) => {
+                self.server.set_control_error(error.clone());
+                self.report_error(error);
+            }
+        }
+    }
+
+    /// Generates a fresh local control password and applies it to a running server.
     pub fn regenerate_control_token(&self) {
         match crate::control::create_token() {
             Ok(token) => {
@@ -1009,11 +1027,11 @@ impl AppStore {
                 if self.server.is_running() {
                     self.restart_server();
                 }
-                self.notify("Local control token regenerated.");
+                self.notify("Control password regenerated.");
             }
             Err(error) => {
                 self.server.set_control_error(error);
-                self.report_error("Could not regenerate the local control token.");
+                self.report_error("Could not regenerate the control password.");
             }
         }
     }

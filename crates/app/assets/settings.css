@@ -4,10 +4,12 @@
     display: flex;
     align-items: center;
     gap: var(--fgc-space-2);
+    flex-wrap: wrap;
 }
 
-.fgc-inline > input {
-    flex: 1 1 auto;
+.fgc-inline > input,
+.fgc-inline > .input {
+    flex: 1 1 12rem;
     min-width: 0;
 }
 
@@ -27,7 +29,8 @@
 }
 
 .fgc-remote-pages > .fgc-inline > span:first-child {
-    flex: 0 0 8rem;
+    flex: 0 0 auto;
+    min-width: 7rem;
     color: var(--fgc-text-muted);
 }
 
@@ -162,4 +165,49 @@
     display: flex;
     flex-direction: column;
     gap: var(--fgc-space-4);
+}
+
+.fgc-qr {
+    display: grid;
+    gap: var(--fgc-space-3);
+    justify-items: start;
+}
+
+.fgc-qr__image {
+    padding: var(--fgc-space-2);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-2);
+    background: #fff;
+    max-width: min(260px, 100%);
+}
+
+.fgc-qr__image svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.fgc-qr__url {
+    overflow-wrap: anywhere;
+}
+
+.fgc-inline--split {
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.fgc-inline--split > .fgc-note {
+    flex: 1 1 12rem;
+}
+
+.fgc-inline--url {
+    align-items: center;
+}
+
+.fgc-inline--url code {
+    flex: 1 1 12rem;
+}
+
+.fgc-inline--url > .fgc-note {
+    flex: 1 1 8rem;
 }

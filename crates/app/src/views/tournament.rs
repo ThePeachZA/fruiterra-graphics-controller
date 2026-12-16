@@ -1535,7 +1535,7 @@ fn StartTournamentDialog(
                         if reset_visible {
                             ToggleRow {
                                 title: "Grand-final reset".to_owned(),
-                                hint: Some("Replay the grand final when the losers-bracket team wins.".to_owned()),
+                                hint: None,
                                 Switch {
                                     checked: grand_finals_reset(),
                                     aria_label: "Grand-final reset",
@@ -2013,10 +2013,10 @@ fn SetupTab(
                 }
                 Disclosure {
                     title: "Advanced bracket options".to_owned(),
-                    hint: Some("Grand-final reset".to_owned()),
+                    hint: None,
                     ToggleRow {
                         title: "Grand-final reset".to_owned(),
-                        hint: Some("Replay the grand final when the losers-bracket team wins.".to_owned()),
+                        hint: None,
                         Switch {
                             checked: tournament.grand_finals_reset,
                             aria_label: "Grand-final reset",
