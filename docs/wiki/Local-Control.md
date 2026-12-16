@@ -21,8 +21,9 @@ There are three parts:
    Sources. It also accepts `POST /control` and serves the browser page at
    `/remote`. A controller on this computer sends a bearer token; a browser on
    another device signs each request instead.
-2. **The token** is a secret shown in **Settings → Local control**. A Stream
-   Deck or Touch Portal action includes it with every request, like a key.
+2. **The control password** is a secret shown in **Settings → Local control**.
+   A Stream Deck or Touch Portal action includes it with every request, like a
+   key.
 3. **The app bridge** receives accepted actions from the server. The server does
    not edit the UI or the overlays itself; it hands the action to the running
    app, which calls the same functions used by the app's own controls.
@@ -55,15 +56,15 @@ The extra request values exist for specific reasons:
 
 | Value | Why it is there |
 |---|---|
-| Token | Proves the client is allowed to send commands. Without it, any local program could press the app's controls. |
+| Token | The control password, sent as `Bearer`. Without it, any local program could press the app's controls. |
 | Timestamp | Proves the command is being sent now. A request captured earlier stops working once it is more than 60 seconds old. |
 | Nonce | Gives every press a unique ID. A repeated press or captured request cannot be applied twice within five minutes. |
 
 Set-up is a one-time job. Start the overlay server from the app, copy the
-endpoint and token into the hardware client, then assign one of the actions
+endpoint and password into the hardware client, then assign one of the actions
 below to each button. After that, the client generates a new timestamp and nonce
-for every press. You do not need to touch the app again unless the port or token
-changes.
+for every press. You do not need to touch the app again unless the port or
+password changes.
 
 The endpoint is available only after the overlay server is running. The app
 shows the current address under **Settings → Local control**, using the loopback
@@ -76,9 +77,9 @@ POST http://127.0.0.1:<port>/control
 The default port is `3001`. If the port changes, the settings card shows the new
 address as soon as the server restarts.
 
-## Token
+## Control password
 
-Every request needs the control token. The app creates one on first use and
+Every request needs the control password. The app creates one on first use and
 stores it in a plain file beside `app.json`:
 
 ```text
@@ -92,18 +93,19 @@ The app data root is resolved in this order:
 3. in debug builds, `%APPDATA%\Fruiterra\Fruiterra Graphics Controller (dev)`;
 4. in release builds, `%APPDATA%\Fruiterra\Fruiterra Graphics Controller`.
 
-The token is a UUIDv4 string. The server keeps a SHA-256 digest for bearer
-checks and the raw value in memory as the HMAC key, and it compares submitted
-tokens in constant time. The token is not part of
-`app.json`, project bundles or backups, so importing a project does not rotate
-it and exporting one does not share it.
+A new password is a UUIDv4 string, but you can replace it with any non-empty value
+up to 128 characters without line breaks. The server keeps a SHA-256 digest for
+bearer checks and the raw value in memory as the HMAC key, and it compares
+submitted values in constant time. The password is not part of `app.json`,
+project bundles or backups, so importing a project does not rotate it and
+exporting one does not share it.
 
-Treat the token like a password. The settings card masks it by default, offers a
-reveal button and a copy button, and asks for confirmation before regenerating it.
-Regeneration immediately invalidates every saved client configuration. If the
-server is running when the token is regenerated, the app restarts the listener so
-the new token takes effect. Stop and restart the server before using a token that
-was regenerated while the server was stopped.
+The settings card masks the password by default and offers **Show**, **Hide**,
+**Save**, **Copy** and **Generate random**. Saving or generating a new password
+immediately invalidates every saved client configuration. If the server is
+running, the app restarts the listener so the new value takes effect. Stop and
+restart the server before using a password that was changed while the server was
+stopped.
 
 ## Request format
 
@@ -164,10 +166,13 @@ When **Local network** or **Tailscale** is on, the overlay server also serves a
 standalone control page at `/remote` on the LAN or `/fgc/remote` through
 Tailscale. With both switches off the page and its data endpoint return 404.
 
-Open the page, paste the token from **Settings → Local control**, and select
-**Unlock controls**. The token stays in the page's memory for that tab. It is
-never stored in the browser or sent in a request; the page signs each write with
-HMAC-SHA256.
+Open the page, paste the password from **Settings → Local control**, and select
+**Unlock controls**. The first visit shows a login screen; after unlocking, the
+controls appear and **Disconnect** sits in the top right. The password stays in
+the page's memory for that tab until you disconnect. It is never stored in the
+browser or sent in a request; the page signs each write with HMAC-SHA256. A
+**QR** button beside each remote URL in Settings opens a code for loading that
+page on a phone or tablet.
 
 The page has four tabs:
 
@@ -179,17 +184,19 @@ The page has four tabs:
 - **Score** switches between derived and manual scoring and edits the series
   score. Quick adjust appears only under manual scoring.
 - **Maps** shows one card per map with its name, mode, picker, scores, current
-  and complete switches, hero bans, and move or remove controls. The toolbar can
-  add a map, reset maps, and reset bans.
+  and complete switches, and hero bans. **Remove map slot** sits below the card
+  and asks for confirmation. The toolbar can add a map, reset maps, and reset
+  bans.
 
-Actions that replace or remove match records ask for confirmation. Every
-accepted write offers **Undo last change** for five minutes. The page disables
-its controls when the token is missing, the server is offline, or a request is
-in flight.
+Actions that replace or remove match records ask for confirmation. Unconfirmed
+changes collect in a sticky popup at the bottom of the page instead of scrolling
+the page away. Every accepted write offers **Undo last change** for five minutes.
+The page disables its controls when the password is missing, the server is
+offline, or a request is in flight.
 
 `GET /remote/data` feeds the page with the same teams, maps, modes, heroes,
 scenes, and current match that the app has. It is gated by the same remote
-switches, carries no token, and is never cached.
+switches, carries no password, and is never cached.
 
 ## Responses
 
@@ -241,7 +248,7 @@ requests. Bearer requests remain limited to this computer.
 Tailscale Serve keeps `/fgc` for prefixed traffic and `/` for the overlay
 WebSocket. The page is reached at `https://<dnsname>/fgc/remote`. Serve can make
 a tailnet request look like a loopback connection, which is why the page always
-signs its requests instead of sending the token.
+signs its requests instead of sending the password.
 
 Funnel and public exposure are not part of this feature. Do not forward the
 overlay port through a router or public tunnel. D8-5 must be approved and
@@ -252,14 +259,14 @@ designed separately before any public exposure.
 | Problem | What to check |
 |---|---|
 | The endpoint returns `control_unavailable` | Start the overlay server from the app. The listener is intentionally useless as a standalone control server. |
-| Every request returns `unauthorised` | Copy the current token from **Settings → Local control**. A regenerate invalidates older copies. Keep `Bearer` in the header and do not add quotes. |
-| Requests from another machine return `loopback_only` | A bearer request from another machine is refused. Use the browser page at `/remote` with the control token, or keep hardware clients on the controller computer. |
+| Every request returns `unauthorised` | Copy the current password from **Settings → Local control**. Saving or generating a new one invalidates older copies. Keep `Bearer` in the header and do not add quotes. |
+| Requests from another machine return `loopback_only` | A bearer request from another machine is refused. Use the browser page at `/remote` with the control password, or keep hardware clients on the controller computer. |
 | The remote page returns 404 | Turn on **Local network** or **Tailscale** and start the overlay server. The page is not served while both switches are off. |
-| The remote page rejects the token | Use the current token from **Settings → Local control**. A regenerated token must be entered in the page again. |
+| The remote page rejects the password | Use the current password from **Settings → Local control**. A changed password must be entered in the page again. |
 | Repeated presses return `replayed_nonce` | The client is resending an old body. Generate a new nonce and current timestamp for each press. |
 | Requests return `rate_limited` | Wait for the one-minute window to expire. The limit is 30 requests per peer per minute. |
 | A scene press does nothing | Confirm the scene is included in the auto-overlay set. The app ignores scenes that are not currently configured. |
-| A Stream Deck or Touch Portal button stops working after a token regenerate | Update the token in that client. No old token can be restored from the app. |
+| A Stream Deck or Touch Portal button stops working after a password change | Update the password in that client. No old password can be restored from the app. |
 
 ## Client examples
 

@@ -32,9 +32,9 @@ on Tokio.
 - **Overlay server** - start, stop and restart the server from the app, copy
   Browser Source URLs and watch the connected-client count.
 - **Remote access and local control** - independent **Local network** and
-  **Tailscale** switches, scope-aware Browser Source URLs, an authenticated
-  `/remote` control page for phones and tablets, and a token-protected
-  `/control` endpoint for Stream Deck and Touch Portal.
+  **Tailscale** switches, scope-aware Browser Source URLs, a password-protected
+  `/remote` control page with QR sharing for phones and tablets, and a
+  password-protected `/control` endpoint for Stream Deck and Touch Portal.
 - **Teams and talent** — team colours, logos, records and rosters; player roles,
   positions, portraits and featured heroes; talent profiles with an on-air role
   chosen per match assignment. Deleting a team that is still referenced is
@@ -255,11 +255,11 @@ install it from the URL
   public exposure are not supported.
 - Overlay pages have **no authentication**. Anyone who can reach the URL can
   read the overlays, so use a trusted network or your tailnet.
-- `POST /control` requires the **Settings -> Local control** token plus a recent
-  timestamp and single-use nonce. Bearer requests are accepted only from this
-  computer.
+- `POST /control` requires the **Settings -> Local control** password plus a
+  recent timestamp and single-use nonce. Bearer requests are accepted only from
+  this computer.
 - The `/remote` page appears only while **Local network** or **Tailscale** is
-  on. It requires the control token and signs every write with HMAC-SHA256.
+  on. It requires the control password and signs every write with HMAC-SHA256.
 - CORS is `*` to match the original overlays.
 
 ## Migrating from the Google Sheets workflow

@@ -21,7 +21,7 @@ button.
 > [!WARNING]
 > Overlay pages have no authentication; use **Local network** only on a trusted
 > network and allow the Windows Firewall prompt for private networks. Writes to
-> `/control` and the `/remote` page require the **Local control** token.
+> `/control` and the `/remote` page require the **Local control** password.
 
 ## Timer controls
 
@@ -72,22 +72,24 @@ buttons and touch panels: `POST http://127.0.0.1:<port>/control`. The port shown
 is the running server's port, or the configured port when the server is stopped.
 [Local control](Local-Control) explains the full button-to-overlay flow in plain
 language before going into the request contract.
-The bearer token is a UUIDv4 string stored at
+The control password is stored at
 `%APPDATA%\Fruiterra\Fruiterra Graphics Controller\data\control-token`, beside
 `app.json`; a `--data-dir` or `FGC_DATA_DIR` override moves it with the rest of
-the project. It is hidden by default. **Reveal** shows it in the field, **Copy**
-copies it without showing it on screen, and **Copy endpoint** copies the full
-URL.
+the project. A password is any non-empty value up to 128 characters without line
+breaks. It is masked by default: **Show** reveals it, **Hide** masks it, **Save**
+commits an edited value, and **Copy** copies the saved value without showing it
+on screen. **Generate random** asks for confirmation before replacing it with a
+new UUID-style password.
 
-**Regenerate token** asks for confirmation because every Stream Deck or Touch
-Portal client must be updated afterwards. Regenerating while the server is
-running restarts it so the old token stops working immediately. The token is a
-local secret: do not put it in a URL, screenshot, shared profile or support log.
+Changing the password while the server is running restarts the listener so the
+old value stops working immediately. Keep it out of URLs, screenshots, shared
+profiles and support logs.
 
-Local network and Tailscale also enable the `/remote` control page. Bearer
-`/control` requests remain loopback-only; the remote page signs its writes with
-HMAC instead of sending the token. See [Local control](Local-Control) for the
-request contract and client examples.
+Local network and Tailscale also enable the `/remote` control page. Each URL row
+has a **QR** button that opens a code for loading that page on a phone or tablet.
+Bearer `/control` requests remain loopback-only; the remote page signs its writes
+with HMAC instead of sending the password. See [Local control](Local-Control)
+for the request contract and client examples.
 
 ## Related pages
 

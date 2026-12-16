@@ -45,9 +45,10 @@ client, signed in and connected on the computer running the controller.
   edit ACLs, manage certificates or install Tailscale.
 - The app's listener still binds to loopback unless **Local network** is also
   enabled. Tailscale Serve forwards the tailnet paths to that local listener.
-- There is **no password in the app**. With Tailscale enabled, your tailnet is
-  the access boundary. With Local network enabled, anyone on the trusted network
-  can read the overlays. Neither mode is public exposure.
+- Overlay URLs have **no separate password**. With Tailscale enabled, your
+  tailnet is the access boundary. With Local network enabled, anyone on the
+  trusted network can read the overlays. The `/remote` control page still
+  requires the Local control password. Neither mode is public exposure.
 - On Windows, Tailscale CLI calls run without a console window. A brief CMD
   popup is not expected; report the CLI version if one still appears.
 
@@ -61,7 +62,8 @@ client, signed in and connected on the computer running the controller.
    LAN access.
 3. Confirm the status line says Tailscale Serve is active at `/fgc` and `/`.
 4. Select **Show URLs** on the **Overlay** page or in **Settings -> Remote
-   access**; both controls reveal the same list. Use
+   access**; both controls reveal the same list. Each remote page row also has
+   a **QR** button for opening `/fgc/remote` on a phone. Use
    `https://<dnsname>/fgc/overlays/<file>.html` for each Browser Source. There
    is no `?port=` suffix and no LAN IP in a Tailscale URL.
 5. On another device signed in to the same tailnet, load one overlay and change

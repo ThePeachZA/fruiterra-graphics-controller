@@ -6,17 +6,21 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
 
 - **Remote browser control.** Turn on **Local network** or **Tailscale** and open
   `/remote` from a phone, tablet or second computer. Unlock with the control
-  token, switch scenes, edit the match and series score, and change maps, picks
-  and hero bans. Writes that replace data ask for confirmation, and every
-  accepted change can be undone for five minutes.
+  password, switch scenes, edit the match and series score, and change maps,
+  picks and hero bans. Writes that replace data ask for confirmation, and every
+  accepted change can be undone for five minutes. The first visit opens a login
+  screen; after unlocking, a **Disconnect** button sits in the top right.
 - **Remote access.** Settings -> Remote access has independent **Local network**
   and **Tailscale** switches. Tailscale Serve publishes the overlays and the
   control page under `/fgc`, and Browser Source URLs are listed for each enabled
-  path. Tailscale is not bundled and Funnel is not supported.
+  path. **Show URLs** and **Hide URLs** live in Settings as well as Overlay, and
+  each remote page has a **QR** button for loading it on a phone or tablet.
+  Tailscale is not bundled and Funnel is not supported.
 - **Local control API.** `POST /control` on the overlay server lets Stream Deck,
   Touch Portal and other local clients trigger show, hide, force update and
-  scene actions. Requests use the **Settings -> Local control** token with a
-  timestamp and single-use nonce; hardware clients stay loopback-only.
+  scene actions. Requests use the **Settings -> Local control** password with a
+  timestamp and single-use nonce; hardware clients stay loopback-only. You can
+  type your own password or generate a random one.
 - **Content packs.** Import artwork from a folder or URL without touching teams,
   players, tournaments, settings or the running match. Export your own pack, and
   choose a project folder independently of the app data folder. The Overwatch
@@ -64,6 +68,16 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
 - **Settings -> Remote access** now has its own **Show URLs** and **Hide URLs**
   button beside the remote page list, so the addresses can be revealed without
   switching to the Overlay page.
+- The remote page no longer sticks on the password screen after unlocking, and
+  its save prompt is a bottom popup instead of a jump to the end of the page.
+  Map move buttons are gone and **Remove map slot** sits below the card with a
+  confirmation.
+- Explanatory subtext in the app and remote page is now a `?` tooltip on hover
+  or focus, with only genuinely required fields marked. The quoted copy that
+  cluttered Match Controller, Teams, Talent and Tournament was removed.
+- Hero-ban cutouts are centred in both slices, including the right-hand side.
+  Overlay/Settings key-value rows and all app toggle switches now render at a
+  stable width and align cleanly at desktop and phone widths.
 
 ## Known issues
 
@@ -71,7 +85,7 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
 - LAN overlay pages have no authentication; anyone who can reach the URL can
   read the overlays. Use a trusted network or Tailscale and never expose the
   port publicly. Hardware control requests are loopback-only; the remote page
-  requires the control token.
+  requires the control password.
 - Bracket overlay is not included.
 - The build is unsigned, so Windows SmartScreen may warn on first run.
 - Desktop undo/redo, presets, auto-update and custom points are not included.

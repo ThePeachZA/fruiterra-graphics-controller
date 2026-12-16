@@ -108,18 +108,19 @@ undo/redo yet.
 
 ### Can I use Stream Deck or an HTTP API?
 
-Yes, through the local control API. **Settings -> Local control** shows a token
-that a Stream Deck, Touch Portal or other local client sends to `POST /control`
-to show, hide, force an update or change scenes. There is no bundled Stream Deck
-plugin, and hardware requests are accepted only from this computer. The
-authenticated `/remote` page covers match edits from another device.
+Yes, through the local control API. **Settings -> Local control** shows a
+password that a Stream Deck, Touch Portal or other local client sends to
+`POST /control` to show, hide, force an update or change scenes. Type your own
+password or generate a random one. There is no bundled Stream Deck plugin, and
+hardware requests are accepted only from this computer. The password-protected
+`/remote` page covers match edits from another device.
 
 ### Does LAN mode require a password?
 
 Overlay pages have no authentication. Use **Settings -> Remote access -> Local
 network** only on a trusted network, and turn it off when you are done. The
 `/control` endpoint and the `/remote` control page both require the Local
-control token, but anyone who can reach an overlay URL can read that overlay.
+control password, but anyone who can reach an overlay URL can read that overlay.
 
 ### Can I share overlays over Tailscale?
 
