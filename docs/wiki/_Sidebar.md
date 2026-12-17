@@ -8,6 +8,7 @@
 - [Local control](Local-Control)
 - [Custom overlays](Custom-Overlays)
 - [Teams and Talent](Teams-and-Talent)
+- [Team JSON Import](Team-JSON-Import)
 - [Match Controller](Match-Controller)
 - [Tournament](Tournament)
 - [Assets](Assets)

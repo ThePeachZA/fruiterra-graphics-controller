@@ -14,6 +14,14 @@ tag, name, colour and player count.
 1. Select **+ New team**.
 2. The new team is selected automatically and opens on **Team Info**.
 
+### Import a team from JSON
+
+Select **Import team** to load one team from a version 1 JSON file. The file can
+be exported from a Google Sheets template. You can create a new team or update
+an existing one by its stable ID, and image URLs are downloaded over HTTPS. The
+whole file is checked before anything is changed. See
+[Team JSON Import](Team-JSON-Import) for the schema and rules.
+
 ### Team Info
 
 | Field | What it does |
