@@ -3,7 +3,8 @@
 use dioxus::prelude::*;
 use fgc_core::{
     Asset as CoreAsset, AssetCategory, MAX_PLAYER_NAME_CHARS, MAX_TEAM_NAME_CHARS, Player,
-    PlayerId, Position, Role, Team, TeamId, TeamReference,
+    PlayerId, Position, Role, Team, TeamId, TeamImportMode, TeamImportPlan, TeamReference,
+    build_team_import_plan,
 };
 
 use crate::components::asset_picker::{AssetPicker, AssetThumb, find_asset, library_assets};
@@ -25,6 +26,29 @@ enum TeamSection {
     Players,
 }
 
+fn refresh_import_preview(
+    raw: Option<String>,
+    mode: TeamImportMode,
+    preview: &mut Signal<Option<TeamImportPlan>>,
+    error: &mut Signal<Option<String>>,
+) {
+    let Some(raw) = raw else {
+        preview.set(None);
+        error.set(None);
+        return;
+    };
+    match build_team_import_plan(&raw, mode) {
+        Ok(plan) => {
+            preview.set(Some(plan));
+            error.set(None);
+        }
+        Err(problem) => {
+            preview.set(None);
+            error.set(Some(problem.to_string()));
+        }
+    }
+}
+
 /// Team list, team identity editor and roster editor.
 #[component]
 pub fn TeamsView() -> Element {
@@ -36,6 +60,12 @@ pub fn TeamsView() -> Element {
     let mut delete_target = use_signal(|| None::<Team>);
     let mut delete_references = use_signal(Vec::<TeamReference>::new);
     let mut player_delete_target = use_signal(|| None::<PlayerId>);
+    let mut import_open = use_signal(|| false);
+    let mut import_path = use_signal(|| None::<String>);
+    let mut import_raw = use_signal(|| None::<String>);
+    let mut import_mode = use_signal(|| TeamImportMode::Create);
+    let mut import_preview = use_signal(|| None::<TeamImportPlan>);
+    let mut import_error = use_signal(|| None::<String>);
 
     let teams = state.read().teams.clone();
     let assets = library_assets(&state.read().assets);
@@ -60,6 +90,62 @@ pub fn TeamsView() -> Element {
                                 editing_player_id.set(None);
                             },
                             "+ New team"
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            onclick: move |_| {
+                                import_path.set(None);
+                                import_raw.set(None);
+                                import_preview.set(None);
+                                import_error.set(None);
+                                import_open.set(true);
+                                spawn(async move {
+                                    let picked = tokio::task::spawn_blocking(
+                                        crate::assets_io::pick_team_import_file,
+                                    )
+                                    .await;
+                                    let path = match picked {
+                                        Ok(Some(path)) => path,
+                                        Ok(None) => return,
+                                        Err(error) => {
+                                            import_error.set(Some(format!(
+                                                "Could not open the file picker: {error}"
+                                            )));
+                                            return;
+                                        }
+                                    };
+                                    let name = path
+                                        .file_name()
+                                        .map(|name| name.to_string_lossy().into_owned())
+                                        .unwrap_or_else(|| "team.json".to_owned());
+                                    let read = tokio::task::spawn_blocking(move || {
+                                        crate::assets_io::read_team_import_file(&path)
+                                    })
+                                    .await;
+                                    match read {
+                                        Ok(Ok(raw)) => {
+                                            import_path.set(Some(name));
+                                            refresh_import_preview(
+                                                Some(raw.clone()),
+                                                import_mode(),
+                                                &mut import_preview,
+                                                &mut import_error,
+                                            );
+                                            import_raw.set(Some(raw));
+                                        }
+                                        Ok(Err(error)) => {
+                                            import_error.set(Some(error));
+                                        }
+                                        Err(error) => {
+                                            import_error.set(Some(format!(
+                                                "Could not read the file: {error}"
+                                            )));
+                                        }
+                                    }
+                                });
+                            },
+                            "Import team"
                         }
                     }
                     if teams.is_empty() {
@@ -217,6 +303,93 @@ pub fn TeamsView() -> Element {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Dialog {
+            open: import_open(),
+            on_open_change: move |is_open: bool| if !is_open { import_open.set(false) },
+            DialogTitle { "Import team from JSON" }
+            DialogDescription {
+                "Choose one version 1 JSON file. The file is checked before anything changes. Images are downloaded over HTTPS and attached only when every field and image succeeds."
+            }
+            if let Some(path) = import_path() {
+                p { class: "fgc-note", "File: {path}" }
+            }
+            div { class: "fgc-import-modes",
+                Button {
+                    variant: if import_mode() == TeamImportMode::Create {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Outline
+                    },
+                    size: ButtonSize::Sm,
+                    onclick: move |_| {
+                        import_mode.set(TeamImportMode::Create);
+                        refresh_import_preview(
+                            import_raw(),
+                            TeamImportMode::Create,
+                            &mut import_preview,
+                            &mut import_error,
+                        );
+                    },
+                    { (TeamImportMode::Create).label() }
+                }
+                Button {
+                    variant: if import_mode() == TeamImportMode::Upsert {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Outline
+                    },
+                    size: ButtonSize::Sm,
+                    onclick: move |_| {
+                        import_mode.set(TeamImportMode::Upsert);
+                        refresh_import_preview(
+                            import_raw(),
+                            TeamImportMode::Upsert,
+                            &mut import_preview,
+                            &mut import_error,
+                        );
+                    },
+                    { (TeamImportMode::Upsert).label() }
+                }
+            }
+            if let Some(problem) = import_error() {
+                pre { class: "fgc-import-error", "{problem}" }
+            }
+            if let Some(plan) = import_preview() {
+                div { class: "fgc-import-summary",
+                    p { class: "fgc-import-summary__name", "{plan.team.name}" }
+                    p { class: "fgc-note",
+                        "[{plan.team.tag}] · {plan.team.players.len()} players · {plan.images.len()} images"
+                    }
+                }
+            } else if import_raw().is_none() && import_error().is_none() {
+                p { class: "fgc-note", "Choose a JSON file to preview the team." }
+            }
+            div { class: "fgc-dialog-actions",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    onclick: move |_| import_open.set(false),
+                    "Cancel"
+                }
+                Button {
+                    variant: ButtonVariant::Primary,
+                    disabled: store.asset_busy() || import_preview().is_none(),
+                    onclick: move |_| {
+                        let Some(plan) = import_preview() else {
+                            return;
+                        };
+                        let id = plan.team.id.clone();
+                        let mode = import_mode();
+                        store.import_team(plan, mode);
+                        selected_team_id.set(Some(id));
+                        section.set(TeamSection::Info);
+                        editing_player_id.set(None);
+                        import_open.set(false);
+                    },
+                    "Import team"
                 }
             }
         }

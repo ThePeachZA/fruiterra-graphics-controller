@@ -4,6 +4,7 @@
 //! `explorer.exe`. Keeping it isolated makes the state layer easy to test and
 //! keeps every filesystem/network failure on a blocking task.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -21,6 +22,9 @@ const PACK_FETCH_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Hard size cap for a downloaded content pack.
 const MAX_PACK_BYTES: u64 = 512 * 1024 * 1024;
+
+/// Hard size cap for a team import JSON file.
+const MAX_TEAM_IMPORT_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Opens the native file picker for one or more allow-listed images.
 #[must_use]
@@ -73,6 +77,28 @@ pub fn pick_theme_file() -> Option<PathBuf> {
         .set_title("Import overlay theme")
         .add_filter("Overlay theme", &["json"])
         .pick_file()
+}
+
+/// Opens the native file picker for one team import JSON file.
+#[must_use]
+pub fn pick_team_import_file() -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title("Import team from JSON")
+        .add_filter("Team JSON", &["json"])
+        .pick_file()
+}
+
+/// Reads a team import JSON file with a hard size cap.
+pub fn read_team_import_file(path: &Path) -> Result<String, String> {
+    let metadata =
+        fs::metadata(path).map_err(|error| format!("Could not read that file: {error}"))?;
+    if metadata.len() > MAX_TEAM_IMPORT_BYTES {
+        return Err(format!(
+            "The team file is larger than the {} limit.",
+            format_bytes(MAX_TEAM_IMPORT_BYTES)
+        ));
+    }
+    fs::read_to_string(path).map_err(|error| format!("Could not read that file: {error}"))
 }
 
 /// Validates a URL before any network request is made.

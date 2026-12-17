@@ -379,6 +379,42 @@
     min-width: 0;
 }
 
+/* Team JSON import. */
+
+.fgc-import-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fgc-space-2);
+    margin-top: var(--fgc-space-3);
+}
+
+.fgc-import-summary {
+    margin-top: var(--fgc-space-3);
+    padding: var(--fgc-space-3);
+    border: 1px solid var(--fgc-accent-soft);
+    border-radius: var(--fgc-radius-md);
+    background: var(--fgc-accent-soft);
+}
+
+.fgc-import-summary__name {
+    font-size: var(--fgc-text-lg);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.fgc-import-error {
+    margin-top: var(--fgc-space-3);
+    padding: var(--fgc-space-3);
+    border: 1px solid color-mix(in srgb, var(--fgc-danger) 55%, transparent);
+    border-radius: var(--fgc-radius-md);
+    background: color-mix(in srgb, var(--fgc-danger) 14%, transparent);
+    color: var(--fgc-danger);
+    font-size: var(--fgc-text-xs);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
     .fgc-teams,
     .fgc-talent {

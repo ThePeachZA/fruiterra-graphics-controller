@@ -16,6 +16,7 @@ mod model;
 mod paths;
 mod references;
 mod store;
+mod team_import;
 mod tournament;
 mod validation;
 
@@ -47,6 +48,10 @@ pub use references::{
     team_references,
 };
 pub use store::{JsonStore, MemoryStore, Store};
+pub use team_import::{
+    TEAM_IMPORT_SCHEMA_VERSION, TeamImportError, TeamImportImage, TeamImportImageTarget,
+    TeamImportIssue, TeamImportMode, TeamImportPlan, build_team_import_plan,
+};
 pub use tournament::*;
 pub use validation::{
     MAX_PLAYER_NAME_CHARS, MAX_TALENT_NAME_CHARS, MAX_TEAM_NAME_CHARS, Repair, RepairKind,

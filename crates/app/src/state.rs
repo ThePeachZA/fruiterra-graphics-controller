@@ -21,8 +21,9 @@ use fgc_core::{
     DEFAULT_TIEBREAKERS, GroupId, IntervieweeRef, JsonStore, LinkError, LinkKind, MapSlot, Match,
     MatchId, MatchLink, MatchStatus, MemoryStore, Player, PlayerId, Position, RemoteAccessMode,
     Role, Scoring, Side, SlotError, Store, Talent, TalentId, TalentType, Team, TeamId,
-    TeamReference, TeamSide, ThemePreset, Tiebreaker, TimerAlignment, TimerMode, TimerSettings,
-    Tournament, TournamentId, TournamentStage, UnusedAssets, add_entrant as core_add_entrant,
+    TeamImportImageTarget, TeamImportMode, TeamImportPlan, TeamReference, TeamSide, ThemePreset,
+    Tiebreaker, TimerAlignment, TimerMode, TimerSettings, Tournament, TournamentId,
+    TournamentStage, UnusedAssets, add_entrant as core_add_entrant,
     add_group_fixture as core_add_group_fixture, add_match as core_add_match,
     add_round as core_add_round, clear_player_references, clear_talent_references, derived_scores,
     insert_map, match_mut as core_match_mut, move_map as move_map_slot, new_match, new_tournament,
@@ -1616,6 +1617,105 @@ impl AppStore {
             if let Some(team) = state.teams.iter_mut().find(|team| &team.id == id) {
                 update(team);
             }
+        });
+    }
+
+    /// Imports a validated team plan, downloading every image first.
+    ///
+    /// The team and its assets are applied in one state mutation. If any URL
+    /// fails, the project is left untouched.
+    pub fn import_team(&self, plan: TeamImportPlan, mode: TeamImportMode) {
+        if self.asset_busy() {
+            return;
+        }
+        let Some(asset_store) = self.asset_store.peek().clone() else {
+            self.report_error("Asset storage is unavailable.");
+            return;
+        };
+
+        self.set_asset_busy(true);
+        let this = *self;
+        spawn(async move {
+            let team_name = plan.team.name.clone();
+            let TeamImportPlan { team, images } = plan;
+            let mut fetched = Vec::with_capacity(images.len());
+
+            for image in images {
+                let url = match crate::assets_io::validate_import_url(&image.url) {
+                    Ok(url) => url,
+                    Err(error) => {
+                        this.report_error(format!("{}: {error}", image.path));
+                        this.set_asset_busy(false);
+                        return;
+                    }
+                };
+                if url.scheme() != "https" {
+                    this.report_error(format!(
+                        "{}: Only HTTPS image URLs can be imported.",
+                        image.path
+                    ));
+                    this.set_asset_busy(false);
+                    return;
+                }
+                let (bytes, filename) = match crate::assets_io::fetch_image(url).await {
+                    Ok(result) => result,
+                    Err(error) => {
+                        this.report_error(format!("{}: {error}", image.path));
+                        this.set_asset_busy(false);
+                        return;
+                    }
+                };
+                fetched.push((image, bytes, filename));
+            }
+
+            let inserted = tokio::task::spawn_blocking(move || {
+                let mut assets = Vec::new();
+                let mut by_url: HashMap<String, AssetId> = HashMap::new();
+                let mut team = team;
+                for (image, bytes, filename) in fetched {
+                    let key = format!("{}:{}", image.url, image.category.slug());
+                    let asset_id = if let Some(id) = by_url.get(&key) {
+                        id.clone()
+                    } else {
+                        let outcome = asset_store
+                            .insert(&image.name, image.category, &bytes, filename)
+                            .map_err(|error| format!("{}: {error}", image.path))?;
+                        let id = outcome.asset.id.clone();
+                        assets.push(outcome.asset);
+                        by_url.insert(key, id.clone());
+                        id
+                    };
+                    match image.target {
+                        TeamImportImageTarget::TeamLogo => team.logo = Some(asset_id),
+                        TeamImportImageTarget::PlayerPortrait(index) => {
+                            if let Some(player) = team.players.get_mut(index) {
+                                player.portrait = Some(asset_id);
+                            }
+                        }
+                        TeamImportImageTarget::PlayerFeaturedHero(index) => {
+                            if let Some(player) = team.players.get_mut(index) {
+                                player.featured_hero = Some(asset_id);
+                            }
+                        }
+                    }
+                }
+                Ok::<(Team, Vec<CoreAsset>), String>((team, assets))
+            })
+            .await;
+
+            match inserted {
+                Ok(Ok((team, assets))) => {
+                    this.mutate(move |state| {
+                        state.assets.extend(assets);
+                        apply_team_import(state, team, mode);
+                    });
+                    this.refresh_unused();
+                    this.notify(format!("Imported “{team_name}”."));
+                }
+                Ok(Err(error)) => this.report_error(error),
+                Err(error) => this.report_error(format!("The team import task failed: {error}")),
+            }
+            this.set_asset_busy(false);
         });
     }
 
@@ -4087,6 +4187,74 @@ async fn finish_import(
 /// # Errors
 ///
 /// Returns the reference list when the team is still in use.
+/// Applies one imported team without mutating any other team.
+fn apply_team_import(state: &mut AppState, team: Team, mode: TeamImportMode) {
+    match mode {
+        TeamImportMode::Create => state.teams.push(team),
+        TeamImportMode::Upsert => {
+            if let Some(existing) = state
+                .teams
+                .iter_mut()
+                .find(|existing| existing.id == team.id)
+            {
+                *existing = team;
+            } else {
+                state.teams.push(team);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod team_import_tests {
+    use super::*;
+
+    #[test]
+    fn upsert_replaces_a_team_with_the_same_id() {
+        let mut state = AppState::default();
+        let original = new_team();
+        let original_id = original.id.clone();
+        state.teams.push(original);
+        let mut imported = new_team();
+        imported.id = original_id.clone();
+        imported.name = "Imported".to_owned();
+
+        apply_team_import(&mut state, imported, TeamImportMode::Upsert);
+
+        assert_eq!(state.teams.len(), 1);
+        assert_eq!(state.teams[0].id, original_id);
+        assert_eq!(state.teams[0].name, "Imported");
+    }
+
+    #[test]
+    fn upsert_creates_a_missing_team_with_the_file_id() {
+        let mut state = AppState::default();
+        let mut imported = new_team();
+        imported.id = TeamId::from_raw("imported-team");
+
+        apply_team_import(&mut state, imported, TeamImportMode::Upsert);
+
+        assert_eq!(state.teams.len(), 1);
+        assert_eq!(state.teams[0].id.as_str(), "imported-team");
+    }
+
+    #[test]
+    fn create_never_replaces_an_existing_team() {
+        let mut state = AppState::default();
+        let original = new_team();
+        let original_id = original.id.clone();
+        state.teams.push(original);
+        let mut imported = new_team();
+        imported.name = "Imported".to_owned();
+
+        apply_team_import(&mut state, imported, TeamImportMode::Create);
+
+        assert_eq!(state.teams.len(), 2);
+        assert_eq!(state.teams[0].id, original_id);
+        assert_ne!(state.teams[1].id, original_id);
+    }
+}
+
 #[cfg(test)]
 pub fn delete_team_checked(state: &mut AppState, id: &TeamId) -> Result<(), Vec<TeamReference>> {
     let references = fgc_core::team_references(state, id);
