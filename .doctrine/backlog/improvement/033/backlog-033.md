@@ -21,9 +21,9 @@ Related (not duplicate): `IDE-027` (legacy whole-app `app.json` importer).
 - Keep import/export schema aligned (export recommended later for round-trip/testing).
 
 ## Acceptance criteria
-- [ ] Teams UI can import one team from one JSON file.
-- [ ] User can choose create or upsert.
-- [ ] All customizable team fields import correctly.
-- [ ] Image URL import works for supported image fields; failures are reported clearly.
-- [ ] Invalid/malformed JSON or invalid fields fail import with no partial writes.
-- [ ] Schema version is documented for Google Sheets exporter compatibility.
+- [x] Teams UI can import one team from one JSON file.
+- [x] User can choose create or upsert.
+- [x] All customizable team fields import correctly.
+- [x] Image URL import works for supported image fields; failures are reported clearly.
+- [x] Invalid/malformed JSON or invalid fields fail import with no partial writes.
+- [x] Schema version is documented for Google Sheets exporter compatibility.
