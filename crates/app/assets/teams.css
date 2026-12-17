@@ -388,6 +388,10 @@
     margin-top: var(--fgc-space-3);
 }
 
+.fgc-import-file {
+    margin-top: var(--fgc-space-3);
+}
+
 .fgc-import-summary {
     margin-top: var(--fgc-space-3);
     padding: var(--fgc-space-3);

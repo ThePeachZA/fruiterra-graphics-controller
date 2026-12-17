@@ -49,6 +49,58 @@ fn refresh_import_preview(
     }
 }
 
+fn choose_import_file(
+    mode: TeamImportMode,
+    mut path: Signal<Option<String>>,
+    mut raw: Signal<Option<String>>,
+    mut preview: Signal<Option<TeamImportPlan>>,
+    mut error: Signal<Option<String>>,
+    mut picking: Signal<bool>,
+) {
+    if picking() {
+        return;
+    }
+    picking.set(true);
+    path.set(None);
+    raw.set(None);
+    preview.set(None);
+    error.set(None);
+    spawn(async move {
+        let picked = tokio::task::spawn_blocking(crate::assets_io::pick_team_import_file).await;
+        let path_buf = match picked {
+            Ok(Some(path)) => path,
+            Ok(None) => {
+                picking.set(false);
+                return;
+            }
+            Err(problem) => {
+                error.set(Some(format!("Could not open the file picker: {problem}")));
+                picking.set(false);
+                return;
+            }
+        };
+        let name = path_buf
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "team.json".to_owned());
+        let read =
+            tokio::task::spawn_blocking(move || crate::assets_io::read_team_import_file(&path_buf))
+                .await;
+        match read {
+            Ok(Ok(contents)) => {
+                path.set(Some(name));
+                refresh_import_preview(Some(contents.clone()), mode, &mut preview, &mut error);
+                raw.set(Some(contents));
+            }
+            Ok(Err(problem)) => error.set(Some(problem)),
+            Err(problem) => {
+                error.set(Some(format!("Could not read the file: {problem}")));
+            }
+        }
+        picking.set(false);
+    });
+}
+
 /// Team list, team identity editor and roster editor.
 #[component]
 pub fn TeamsView() -> Element {
@@ -66,6 +118,7 @@ pub fn TeamsView() -> Element {
     let mut import_mode = use_signal(|| TeamImportMode::Create);
     let mut import_preview = use_signal(|| None::<TeamImportPlan>);
     let mut import_error = use_signal(|| None::<String>);
+    let mut import_picking = use_signal(|| false);
 
     let teams = state.read().teams.clone();
     let assets = library_assets(&state.read().assets);
@@ -99,51 +152,9 @@ pub fn TeamsView() -> Element {
                                 import_raw.set(None);
                                 import_preview.set(None);
                                 import_error.set(None);
+                                import_picking.set(false);
+                                import_mode.set(TeamImportMode::Create);
                                 import_open.set(true);
-                                spawn(async move {
-                                    let picked = tokio::task::spawn_blocking(
-                                        crate::assets_io::pick_team_import_file,
-                                    )
-                                    .await;
-                                    let path = match picked {
-                                        Ok(Some(path)) => path,
-                                        Ok(None) => return,
-                                        Err(error) => {
-                                            import_error.set(Some(format!(
-                                                "Could not open the file picker: {error}"
-                                            )));
-                                            return;
-                                        }
-                                    };
-                                    let name = path
-                                        .file_name()
-                                        .map(|name| name.to_string_lossy().into_owned())
-                                        .unwrap_or_else(|| "team.json".to_owned());
-                                    let read = tokio::task::spawn_blocking(move || {
-                                        crate::assets_io::read_team_import_file(&path)
-                                    })
-                                    .await;
-                                    match read {
-                                        Ok(Ok(raw)) => {
-                                            import_path.set(Some(name));
-                                            refresh_import_preview(
-                                                Some(raw.clone()),
-                                                import_mode(),
-                                                &mut import_preview,
-                                                &mut import_error,
-                                            );
-                                            import_raw.set(Some(raw));
-                                        }
-                                        Ok(Err(error)) => {
-                                            import_error.set(Some(error));
-                                        }
-                                        Err(error) => {
-                                            import_error.set(Some(format!(
-                                                "Could not read the file: {error}"
-                                            )));
-                                        }
-                                    }
-                                });
                             },
                             "Import team"
                         }
@@ -312,10 +323,7 @@ pub fn TeamsView() -> Element {
             on_open_change: move |is_open: bool| if !is_open { import_open.set(false) },
             DialogTitle { "Import team from JSON" }
             DialogDescription {
-                "Choose one version 1 JSON file. The file is checked before anything changes. Images are downloaded over HTTPS and attached only when every field and image succeeds."
-            }
-            if let Some(path) = import_path() {
-                p { class: "fgc-note", "File: {path}" }
+                "First choose whether this is a new team or an existing team. Then select one version 1 JSON file. The file is checked before anything changes. Images are downloaded over HTTPS and attached only when every field and image succeeds."
             }
             div { class: "fgc-import-modes",
                 Button {
@@ -355,6 +363,27 @@ pub fn TeamsView() -> Element {
                     { (TeamImportMode::Upsert).label() }
                 }
             }
+            div { class: "fgc-import-file",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    disabled: import_picking(),
+                    onclick: move |_| {
+                        choose_import_file(
+                            import_mode(),
+                            import_path,
+                            import_raw,
+                            import_preview,
+                            import_error,
+                            import_picking,
+                        );
+                    },
+                    "Select JSON file"
+                }
+            }
+            if let Some(path) = import_path() {
+                p { class: "fgc-note", "File: {path}" }
+            }
             if let Some(problem) = import_error() {
                 pre { class: "fgc-import-error", "{problem}" }
             }
@@ -366,7 +395,7 @@ pub fn TeamsView() -> Element {
                     }
                 }
             } else if import_raw().is_none() && import_error().is_none() {
-                p { class: "fgc-note", "Choose a JSON file to preview the team." }
+                p { class: "fgc-note", "Choose an import mode, then select a JSON file to preview the team." }
             }
             div { class: "fgc-dialog-actions",
                 Button {
