@@ -16,11 +16,12 @@ tag, name, colour and player count.
 
 ### Import a team from JSON
 
-Select **Import team** to load one team from a version 1 JSON file. The file can
-be exported from a Google Sheets template. You can create a new team or update
-an existing one by its stable ID, and image URLs are downloaded over HTTPS. The
-whole file is checked before anything is changed. See
-[Team JSON Import](Team-JSON-Import) for the schema and rules.
+Select **Import team** to load one team from a version 1 JSON file. First choose
+whether to create a new team or update an existing one by its stable ID, then
+select **Select JSON file**. The file can be exported from a Google Sheets
+template. Image URLs are downloaded over HTTPS, and the whole file is checked
+before anything is changed. See [Team JSON Import](Team-JSON-Import) for the
+schema and rules.
 
 ### Team Info
 

@@ -8,8 +8,8 @@ is nested under that object. The importer is UI-only; there is no CLI flag.
 
 1. Open **Teams**.
 2. Select **Import team**.
-3. Choose a version 1 JSON file.
-4. Choose **Create new team** or **Update or create by ID**.
+3. Choose **Create new team** or **Update or create by ID**.
+4. Select **Select JSON file**, then choose a version 1 JSON file.
 5. Check the preview, then select **Import team**.
 
 The app validates the whole file before it downloads any image. It applies the
