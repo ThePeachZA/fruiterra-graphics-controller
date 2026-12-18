@@ -91,6 +91,15 @@ async fn serves_embedded_overlays_and_rejects_unsafe_names() {
     let body = response.text().await.expect("overlay body");
     assert!(body.contains("<!DOCTYPE html>"), "unexpected overlay body");
 
+    let timer = client
+        .get(format!("{base_url}/overlays/timer.html"))
+        .send()
+        .await
+        .expect("timer overlay request");
+    assert_eq!(timer.status(), StatusCode::OK);
+    let timer_body = timer.text().await.expect("timer body");
+    assert!(timer_body.contains("Timer Overlay"));
+
     assert_eq!(
         client
             .get(format!("{base_url}/overlays/missing.html"))

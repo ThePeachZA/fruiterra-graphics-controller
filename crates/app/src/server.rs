@@ -667,7 +667,7 @@ pub fn base_url_for_host(host: Ipv4Addr, port: u16) -> String {
 }
 
 /// The overlay files served by the embedded router, in display order.
-pub const OVERLAY_FILES: [&str; 10] = [
+pub const OVERLAY_FILES: [&str; 11] = [
     "background.html",
     "game-overlay.html",
     "map-select.html",
@@ -678,6 +678,7 @@ pub const OVERLAY_FILES: [&str; 10] = [
     "row-casters.html",
     "row-hosts.html",
     "row-interviews.html",
+    "timer.html",
 ];
 
 /// Mutually exclusive scenes hosted by the auto overlay.
