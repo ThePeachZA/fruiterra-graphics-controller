@@ -19,7 +19,7 @@ Every tagged release publishes two Windows x64 artifacts plus checksums:
 - The portable ZIP contains `fruiterra-gc.exe`, the generated `assets\` folder, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`. The server's overlays and overlay assets are embedded via `rust-embed`, but the **UI** assets (CSS, and later fonts/icons) are Dioxus/manganis assets read from `<exe_dir>\assets\` at runtime. They are not embedded, so the folder must stay beside the executable.
 - A plain `cargo build --release` is not sufficient for a portable package: manganis hashes and copies assets only when the build runs through `dx`. Use `dx build --release --desktop --features bundle`, or reuse the `app` folder from the `dx bundle` run.
 - The portable build requires WebView2 to already be present; the README says so.
-- No auto-updater, no background service, no registry configuration beyond what the installer writes.
+- No auto-updater installation, no background service, no registry configuration beyond what the installer writes. The app checks GitHub releases for a newer version and links to the release page; it does not download or install updates automatically.
 - **MSI is not shipped in v1.** Dioxus 0.7.10 produces a WiX MSI, but that path has no WebView2 bootstrapper support. The NSIS installer is the only package that can honour the approved WebView2 decision. An MSI can be added later for managed deployment, with WebView2 documented as a prerequisite.
 
 ### Version

@@ -88,7 +88,7 @@ Windows 10/11 x64. Unsigned build - SmartScreen may warn; verify SHA-256 below.
   requires the control password.
 - Bracket overlay is not included.
 - The build is unsigned, so Windows SmartScreen may warn on first run.
-- Desktop undo/redo, presets, auto-update and custom points are not included.
+- Desktop undo/redo, presets, automatic update installation and custom points are not included. The app checks GitHub for a newer release and links to the release page, but does not download or install updates automatically.
 - Funnel and public exposure are not supported.
 
 ## Assets

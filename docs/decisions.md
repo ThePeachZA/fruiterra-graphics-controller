@@ -73,7 +73,7 @@ Rationale: they all add new surface area (UI, schema or protocol) and would dela
 | 5 | **Windows-only v1.** WebView2, single bundle target, single CI runner. |
 | 6 | **Licence:** MIT, carried over from the original project. |
 
-**Out of scope for v1:** new features, protocol v2, macOS/Linux, auto-update/code signing, bracket overlay, drag/drop reseeding and forfeits. Multi-stage playoffs were pulled forward into v1 (see the final pre-release decisions).
+**Out of scope for v1:** new features, protocol v2, macOS/Linux, automatic update installation (the app only notifies when a newer GitHub release exists), code signing, bracket overlay, drag/drop reseeding and forfeits. Multi-stage playoffs were pulled forward into v1 (see the final pre-release decisions).
 
 ## Phase 2 — Data model and protocol
 

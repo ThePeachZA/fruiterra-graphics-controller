@@ -419,7 +419,7 @@ No automated pixel rendering in CI. The manual QA checklist is the compatibility
 
 **In v1:** parity workflows, correctness fixes C1–C13, completed Tournament control view T1–T14, hashed assets AS1–AS10, seven overlays, Windows NSIS installer + portable ZIP.
 
-**Not in v1:** undo/redo, presets, multiple OBS scenes, bracket overlay, HTTP/Stream Deck API, timer overlay, macOS/Linux, auto-update, code signing, legacy Electron import, custom points and match history. Multi-stage playoffs, per-match talent roles and the widget-only timer were pulled forward into v1.
+**Not in v1:** undo/redo, presets, multiple OBS scenes, bracket overlay, HTTP/Stream Deck API, timer overlay, macOS/Linux, automatic update installation (the app only checks for a newer release and links to the release page), code signing, legacy Electron import, custom points and match history. Multi-stage playoffs, per-match talent roles and the widget-only timer were pulled forward into v1.
 
 ---
 
