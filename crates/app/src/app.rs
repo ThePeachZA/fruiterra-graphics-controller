@@ -40,6 +40,7 @@ const PLACEHOLDER_CSS: Asset = asset!("/assets/placeholder.css");
 // back to browser-default styling.
 const DIALOG_CSS: Asset = asset!("/src/components/dialog/style.css");
 const INPUT_CSS: Asset = asset!("/src/components/input/style.css");
+const BUTTON_CSS: Asset = asset!("/src/components/button/style.css");
 
 const INTER_LATIN: Asset = asset!("/assets/fonts/Inter-latin.woff2");
 const INTER_LATIN_EXT: Asset = asset!("/assets/fonts/Inter-latin-ext.woff2");
@@ -117,6 +118,7 @@ pub fn App() -> Element {
         document::Link { rel: "stylesheet", href: PLACEHOLDER_CSS }
         document::Link { rel: "stylesheet", href: DIALOG_CSS }
         document::Link { rel: "stylesheet", href: INPUT_CSS }
+        document::Link { rel: "stylesheet", href: BUTTON_CSS }
         style { dangerous_inner_html: font_faces }
         ToastProvider {
             ErrorToasts {}
@@ -134,7 +136,6 @@ pub fn App() -> Element {
                     div { class: "fgc-content",
                         DestinationView { destination: destination() }
                     }
-                    StatusBar {}
                 }
                 FloatingTimer {}
             }
@@ -150,19 +151,36 @@ fn Sidebar(
     on_navigate: EventHandler<Destination>,
     on_toggle_compact: EventHandler<()>,
 ) -> Element {
+    let store = use_context::<AppStore>();
+    let status = store.server().status();
+    let tone = status_tone(&status);
+    let label = status_text(&status);
     let toggle_label = if compact {
         "Expand navigation"
     } else {
         "Collapse navigation"
     };
-
     rsx! {
         aside { class: "fgc-sidebar",
             div { class: "fgc-brand",
-                div { class: "fgc-brand__mark", "FG" }
-                div { class: "fgc-brand__text",
-                    p { class: "fgc-brand__name", "Fruiterra" }
-                    p { class: "fgc-brand__sub", "Graphics Controller" }
+                div { class: "fgc-brand__row",
+                    div { class: "fgc-brand__mark", "FG" }
+                    div { class: "fgc-brand__text",
+                        p { class: "fgc-brand__name", "Fruiterra" }
+                        p { class: "fgc-brand__sub", "Graphics Controller" }
+                    }
+                }
+                button {
+                    class: "fgc-nav-toggle fgc-nav-toggle--header",
+                    r#type: "button",
+                    aria_label: toggle_label,
+                    title: toggle_label,
+                    onclick: move |_| on_toggle_compact.call(()),
+                    if compact {
+                        PanelLeftOpen { size: 16 }
+                    } else {
+                        PanelLeftClose { size: 16 }
+                    }
                 }
             }
             nav { class: "fgc-nav", aria_label: "Destinations",
@@ -189,20 +207,24 @@ fn Sidebar(
                 }
             }
             div { class: "fgc-sidebar__footer",
-                span { class: "fgc-sidebar__meta", "Version {fgc_core::VERSION}" }
-                span { class: "fgc-sidebar__meta", "Overlays 1920x1080" }
-                button {
-                    class: "fgc-nav-toggle fgc-nav-toggle--footer",
-                    r#type: "button",
-                    aria_label: toggle_label,
-                    title: toggle_label,
-                    onclick: move |_| on_toggle_compact.call(()),
-                    if compact {
-                        PanelLeftOpen { size: 16 }
-                    } else {
-                        PanelLeftClose { size: 16 }
+                div { class: "fgc-sidebar__footer-row",
+                    div { class: "fgc-sidebar__status", title: "{label}",
+                        span { class: "fgc-sidebar__status-icon",
+                            span { class: "fgc-dot fgc-dot--{tone}" }
+                        }
+                        span { class: "fgc-sidebar__status-label", "{label}" }
                     }
-                    span { class: "fgc-nav-toggle__label", if compact { "Expand sidebar" } else { "Collapse sidebar" } }
+                    button {
+                        class: "fgc-sidebar__report",
+                        r#type: "button",
+                        title: "Report issue on GitHub",
+                        aria_label: "Report issue on GitHub",
+                        onclick: move |_| {
+                            open_external_url("https://github.com/ThePeachZA/fruiterra-graphics-controller/issues/new/choose");
+                        },
+                        "Report issue"
+                    }
+                    span { class: "fgc-sidebar__version fgc-mono", "v{fgc_core::VERSION}" }
                 }
             }
         }
@@ -658,6 +680,19 @@ fn set_timer_seconds(store: AppStore, mut timer: TimerController, total_seconds:
     send_timer_action(&store, TimerActionDto::reset(hours, minutes, seconds));
 }
 
+/// Opens an external URL in the system browser.
+fn open_external_url(url: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = std::process::Command::new("explorer").arg(url).spawn();
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let script = format!("window.open({url:?}, '_blank', 'noopener,noreferrer');");
+        let _ = document::eval(&script);
+    }
+}
+
 /// Restores the timer snapshot captured for a remote command.
 fn restore_timer_state(store: AppStore, mut timer: TimerController, previous: TimerState) {
     (timer.state).set(previous);
@@ -677,43 +712,4 @@ fn restore_timer_state(store: AppStore, mut timer: TimerController, previous: Ti
 fn set_duration(store: AppStore, mut timer: TimerController, total_seconds: u32) {
     (timer.duration).set(total_seconds);
     set_timer_seconds(store, timer, total_seconds);
-}
-
-/// Bottom status bar with server, asset and save state.
-#[component]
-fn StatusBar() -> Element {
-    let store = use_context::<AppStore>();
-    let server = store.server();
-    let status = server.status();
-    let tone = status_tone(&status);
-    let label = status_text(&status);
-    let base_url = if store.urls_visible() {
-        server.base_url()
-    } else {
-        "URL hidden".to_owned()
-    };
-    let assets = store.asset_count();
-    let dirty = store.is_dirty();
-    let saving = store.is_saving();
-
-    rsx! {
-        footer { class: "fgc-statusbar",
-            span { class: "fgc-statusbar__group",
-                span { class: "fgc-dot fgc-dot--{tone}" }
-                span { "{label}" }
-            }
-            span { class: "fgc-statusbar__group fgc-mono", "{base_url}" }
-            span { class: "fgc-statusbar__spacer" }
-            span { class: "fgc-statusbar__group", "{assets} assets" }
-            span { class: "fgc-statusbar__group",
-                if saving {
-                    "Saving…"
-                } else if dirty {
-                    "Unsaved changes"
-                } else {
-                    "Saved"
-                }
-            }
-        }
-    }
 }

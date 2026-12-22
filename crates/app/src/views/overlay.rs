@@ -12,9 +12,7 @@ use crate::components::asset_picker::AssetPicker;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{
-    CollapsiblePanel, Disclosure, Field, KeyValue, KeyValues, Panel, ToggleRow,
-};
+use crate::components::{Disclosure, Field, KeyValue, KeyValues, Panel, ToggleRow};
 use crate::remote_access::{self, OverlayUrlGroup};
 use crate::server::{
     DEFAULT_PORT, OVERLAY_FILES, SCENE_OVERLAY_FILES, overlay_source_files,
@@ -23,6 +21,22 @@ use crate::server::{
 use crate::state::AppStore;
 use crate::status::{broadcast_age_text, client_count_text, status_text, status_tone};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OverlayTab {
+    Setup,
+    Appearance,
+}
+
+impl OverlayTab {
+    const ALL: [Self; 2] = [Self::Setup, Self::Appearance];
+    fn label(self) -> &'static str {
+        match self {
+            Self::Setup => "Setup",
+            Self::Appearance => "Appearance",
+        }
+    }
+}
+
 /// Server lifecycle controls and copyable Browser Source URLs.
 #[component]
 pub fn OverlayView() -> Element {
@@ -30,6 +44,7 @@ pub fn OverlayView() -> Element {
     let server = store.server();
     let status = server.status();
     let busy = server.busy();
+    let mut tab = use_signal(|| OverlayTab::Setup);
 
     let asset_mode = server.asset_mode();
     let state = store.state();
@@ -68,13 +83,28 @@ pub fn OverlayView() -> Element {
         .last_broadcast()
         .map(|last| clock.read().saturating_duration_since(last));
     let needs_reconnect = running && clients == 0;
+    let active = tab();
 
     rsx! {
-        div { class: "fgc-view fgc-stack",
-            CollapsiblePanel {
+        div { class: "fgc-view fgc-stack fgc-overlay",
+            div { class: "fgc-tabs",
+                for item in OverlayTab::ALL {
+                    button {
+                        key: "{item.label()}",
+                        r#type: "button",
+                        aria_pressed: active == item,
+                        class: if active == item { "fgc-tab fgc-tab--active" } else { "fgc-tab" },
+                        onclick: move |_| tab.set(item),
+                        "{item.label()}"
+                    }
+                }
+            }
+            if active == OverlayTab::Setup {
+            div { class: "fgc-overlay__grid fgc-overlay__grid--setup",
+            Panel {
                 title: "Overlay server".to_owned(),
                 description: "Start the local server and control the live overlays.".to_owned(),
-                open: true,
+                class: "fgc-overlay__panel fgc-overlay__panel--server".to_owned(),
                 div { class: "fgc-status-row",
                     span { class: "fgc-status fgc-status--{tone}",
                         span { class: "fgc-dot fgc-dot--{tone}" }
@@ -214,10 +244,41 @@ pub fn OverlayView() -> Element {
                     }
                 }
             }
+            Panel {
+                title: "Overlay files".to_owned(),
+                description: "Replace built-in overlay files locally.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--files".to_owned(),
+                KeyValues {
+                    KeyValue { label: "Overlays folder".to_owned(), value: overlays_path }
+                }
+                div { class: "fgc-actions",
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        onclick: move |_| {
+                            match open_overlays_folder() {
+                                Ok(directory) => store.notify(format!(
+                                    "Opened {}.",
+                                    directory.display()
+                                )),
+                                Err(error) => store.report_error(error),
+                            }
+                        },
+                        "Open overlays folder"
+                    }
+                }
+                p { class: "fgc-note",
+                    "Put an overlay HTML file in this folder to override it. Missing or broken files fall back to the built-in version."
+                }
+            }
             AutoOverlayController {}
+            }
+            OverlayUrls {}
+            } else {
+            div { class: "fgc-overlay__grid fgc-overlay__grid--appearance",
             Panel {
                 title: "Overlay appearance".to_owned(),
                 description: "Choose what the overlays show.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--appearance".to_owned(),
                 ToggleRow {
                     title: "Team colours".to_owned(),
                     hint: Some(
@@ -251,9 +312,10 @@ pub fn OverlayView() -> Element {
                     }
                 }
             }
-            CollapsiblePanel {
+            Panel {
                 title: "Branding".to_owned(),
                 description: "Tournament logo and watermark used by the overlays.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--branding".to_owned(),
                 AssetPicker {
                     label: "Tournament logo".to_owned(),
                     category: AssetCategory::Logo,
@@ -271,9 +333,10 @@ pub fn OverlayView() -> Element {
                     },
                 }
             }
-            CollapsiblePanel {
+            Panel {
                 title: "Overlay theme".to_owned(),
                 description: "Apply a preset to every bundled overlay.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--theme".to_owned(),
                 Field {
                     label: "Theme".to_owned(),
                     hint: Some("Applied to every bundled overlay straight away.".to_owned()),
@@ -325,32 +388,8 @@ pub fn OverlayView() -> Element {
                     }
                 }
             }
-            CollapsiblePanel {
-                title: "Overlay files".to_owned(),
-                description: "Replace built-in overlay files locally.".to_owned(),
-                KeyValues {
-                    KeyValue { label: "Overlays folder".to_owned(), value: overlays_path }
-                }
-                div { class: "fgc-actions",
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        onclick: move |_| {
-                            match open_overlays_folder() {
-                                Ok(directory) => store.notify(format!(
-                                    "Opened {}.",
-                                    directory.display()
-                                )),
-                                Err(error) => store.report_error(error),
-                            }
-                        },
-                        "Open overlays folder"
-                    }
-                }
-                p { class: "fgc-note",
-                    "Put an overlay HTML file in this folder to override it. Missing or broken files fall back to the built-in version."
-                }
             }
-            OverlayUrls {}
+            }
         }
     }
 }
@@ -370,10 +409,10 @@ fn AutoOverlayController() -> Element {
     };
 
     rsx! {
-        CollapsiblePanel {
+        Panel {
             title: "Auto-overlay scenes".to_owned(),
             description: "Pick the scenes available to the auto source and choose the active one.".to_owned(),
-            open: true,
+            class: "fgc-overlay__panel fgc-overlay__panel--scenes".to_owned(),
             div {
                 class: "fgc-auto-scenes",
                 tabindex: 0,
@@ -485,10 +524,9 @@ pub(crate) fn OverlayUrls() -> Element {
     };
 
     rsx! {
-        CollapsiblePanel {
+        Panel {
             title: "Browser sources".to_owned(),
             description: "Copy a URL into an OBS Browser Source (1920x1080).".to_owned(),
-            open: false,
             div { class: "fgc-url-toolbar",
                 Button {
                     variant: ButtonVariant::Outline,

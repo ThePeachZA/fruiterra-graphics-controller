@@ -26,20 +26,20 @@ use fgc_core::{
     TournamentStage, UnusedAssets, add_entrant as core_add_entrant,
     add_group_fixture as core_add_group_fixture, add_match as core_add_match,
     add_round as core_add_round, clear_player_references, clear_talent_references, derived_scores,
-    insert_map, match_mut as core_match_mut, move_map as move_map_slot, new_match, new_tournament,
-    recalculate_loser_picks, referenced_hashes, refresh as core_refresh_tournament,
-    remove_entrant as core_remove_entrant, remove_group as core_remove_group,
-    remove_group_fixture as core_remove_group_fixture, remove_map,
-    remove_match as core_remove_match, remove_round as core_remove_round, remove_team_references,
-    rename_group as core_rename_group, rename_round as core_rename_round,
+    entrants_in_seed_order as core_entrants_in_seed_order, insert_map, match_mut as core_match_mut,
+    move_map as move_map_slot, new_match, new_tournament, recalculate_loser_picks,
+    referenced_hashes, refresh as core_refresh_tournament, remove_entrant as core_remove_entrant,
+    remove_group as core_remove_group, remove_group_fixture as core_remove_group_fixture,
+    remove_map, remove_match as core_remove_match, remove_round as core_remove_round,
+    remove_team_references, rename_group as core_rename_group, rename_round as core_rename_round,
     reset_bracket_match as core_reset_bracket_match, reset_hero_bans, reset_maps,
     reset_stage as core_reset_stage, resize_maps_for_first_to,
     set_bracket_result as core_set_bracket_result, set_bracket_winner as core_set_bracket_winner,
-    set_first_ban_team, set_group_first_to as core_set_group_first_to,
-    set_group_result as core_set_group_result, set_group_teams as core_set_group_teams,
-    set_group_winner as core_set_group_winner, set_hero_ban, set_link as core_set_link,
-    set_map_mode, set_map_name, set_map_scores, set_slot as core_set_slot, toggle_map_pool,
-    validate_and_repair,
+    set_entrants as core_set_entrants, set_first_ban_team,
+    set_group_first_to as core_set_group_first_to, set_group_result as core_set_group_result,
+    set_group_teams as core_set_group_teams, set_group_winner as core_set_group_winner,
+    set_hero_ban, set_link as core_set_link, set_map_mode, set_map_name, set_map_scores,
+    set_slot as core_set_slot, toggle_map_pool, validate_and_repair,
 };
 use fgc_protocol::{AssetCatalog, auto_overlay, data_url_for, parse_theme_json};
 use fgc_server::{
@@ -346,12 +346,14 @@ impl AppStore {
 
     /// True when there are unsaved changes.
     #[must_use]
+    #[allow(dead_code)]
     pub fn is_dirty(&self) -> bool {
         *self.dirty.read()
     }
 
     /// True while a save is in flight.
     #[must_use]
+    #[allow(dead_code)]
     pub fn is_saving(&self) -> bool {
         *self.saving.read()
     }
@@ -973,6 +975,7 @@ impl AppStore {
 
     /// Number of bundled and user assets in the current catalogue.
     #[must_use]
+    #[allow(dead_code)]
     pub fn asset_count(&self) -> usize {
         self.catalog.read().len()
     }
@@ -1887,6 +1890,38 @@ impl AppStore {
             for (index, entrant) in tournament.entrants.iter_mut().enumerate() {
                 entrant.seed = u32::try_from(index + 1).unwrap_or(u32::MAX);
             }
+            core_refresh_tournament(tournament);
+        });
+    }
+
+    /// Reorders entrants by moving `dragged` before `before`, or to the end.
+    pub fn reorder_tournament_entrant(
+        &self,
+        id: &TournamentId,
+        dragged: &TeamId,
+        before: Option<&TeamId>,
+    ) {
+        self.with_tournament(id, |tournament| {
+            let ordered = core_entrants_in_seed_order(tournament);
+            let Some(from) = ordered
+                .iter()
+                .position(|entrant| &entrant.team_id == dragged)
+            else {
+                return;
+            };
+            let mut ids: Vec<TeamId> = ordered
+                .iter()
+                .map(|entrant| entrant.team_id.clone())
+                .collect();
+            let insert_at = before
+                .and_then(|target| ids.iter().position(|id| id == target))
+                .unwrap_or(ids.len().saturating_sub(1));
+            if insert_at == from {
+                return;
+            }
+            let moving = ids.remove(from);
+            ids.insert(insert_at, moving);
+            core_set_entrants(tournament, ids);
             core_refresh_tournament(tournament);
         });
     }

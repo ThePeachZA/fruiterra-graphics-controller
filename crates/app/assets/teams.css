@@ -211,34 +211,369 @@
     box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
 }
 
-/* Team preview. */
+/* Literal, fixed-scale replicas of the bundled overlays (1500px canvas = 100cqw). */
+.fgc-overlay-preview {
+    --fgc-op-surface: #0b0d12;
+    --fgc-op-raised: #11151d;
+    --fgc-op-inverse: #eef2f8;
+    --fgc-op-muted: #151922;
+    --fgc-op-text: #eef2f8;
+    --fgc-op-text-muted: #8d99ad;
+    --fgc-op-bar-base: #0b0d12;
+    --fgc-op-bar-ink: #eef2f8;
 
-.fgc-team-preview {
-    display: flex;
-    align-items: center;
-    gap: var(--fgc-space-3);
-    padding: var(--fgc-space-4);
-    border-radius: var(--fgc-radius-md);
-}
-
-.fgc-team-preview__text {
     display: flex;
     flex-direction: column;
+    gap: var(--fgc-space-3);
+}
+
+.fgc-overlay-preview__viewport {
+    container-type: inline-size;
+    width: 100%;
+    max-width: 44rem;
     min-width: 0;
+    overflow: hidden;
 }
 
-.fgc-team-preview__tag {
-    font-size: var(--fgc-text-xs);
-    font-weight: 700;
+.fgc-overlay-preview__team-bar {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 10.48cqw;
+    overflow: hidden;
+    border-radius: 1.14cqw;
+    background: var(--fgc-op-bar-base);
+    box-shadow: 0 1.14cqw 4.19cqw rgb(0 0 0 / 38%);
+    color: var(--fgc-op-bar-ink);
+    isolation: isolate;
+}
+
+.fgc-overlay-preview__team-bar::before {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 45%);
+    content: "";
+    pointer-events: none;
+}
+
+.fgc-overlay-preview__team-bar--home {
+    flex-direction: row;
+    background: linear-gradient(
+        270deg,
+        color-mix(in srgb, var(--fgc-op-team) 58%, var(--fgc-op-bar-base)) 0%,
+        color-mix(in srgb, var(--fgc-op-team) 24%, var(--fgc-op-bar-base)) 38%,
+        var(--fgc-op-bar-base) 100%
+    );
+}
+
+.fgc-overlay-preview__team-bar--away {
+    flex-direction: row-reverse;
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--fgc-op-team) 58%, var(--fgc-op-bar-base)) 0%,
+        color-mix(in srgb, var(--fgc-op-team) 24%, var(--fgc-op-bar-base)) 38%,
+        var(--fgc-op-bar-base) 100%
+    );
+}
+
+.fgc-overlay-preview__team-logo {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 14.29cqw;
+    padding: 1.14cqw;
+    background-color: rgb(0 0 0 / 18%);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+.fgc-overlay-preview__logo-fallback {
+    font-size: 2.4cqw;
+    font-weight: 800;
     letter-spacing: 0.06em;
-    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.fgc-team-preview__name {
-    font-size: var(--fgc-text-xl);
+.fgc-overlay-preview__team-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0 2.86cqw;
+    font-size: 5.14cqw;
+    font-weight: 800;
+    line-height: 10.48cqw;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.fgc-overlay-preview__team-score,
+.fgc-overlay-preview__team-side {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 10.48cqw;
+    height: 10.48cqw;
+    font-variant-numeric: tabular-nums;
+}
+
+.fgc-overlay-preview__team-score {
+    background: var(--fgc-op-inverse);
+    color: var(--fgc-op-surface);
+    font-size: 7.24cqw;
+    font-weight: 800;
+}
+
+.fgc-overlay-preview__team-side {
+    background: var(--fgc-op-muted);
+    color: var(--fgc-op-text);
+    font-size: 2.6cqw;
     font-weight: 700;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
+}
+
+.fgc-overlay-preview__roster-header {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 6.13cqw;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 0.4cqw;
+    background: var(--fgc-op-team);
+}
+
+.fgc-overlay-preview__roster-logo {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 6.67cqw;
+    height: 100%;
+    padding: 0.8cqw;
+    background-color: var(--fgc-op-logo-bg, var(--fgc-op-inverse));
+    background-origin: content-box;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+.fgc-overlay-preview__roster-logo .fgc-overlay-preview__logo-fallback {
+    font-size: 1.6cqw;
+}
+
+.fgc-overlay-preview__roster-name {
+    position: absolute;
+    left: 50%;
+    width: 100%;
+    padding: 0 1.6cqw;
+    color: var(--fgc-op-team-text);
+    font-family: "FGC Display Black", "Apotek Black", sans-serif;
+    font-size: 4.8cqw;
+    line-height: 6.13cqw;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.fgc-overlay-preview__roster-grid {
+    display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 1.33cqw;
+}
+
+.fgc-overlay-preview__roster-grid--subs {
+    justify-content: flex-end;
+}
+
+.fgc-overlay-preview__player-card {
+    display: flex;
+    height: 40cqw;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0.4cqw;
+    background: var(--fgc-op-raised);
+}
+
+.fgc-overlay-preview__hero {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border-radius: 0.4cqw 0.4cqw 0 0;
+    background-color: var(--fgc-op-surface);
+    background-image: var(--fgc-op-image-url, none);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.fgc-overlay-preview__role-badge,
+.fgc-overlay-preview__sub-badge {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--fgc-op-surface);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    color: var(--fgc-op-text);
+    font-weight: 800;
+}
+
+.fgc-overlay-preview__role-badge img,
+.fgc-overlay-preview__sub-badge img {
+    object-fit: contain;
+}
+
+.fgc-overlay-preview__role-badge {
+    position: absolute;
+    bottom: 1.07cqw;
+    left: 50%;
+    z-index: 3;
+    width: 3.73cqw;
+    height: 3.73cqw;
+    font-size: 2cqw;
+    transform: translateX(-50%);
+}
+
+.fgc-overlay-preview__role-badge img {
+    width: 2.67cqw;
+    height: 2.67cqw;
+}
+
+.fgc-overlay-preview__player-info {
+    display: flex;
+    height: 8.4cqw;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.27cqw;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 1.33cqw 1.6cqw;
+    text-align: center;
+}
+
+.fgc-overlay-preview__player-name {
+    width: 100%;
+    overflow: hidden;
+    color: var(--fgc-op-text);
+    font-size: 2.4cqw;
+    font-weight: 800;
+    line-height: 2.8cqw;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.fgc-overlay-preview__player-pronouns {
+    overflow: hidden;
+    color: var(--fgc-op-text-muted);
+    font-size: 1.2cqw;
+    line-height: 1.47cqw;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.fgc-overlay-preview__sub-card {
+    display: flex;
+    width: 18.93cqw;
+    height: 5.07cqw;
+    flex: 0 0 auto;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: 0.4cqw;
+    background: var(--fgc-op-raised);
+}
+
+.fgc-overlay-preview__sub-portrait {
+    position: relative;
+    width: 4.8cqw;
+    height: 100%;
+    flex: 0 0 auto;
+    background: var(--fgc-op-muted);
+}
+
+.fgc-overlay-preview__sub-badge {
+    position: absolute;
+    bottom: 0.53cqw;
+    left: 50%;
+    width: 3.07cqw;
+    height: 3.6cqw;
+    font-size: 1.6cqw;
+    transform: translateX(-50%);
+}
+
+.fgc-overlay-preview__sub-badge img {
+    width: 2.27cqw;
+    height: 2.27cqw;
+}
+
+.fgc-overlay-preview__sub-card .fgc-overlay-preview__player-info {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    gap: 0.13cqw;
+    padding: 0.53cqw 1.33cqw 0.53cqw 0.8cqw;
+}
+
+.fgc-overlay-preview__sub-card .fgc-overlay-preview__player-name {
+    font-size: 1.6cqw;
+    line-height: 1.73cqw;
+}
+
+.fgc-overlay-preview__sub-card .fgc-overlay-preview__player-pronouns {
+    font-size: 0.93cqw;
+    line-height: 1.07cqw;
+}
+
+/* Standalone core player card preview: 16rem card = its own cqw container. */
+.fgc-overlay-preview--player .fgc-overlay-preview__viewport {
+    max-width: 16rem;
+    overflow: visible;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__player-card {
+    container-type: inline-size;
+    height: 240cqw;
+    border-radius: 2.4cqw;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__role-badge {
+    bottom: 6.4cqw;
+    width: 22.4cqw;
+    height: 22.4cqw;
+    font-size: 7.2cqw;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__role-badge img {
+    width: 15.7cqw;
+    height: 15.7cqw;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__player-info {
+    height: 50.4cqw;
+    gap: 1.6cqw;
+    padding: 8cqw 9.6cqw;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__player-name {
+    font-size: 14.4cqw;
+    line-height: 16.8cqw;
+}
+
+.fgc-overlay-preview--player .fgc-overlay-preview__player-pronouns {
+    font-size: 7.2cqw;
+    line-height: 8.8cqw;
 }
 
 /* Roster. */
@@ -255,18 +590,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--fgc-space-2);
-}
-
-.fgc-player-preview {
-    display: flex;
-    align-items: center;
-    gap: var(--fgc-space-3);
-    width: 100%;
-    padding: var(--fgc-space-2);
-    border: 1px solid var(--fgc-line);
-    border-radius: var(--fgc-radius-md);
-    background: var(--fgc-bg-elevated);
-    color: var(--fgc-text);
 }
 
 .fgc-player-card {

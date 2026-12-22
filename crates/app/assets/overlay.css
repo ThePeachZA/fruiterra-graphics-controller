@@ -1,5 +1,47 @@
 /* Overlay destination: server status, setup steps and source URLs. */
 
+.fgc-overlay__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--fgc-space-4);
+    align-items: start;
+    grid-auto-flow: dense;
+}
+
+.fgc-overlay__panel {
+    min-width: 0;
+}
+
+.fgc-overlay__panel--server,
+.fgc-overlay__panel--appearance {
+    grid-column: span 2;
+}
+
+.fgc-overlay__panel--branding,
+.fgc-overlay__panel--theme,
+.fgc-overlay__panel--files,
+.fgc-overlay__panel--scenes {
+    grid-column: span 1;
+}
+
+.fgc-overlay__grid--setup {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.fgc-overlay__grid--setup .fgc-overlay__panel {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 980px) {
+    .fgc-overlay__grid { grid-template-columns: minmax(0, 1fr); }
+    .fgc-overlay__panel--server,
+    .fgc-overlay__panel--appearance,
+    .fgc-overlay__panel--branding,
+    .fgc-overlay__panel--theme,
+    .fgc-overlay__panel--files,
+    .fgc-overlay__panel--scenes { grid-column: span 1; }
+}
+
 .fgc-steps {
     display: flex;
     flex-direction: column;

@@ -1,5 +1,7 @@
 //! Teams destination: team identity, colours, logos and rosters.
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 use fgc_core::{
     Asset as CoreAsset, AssetCategory, MAX_PLAYER_NAME_CHARS, MAX_TEAM_NAME_CHARS, Player,
@@ -13,9 +15,18 @@ use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::focus_element_later;
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Field, Panel, ToggleRow};
+use crate::components::{Field, Panel, ToggleRow};
 use crate::logo_colors::{contrast_text_color, harmonize_text_color, sample_logo};
 use crate::state::AppStore;
+
+/// Prefer the served URL while the overlay server is running; fall back to a
+/// data URL so previews still work before the server starts.
+async fn preview_asset_url(store: AppStore, asset: CoreAsset) -> Option<String> {
+    if let Some(url) = store.asset_served_url(&asset) {
+        return Some(url);
+    }
+    store.asset_data_url(asset).await
+}
 
 /// The two sections of the selected team.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -491,7 +502,11 @@ fn TeamDetail(
                 }
             }
             if section == TeamSection::Info {
-                TeamInfoPanel { team: team.clone(), logo }
+                TeamInfoPanel {
+                    team: team.clone(),
+                    logo,
+                    assets: assets.clone(),
+                }
             } else {
                 RosterPanel {
                     team: team.clone(),
@@ -584,7 +599,7 @@ fn rules_for(team: &Team) -> ColorRules {
 
 /// Basic information, logo, colours and a live team preview.
 #[component]
-fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>) -> Element {
+fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) -> Element {
     let store = use_context::<AppStore>();
     let name_id = team.id.clone();
     let tag_id = team.id.clone();
@@ -606,55 +621,57 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>) -> Element {
     let computed_contrast = team.computed_contrast;
 
     rsx! {
-        div { class: "fgc-grid fgc-grid--two",
-            Panel { title: "Basic info".to_owned(),
-                Field { label: "Team name".to_owned(),
-                    Input {
-                        value: "{team.name}",
-                        aria_label: "Team name",
-                        maxlength: MAX_TEAM_NAME_CHARS,
-                        oninput: move |event: FormEvent| {
-                            let value = event.value();
-                            store.update_team(&name_id, move |team| team.name = value);
-                        },
-                    }
-                }
-                Field { label: "Team tag".to_owned(), hint: Some("3–4 letters".to_owned()),
-                    Input {
-                        value: "{team.tag}",
-                        aria_label: "Team tag",
-                        oninput: move |event: FormEvent| {
-                            let value = event.value();
-                            store.update_team(&tag_id, move |team| team.tag = value);
-                        },
-                    }
-                }
-            }
-            Panel { title: "Logo".to_owned(),
-                AssetPicker {
-                    label: "Team logo".to_owned(),
-                    category: AssetCategory::Logo,
-                    value: team.logo.clone(),
-                    on_change: {
-                        let rules = logo_rules;
-                        let team_id = sample_id.clone();
-                        move |id: Option<fgc_core::AssetId>| {
-                            store.update_team(&logo_id, {
-                                let id = id.clone();
-                                move |team| team.logo = id
-                            });
-                            if let Some(id) = id {
-                                let store = store;
-                                let team_id = team_id.clone();
-                                spawn(async move {
-                                    sample_logo_colors(store, team_id, id, rules).await;
-                                });
-                            }
+        div { class: "fgc-stack fgc-team-info",
+            div { class: "fgc-grid fgc-grid--two fgc-team-info__fields",
+                Panel { title: "Basic info".to_owned(),
+                    Field { label: "Team name".to_owned(),
+                        Input {
+                            value: "{team.name}",
+                            aria_label: "Team name",
+                            maxlength: MAX_TEAM_NAME_CHARS,
+                            oninput: move |event: FormEvent| {
+                                let value = event.value();
+                                store.update_team(&name_id, move |team| team.name = value);
+                            },
                         }
-                    },
+                    }
+                    Field { label: "Team tag".to_owned(), hint: Some("3-4 letters".to_owned()),
+                        Input {
+                            value: "{team.tag}",
+                            aria_label: "Team tag",
+                            oninput: move |event: FormEvent| {
+                                let value = event.value();
+                                store.update_team(&tag_id, move |team| team.tag = value);
+                            },
+                        }
+                    }
                 }
-                p { class: "fgc-note",
-                    "Logos come from the Logo category. Automatic from logo fills the selected colour field with the recommended value."
+                Panel { title: "Logo".to_owned(),
+                    AssetPicker {
+                        label: "Team logo".to_owned(),
+                        category: AssetCategory::Logo,
+                        value: team.logo.clone(),
+                        on_change: {
+                            let rules = logo_rules;
+                            let team_id = sample_id.clone();
+                            move |id: Option<fgc_core::AssetId>| {
+                                store.update_team(&logo_id, {
+                                    let id = id.clone();
+                                    move |team| team.logo = id
+                                });
+                                if let Some(id) = id {
+                                    let store = store;
+                                    let team_id = team_id.clone();
+                                    spawn(async move {
+                                        sample_logo_colors(store, team_id, id, rules).await;
+                                    });
+                                }
+                            }
+                        },
+                    }
+                    p { class: "fgc-note",
+                        "Logos come from the Logo category. Automatic from logo fills the selected colour field with the recommended value."
+                    }
                 }
             }
             Panel { title: "Colours".to_owned(),
@@ -826,8 +843,14 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>) -> Element {
                     }
                 }
             }
-            CollapsiblePanel { title: "Preview".to_owned(),
-                TeamPreview { team: team.clone(), logo }
+            Panel {
+                title: "Team info preview".to_owned(),
+                description: "Replica of team header on game overlay and roster header.".to_owned(),
+                TeamPreview {
+                    team: team.clone(),
+                    logo,
+                    assets,
+                }
             }
         }
     }
@@ -886,21 +909,290 @@ fn TeamBadge(team: Team, logo: Option<CoreAsset>, #[props(default)] class: Strin
     }
 }
 
-/// A preview of the team as it appears on the overlays.
+/// Literal, scaled replicas of the team bars and roster header.
 #[component]
-fn TeamPreview(team: Team, logo: Option<CoreAsset>) -> Element {
-    rsx! {
-        div {
-            class: "fgc-team-preview",
-            style: "background: {team.color}; color: {team.text_color};",
-            TeamBadge {
-                team: team.clone(),
-                logo,
-                class: "fgc-team-badge--preview".to_owned(),
+fn TeamPreview(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) -> Element {
+    let store = use_context::<AppStore>();
+    let mut current_logo = use_signal(|| logo.clone());
+    if *current_logo.peek() != logo {
+        current_logo.set(logo.clone());
+    }
+    let logo_resource = use_resource(move || {
+        let logo = current_logo.read().clone();
+        async move {
+            match logo {
+                Some(asset) => preview_asset_url(store, asset).await,
+                None => None,
             }
-            div { class: "fgc-team-preview__text",
-                span { class: "fgc-team-preview__tag", "[{team.tag}]" }
-                span { class: "fgc-team-preview__name", "{team.name}" }
+        }
+    });
+    let logo_url = logo_resource().flatten().unwrap_or_default();
+    let logo_image = if logo_url.is_empty() {
+        String::new()
+    } else {
+        format!("background-image: url(\"{logo_url}\");")
+    };
+    let name = if team.name.trim().is_empty() {
+        "Team name".to_owned()
+    } else {
+        team.name.clone()
+    };
+    let tag = if team.tag.trim().is_empty() {
+        "TAG".to_owned()
+    } else {
+        team.tag.clone()
+    };
+    let logo_background = if team.logo_background {
+        team.aux_color.clone()
+    } else {
+        team.color.clone()
+    };
+    let style = format!(
+        "--fgc-op-team: {}; --fgc-op-team-text: {}; --fgc-op-logo-bg: {};",
+        team.color, team.text_color, logo_background
+    );
+
+    rsx! {
+        div { class: "fgc-overlay-preview",
+            p { class: "fgc-note", "Game overlay - home team bar" }
+            div { class: "fgc-overlay-preview__viewport", style: "{style}",
+                div { class: "fgc-overlay-preview__team-bar fgc-overlay-preview__team-bar--home",
+                    if logo_url.is_empty() {
+                        div { class: "fgc-overlay-preview__team-logo",
+                            span { class: "fgc-overlay-preview__logo-fallback", "{tag}" }
+                        }
+                    } else {
+                        div { class: "fgc-overlay-preview__team-logo", style: "{logo_image}" }
+                    }
+                    div { class: "fgc-overlay-preview__team-name", "{name}" }
+                    div { class: "fgc-overlay-preview__team-score", "0" }
+                }
+            }
+            p { class: "fgc-note", "Roster overlay — team header and full roster" }
+            div { class: "fgc-overlay-preview__viewport", style: "{style}",
+                div { class: "fgc-overlay-preview__roster-header",
+                    if logo_url.is_empty() {
+                        div { class: "fgc-overlay-preview__roster-logo",
+                            span { class: "fgc-overlay-preview__logo-fallback", "{tag}" }
+                        }
+                    } else {
+                        div { class: "fgc-overlay-preview__roster-logo", style: "{logo_image}" }
+                    }
+                    div { class: "fgc-overlay-preview__roster-name", "{name}" }
+                }
+                OverlayRosterPreview { team: team.clone(), assets }
+            }
+        }
+    }
+}
+
+fn overlay_image_asset<'a>(assets: &'a [CoreAsset], player: &Player) -> Option<&'a CoreAsset> {
+    find_asset(assets, player.portrait.as_ref())
+        .or_else(|| find_asset(assets, player.featured_hero.as_ref()))
+}
+
+fn overlay_role_asset(assets: &[CoreAsset], role: Role) -> Option<&CoreAsset> {
+    assets.iter().find(|asset| {
+        asset.category == AssetCategory::Role && asset.name.trim().to_lowercase() == role.slug()
+    })
+}
+
+fn overlay_asset_url(urls: &HashMap<String, String>, asset: Option<&CoreAsset>) -> Option<String> {
+    asset.and_then(|asset| urls.get(&asset.hash).cloned())
+}
+
+fn overlay_image_style(url: Option<String>) -> String {
+    match url {
+        Some(url) => format!("--fgc-op-image-url: url(\"{url}\");"),
+        None => "--fgc-op-image-url: none;".to_owned(),
+    }
+}
+
+/// Reusable literal replica of a roster overlay player card.
+#[component]
+fn RosterPreviewCard(
+    player: Player,
+    image_url: Option<String>,
+    role_icon_url: Option<String>,
+    sub: bool,
+) -> Element {
+    let name = if player.name.trim().is_empty() {
+        "Player name".to_owned()
+    } else {
+        player.name.clone()
+    };
+    let pronouns = player.pronouns.clone().unwrap_or_else(|| "—".to_owned());
+    let initial = name.chars().next().map(String::from).unwrap_or_default();
+    let style = if sub {
+        String::new()
+    } else {
+        overlay_image_style(image_url)
+    };
+
+    let badge = rsx! {
+        if let Some(icon) = role_icon_url {
+            img { src: "{icon}", alt: "" }
+        } else {
+            span { "{initial}" }
+        }
+    };
+
+    if sub {
+        rsx! {
+            div { class: "fgc-overlay-preview__sub-card",
+                div { class: "fgc-overlay-preview__sub-portrait",
+                    div { class: "fgc-overlay-preview__sub-badge", {badge} }
+                }
+                div { class: "fgc-overlay-preview__player-info",
+                    span { class: "fgc-overlay-preview__player-name", "{name}" }
+                    span { class: "fgc-overlay-preview__player-pronouns", "{pronouns}" }
+                }
+            }
+        }
+    } else {
+        rsx! {
+            div { class: "fgc-overlay-preview__player-card", style: "{style}",
+                div { class: "fgc-overlay-preview__hero",
+                    div { class: "fgc-overlay-preview__role-badge", {badge} }
+                }
+                div { class: "fgc-overlay-preview__player-info",
+                    span { class: "fgc-overlay-preview__player-name", "{name}" }
+                    span { class: "fgc-overlay-preview__player-pronouns", "{pronouns}" }
+                }
+            }
+        }
+    }
+}
+
+/// Full roster as it appears on the home/away roster overlays.
+#[component]
+fn OverlayRosterPreview(team: Team, assets: Vec<CoreAsset>) -> Element {
+    let store = use_context::<AppStore>();
+    let mut current_players = use_signal(|| team.players.clone());
+    let mut current_assets = use_signal(|| assets.clone());
+    if *current_players.peek() != team.players {
+        current_players.set(team.players.clone());
+    }
+    if *current_assets.peek() != assets {
+        current_assets.set(assets.clone());
+    }
+    let urls = use_resource(move || {
+        let players = current_players.read().clone();
+        let assets = current_assets.read().clone();
+        async move {
+            let mut needed: HashMap<String, CoreAsset> = HashMap::new();
+            for player in &players {
+                if let Some(asset) = overlay_image_asset(&assets, player) {
+                    needed.insert(asset.hash.clone(), asset.clone());
+                }
+                if let Some(asset) = overlay_role_asset(&assets, player.role) {
+                    needed.insert(asset.hash.clone(), asset.clone());
+                }
+            }
+            let mut urls = HashMap::new();
+            for (hash, asset) in needed {
+                if let Some(url) = preview_asset_url(store, asset).await {
+                    urls.insert(hash, url);
+                }
+            }
+            Some(urls)
+        }
+    });
+    let urls = urls().flatten().unwrap_or_default();
+    let players = current_players();
+    let assets = current_assets();
+    let core: Vec<_> = players
+        .iter()
+        .filter(|p| p.position == Position::Core)
+        .cloned()
+        .collect();
+    let others: Vec<_> = players
+        .iter()
+        .filter(|p| p.position != Position::Core)
+        .cloned()
+        .collect();
+
+    rsx! {
+        div { class: "fgc-overlay-preview fgc-overlay-preview--roster",
+            if core.is_empty() && others.is_empty() {
+                p { class: "fgc-note", "No players in this roster yet." }
+            }
+            if !core.is_empty() {
+                p { class: "fgc-note", "Core players" }
+                div { class: "fgc-overlay-preview__roster-grid",
+                    for player in core {
+                        RosterPreviewCard {
+                            image_url: overlay_asset_url(&urls, overlay_image_asset(&assets, &player)),
+                            role_icon_url: overlay_asset_url(&urls, overlay_role_asset(&assets, player.role)),
+                            sub: false,
+                            player,
+                        }
+                    }
+                }
+            }
+            if !others.is_empty() {
+                p { class: "fgc-note", "Substitutes and staff" }
+                div { class: "fgc-overlay-preview__roster-grid fgc-overlay-preview__roster-grid--subs",
+                    for player in others {
+                        RosterPreviewCard {
+                            image_url: overlay_asset_url(&urls, overlay_image_asset(&assets, &player)),
+                            role_icon_url: overlay_asset_url(&urls, overlay_role_asset(&assets, player.role)),
+                            sub: true,
+                            player,
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Literal replica of the roster overlay's core player card.
+#[component]
+fn OverlayPlayerCardPreview(player: Player, assets: Vec<CoreAsset>) -> Element {
+    let store = use_context::<AppStore>();
+    let mut current_player = use_signal(|| player.clone());
+    let mut current_assets = use_signal(|| assets.clone());
+    if *current_player.peek() != player {
+        current_player.set(player.clone());
+    }
+    if *current_assets.peek() != assets {
+        current_assets.set(assets.clone());
+    }
+    let urls = use_resource(move || {
+        let player = current_player.read().clone();
+        let assets = current_assets.read().clone();
+        async move {
+            let mut needed: HashMap<String, CoreAsset> = HashMap::new();
+            if let Some(asset) = overlay_image_asset(&assets, &player) {
+                needed.insert(asset.hash.clone(), asset.clone());
+            }
+            if let Some(asset) = overlay_role_asset(&assets, player.role) {
+                needed.insert(asset.hash.clone(), asset.clone());
+            }
+            let mut urls = HashMap::new();
+            for (hash, asset) in needed {
+                if let Some(url) = preview_asset_url(store, asset).await {
+                    urls.insert(hash, url);
+                }
+            }
+            Some(urls)
+        }
+    });
+    let urls = urls().flatten().unwrap_or_default();
+    let image_url = overlay_asset_url(&urls, overlay_image_asset(&assets, &player));
+    let role_icon_url = overlay_asset_url(&urls, overlay_role_asset(&assets, player.role));
+
+    rsx! {
+        div { class: "fgc-overlay-preview fgc-overlay-preview--player",
+            p { class: "fgc-note", "Roster overlay - core player card" }
+            div { class: "fgc-overlay-preview__viewport fgc-overlay-preview__viewport--player",
+                RosterPreviewCard {
+                    player: player.clone(),
+                    image_url,
+                    role_icon_url,
+                    sub: false,
+                }
             }
         }
     }
@@ -1119,16 +1411,10 @@ fn PlayerEditor(
                     },
                 }
             }
-            CollapsiblePanel {
+            Panel {
                 title: "Roster card preview".to_owned(),
-                description: "Exactly how this player appears in the roster list.".to_owned(),
-                div { class: "fgc-player-preview",
-                    PlayerCardBody {
-                        player: player.clone(),
-                        portrait: find_asset(&assets, player.portrait.as_ref()).cloned(),
-                        hero: find_asset(&assets, player.featured_hero.as_ref()).cloned(),
-                    }
-                }
+                description: "Literal replica of the core player card on the home/away roster overlays.".to_owned(),
+                OverlayPlayerCardPreview { player: player.clone(), assets: assets.clone() }
             }
             div { class: "fgc-actions",
                 Button {

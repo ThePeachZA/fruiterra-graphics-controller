@@ -205,11 +205,33 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 
 .fgc-start-tournament {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+    grid-template-areas:
+        "config preview"
+        "seeds preview";
     gap: var(--fgc-space-4);
     min-height: 0;
     max-height: calc(100vh - 15rem);
     text-align: left;
+}
+
+.fgc-start-tournament__config { grid-area: config; }
+.fgc-start-tournament__seeds { grid-area: seeds; }
+.fgc-start-tournament__preview {
+    grid-area: preview;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+    min-width: 0;
+    overflow: auto;
+    padding-left: var(--fgc-space-4);
+    border-left: 1px solid var(--fgc-line);
+}
+.fgc-start-tournament__preview h3 {
+    margin: 0;
+    font-size: var(--fgc-text-sm);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .fgc-start-tournament__config,
@@ -285,7 +307,18 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 @media (max-width: 760px) {
     .fgc-start-tournament {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "config"
+            "seeds"
+            "preview";
         max-height: calc(100vh - 13rem);
+    }
+
+    .fgc-start-tournament__preview {
+        padding-top: var(--fgc-space-2);
+        padding-left: 0;
+        border-top: 1px solid var(--fgc-line);
+        border-left: 0;
     }
 }
 
@@ -1166,8 +1199,20 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
     }
 }
 
-.fgc-preview-drag-surface {
+.fgc-preview-drag-surface,
+.fgc-seed-drag-surface {
     min-width: 0;
+}
+
+.fgc-seed-row--dragging {
+    border-color: var(--fgc-accent);
+    background: var(--fgc-accent-soft);
+    opacity: 0.75;
+}
+
+.fgc-seed-row--drop-before {
+    border-color: var(--fgc-accent);
+    box-shadow: inset 0 2px 0 var(--fgc-accent);
 }
 
 .fgc-generation-preview__seeds--editable li {
@@ -1191,14 +1236,14 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
 
 .fgc-generation-preview__seed-handle {
     display: grid;
-    width: 1.5rem;
+    width: 1.75rem;
     height: 1.75rem;
     flex: none;
     place-items: center;
-    border: 0;
+    border: 1px solid var(--fgc-line);
     border-radius: var(--fgc-radius-sm);
-    background: transparent;
-    color: var(--fgc-text-faint);
+    background: var(--fgc-bg-elevated);
+    color: var(--fgc-text-muted);
     cursor: grab;
     font: inherit;
     font-size: var(--fgc-text-sm);

@@ -109,21 +109,34 @@
 
 .fgc-match-setup {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+    grid-auto-flow: dense;
     gap: var(--fgc-space-4);
 }
 
-.fgc-match-setup__column {
-    display: flex;
+.fgc-match-setup__panel {
     min-width: 0;
-    flex-direction: column;
-    gap: var(--fgc-space-4);
+}
+
+.fgc-match-setup__panel--info {
+    grid-column: span 2;
+}
+
+.fgc-match-setup__panel--score,
+.fgc-match-setup__panel--teams {
+    grid-column: span 1;
 }
 
 @media (max-width: 1000px) {
     .fgc-match-setup {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fgc-match-setup__panel--info,
+    .fgc-match-setup__panel--score,
+    .fgc-match-setup__panel--teams {
+        grid-column: span 1;
     }
 }
 
@@ -221,9 +234,14 @@
 
 .fgc-map-slot__row .fgc-toggle-row--inline {
     flex: 0 0 auto;
-    gap: var(--fgc-space-3);
+    gap: var(--fgc-space-2);
     padding: 0;
-    border-bottom: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.fgc-map-slot__row .fgc-toggle-row--inline + .fgc-toggle-row--inline {
+    margin-top: 0;
 }
 
 .fgc-map-slot__row .fgc-actions {

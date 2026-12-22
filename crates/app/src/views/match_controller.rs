@@ -9,18 +9,20 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
+use dioxus_icons::lucide::{ArrowLeftRight, FilePlus, Library, RefreshCw, Sparkles};
 use fgc_core::{
-    AssetCategory, Match, MatchStatus, PlayerId, Scoring, Side, Talent, TalentId, TalentType, Team,
-    TeamId, TeamSide, TournamentId, empty_hero_bans, team_record as core_team_record,
+    AssetCategory, Match, PlayerId, Scoring, Side, Talent, TalentId, TalentType, Team, TeamId,
+    TeamSide, TournamentId, empty_hero_bans, team_record as core_team_record,
 };
 use fgc_protocol::AssetCatalog;
 use fgc_server::ServerStatus;
 
 use crate::components::asset_picker::AssetPicker;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
+use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Disclosure, Panel, ToggleRow};
+use crate::components::{Panel, ToggleRow};
 use crate::state::AppStore;
 use crate::timer::{TimerController, broadcast_tick};
 
@@ -128,12 +130,15 @@ pub fn MatchControllerView() -> Element {
                         size: ButtonSize::Sm,
                         disabled: !running,
                         onclick: move |_| store.force_update(),
+                        RefreshCw { size: 14 }
                         "Force update"
                     }
+                    MatchLibraryButton { saved: state.read().matches.clone(), teams: teams.clone() }
                     Button {
                         variant: ButtonVariant::Destructive,
                         size: ButtonSize::Sm,
                         onclick: move |_| store.create_match(),
+                        FilePlus { size: 14 }
                         "New match"
                     }
                 }
@@ -182,7 +187,6 @@ pub fn MatchControllerView() -> Element {
 fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
     let store = use_context::<AppStore>();
     let state = store.state();
-    let saved_matches = state.read().matches.clone();
     let tournaments = state.read().tournaments.clone();
     let (score_a, score_b) = fgc_protocol::scores(&match_state);
     let manual = matches!(match_state.scoring, Scoring::Manual { .. });
@@ -247,23 +251,23 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
 
     rsx! {
         div { class: "fgc-match-setup",
-            div { class: "fgc-match-setup__column",
-                Panel {
+            Panel {
                     title: "Match info".to_owned(),
+                    class: "fgc-match-setup__panel fgc-match-setup__panel--info".to_owned(),
                     div { class: "fgc-form-row",
                         label { class: "fgc-field",
-                            span { class: "fgc-field__label", "Title" }
+                            span { class: "fgc-field__label", "Event Name" }
                             Input {
                                 value: "{match_state.title}",
-                                placeholder: "e.g. Grand Finals",
+                                placeholder: "Conquer the Climb S1",
                                 oninput: move |event: FormEvent| store.update_match(|current| current.title = event.value()),
                             }
                         }
                         label { class: "fgc-field",
-                            span { class: "fgc-field__label", "Subtitle" }
+                            span { class: "fgc-field__label", "Round Info" }
                             Input {
                                 value: "{match_state.subtitle}",
-                                placeholder: "e.g. Week 4",
+                                placeholder: "Grand Finals",
                                 oninput: move |event: FormEvent| store.update_match(|current| current.subtitle = event.value()),
                             }
                         }
@@ -298,28 +302,6 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                             }
                         }
                         label { class: "fgc-field",
-                            span { class: "fgc-field__label", "Status" }
-                            select {
-                                class: "fgc-native-select",
-                                value: match match_state.status {
-                                    MatchStatus::Pre => "pre",
-                                    MatchStatus::Live => "live",
-                                    MatchStatus::Post => "post",
-                                },
-                                onchange: move |event| {
-                                    let status = match event.value().as_str() {
-                                        "live" => MatchStatus::Live,
-                                        "post" => MatchStatus::Post,
-                                        _ => MatchStatus::Pre,
-                                    };
-                                    store.set_match_status(status);
-                                },
-                                option { value: "pre", "Upcoming" }
-                                option { value: "live", "Live" }
-                                option { value: "post", "Complete" }
-                            }
-                        }
-                        label { class: "fgc-field",
                             span { class: "fgc-field__label", "Side indicator" }
                             select {
                                 class: "fgc-native-select",
@@ -341,7 +323,71 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                 }
 
                 Panel {
+                    title: "Score".to_owned(),
+                    class: "fgc-match-setup__panel fgc-match-setup__panel--score".to_owned(),
+                    actions: Some(rsx! {
+                        div { class: "fgc-panel-action-toggle",
+                            Sparkles { size: 14, class: "fgc-panel-action-toggle__icon" }
+                            span { class: "fgc-panel-action-toggle__label", "Auto" }
+                            Switch {
+                                checked: !manual,
+                                aria_label: "Auto score",
+                                on_checked_change: move |checked: bool| store.set_manual_scoring(!checked),
+                            }
+                        }
+                    }),
+                    div { class: "fgc-match-score",
+                        div { class: "fgc-match-score__team",
+                            span { class: "fgc-match-score__tag", "{team_a_tag}" }
+                            span { class: "fgc-match-score__value", "{score_a}" }
+                        }
+                        span { class: "fgc-match-score__dash", "–" }
+                        div { class: "fgc-match-score__team",
+                            span { class: "fgc-match-score__tag", "{team_b_tag}" }
+                            span { class: "fgc-match-score__value", "{score_b}" }
+                        }
+                    }
+                    if manual {
+                        div { class: "fgc-form-row",
+                            label { class: "fgc-field",
+                                span { class: "fgc-field__label", "{team_a_tag}" }
+                                Input {
+                                    r#type: "number",
+                                    value: "{manual_a}",
+                                    oninput: move |event: FormEvent| {
+                                        store.set_manual_score(TeamSide::A, parse_score(&event.value()));
+                                    },
+                                }
+                            }
+                            label { class: "fgc-field",
+                                span { class: "fgc-field__label", "{team_b_tag}" }
+                                Input {
+                                    r#type: "number",
+                                    value: "{manual_b}",
+                                    oninput: move |event: FormEvent| {
+                                        store.set_manual_score(TeamSide::B, parse_score(&event.value()));
+                                    },
+                                }
+                            }
+                        }
+                    }
+                }
+                Panel {
                     title: "Teams".to_owned(),
+                    class: "fgc-match-setup__panel fgc-match-setup__panel--teams".to_owned(),
+                    actions: Some(rsx! {
+                        div { class: "fgc-panel-action-toggle",
+                            ArrowLeftRight { size: 14, class: "fgc-panel-action-toggle__icon" }
+                            span { class: "fgc-panel-action-toggle__label", "Swap sides" }
+                            Switch {
+                                checked: match_state.swap_sides,
+                                aria_label: "Swap sides",
+                                on_checked_change: move |checked| {
+                                    store.update_match(|current| current.swap_sides = checked);
+                                },
+                            }
+                        }
+                    }),
                     label { class: "fgc-field",
                         span { class: "fgc-field__label", "Tournament" }
                         select {
@@ -409,15 +455,7 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                             }
                         }
                         div { class: "fgc-match-teams__swap",
-                            span { "VS" }
-                            Switch {
-                                checked: match_state.swap_sides,
-                                aria_label: "Swap sides",
-                                on_checked_change: move |checked| {
-                                    store.update_match(|current| current.swap_sides = checked);
-                                },
-                            }
-                            span { class: "fgc-note", "Swap sides" }
+                            span { class: "fgc-match-teams__vs", "VS" }
                         }
                         label { class: "fgc-field",
                             span { class: "fgc-field__label", "Team B" }
@@ -459,74 +497,29 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                         }
                     }
                 }
-            }
-            div { class: "fgc-match-setup__column",
-                Panel {
-                    title: "Score".to_owned(),
-                    div { class: "fgc-match-score",
-                        div { class: "fgc-match-score__team",
-                            span { class: "fgc-match-score__tag", "{team_a_tag}" }
-                            span { class: "fgc-match-score__value", "{score_a}" }
-                        }
-                        span { class: "fgc-match-score__dash", "–" }
-                        div { class: "fgc-match-score__team",
-                            span { class: "fgc-match-score__tag", "{team_b_tag}" }
-                            span { class: "fgc-match-score__value", "{score_b}" }
-                        }
-                    }
-
-                    div { class: "fgc-toggle-row",
-                        div { class: "fgc-toggle-row__text",
-                            p { class: "fgc-toggle-row__title", "Manual score override" }
-                        }
-                        Switch {
-                            checked: manual,
-                            aria_label: "Manual score override",
-                            on_checked_change: move |checked| store.set_manual_scoring(checked),
-                        }
-                    }
-                    if manual {
-                        div { class: "fgc-form-row",
-                            label { class: "fgc-field",
-                                span { class: "fgc-field__label", "{team_a_tag}" }
-                                Input {
-                                    r#type: "number",
-                                    value: "{manual_a}",
-                                    oninput: move |event: FormEvent| {
-                                        store.set_manual_score(TeamSide::A, parse_score(&event.value()));
-                                    },
-                                }
-                            }
-                            label { class: "fgc-field",
-                                span { class: "fgc-field__label", "{team_b_tag}" }
-                                Input {
-                                    r#type: "number",
-                                    value: "{manual_b}",
-                                    oninput: move |event: FormEvent| {
-                                        store.set_manual_score(TeamSide::B, parse_score(&event.value()));
-                                    },
-                                }
-                            }
-                        }
-                    }
-                }
-
-                MatchLibraryPanel { saved: saved_matches, teams }
-            }
         }
     }
 }
 
-/// Saved matches with their map pools, ready to load or move to another
-/// machine. The current match stays live while this list is used.
+/// Match library dialog trigger for the match header.
 #[component]
-fn MatchLibraryPanel(saved: Vec<Match>, teams: Vec<Team>) -> Element {
+fn MatchLibraryButton(saved: Vec<Match>, teams: Vec<Team>) -> Element {
     let store = use_context::<AppStore>();
-
+    let mut open = use_signal(|| false);
+    let count = saved.len();
     rsx! {
-        CollapsiblePanel {
-            title: format!("Match library ({})", saved.len()),
-            description: "Save a snapshot of the current match, load one here, or export the whole library.".to_owned(),
+        Button {
+            variant: ButtonVariant::Outline,
+            size: ButtonSize::Sm,
+            onclick: move |_| open.set(true),
+            Library { size: 14 }
+            "Match library ({count})"
+        }
+        Dialog {
+            open: open(),
+            on_open_change: move |value| open.set(value),
+            DialogTitle { "Match library" }
+            DialogDescription { "Save a snapshot of the current match, load one here, or export the whole library." }
             div { class: "fgc-match-library",
                 div { class: "fgc-actions",
                     Button {
@@ -539,67 +532,49 @@ fn MatchLibraryPanel(saved: Vec<Match>, teams: Vec<Team>) -> Element {
                         variant: ButtonVariant::Outline,
                         size: ButtonSize::Sm,
                         onclick: move |_| store.export_matches(),
-                        "Export…"
+                        "Export..."
                     }
                     Button {
                         variant: ButtonVariant::Outline,
                         size: ButtonSize::Sm,
                         onclick: move |_| store.import_matches(),
-                        "Import…"
+                        "Import..."
                     }
                 }
-                Disclosure {
-                    id: "fgc-match-library-list",
-                    title: format!("Saved matches ({})", saved.len()),
-                    if saved.is_empty() {
-                            p { class: "fgc-note", "No saved matches yet. Use Save current to add one." }
-                        } else {
-                            div { class: "fgc-match-library__list",
-                                for entry in saved.iter() {
-                                    div { class: "fgc-match-library__item", key: "{entry.id}",
-                                        div { class: "fgc-match-library__info",
-                                            p { class: "fgc-match-library__title",
-                                                if entry.title.trim().is_empty() {
-                                                    "Untitled match"
-                                                } else {
-                                                    "{entry.title}"
-                                                }
-                                            }
-                                            p { class: "fgc-match-library__meta",
-                                                "{saved_match_teams(entry, &teams)}"
-                                                if let Some(scheduled) = &entry.scheduled_at {
-                                                    " · {scheduled}"
-                                                }
-                                            }
-                                        }
-                                        div { class: "fgc-match-library__actions",
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                onclick: {
-                                                    let id = entry.id.clone();
-                                                    move |_| store.load_saved_match(id.clone())
-                                                },
-                                                "Load"
-                                            }
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                onclick: {
-                                                    let id = entry.id.clone();
-                                                    move |_| store.delete_saved_match(id.clone())
-                                                },
-                                                "Delete"
-                                            }
-                                        }
+                if saved.is_empty() {
+                    p { class: "fgc-note", "No saved matches yet. Use Save current to add one." }
+                } else {
+                    div { class: "fgc-match-library__list",
+                        for entry in saved.iter() {
+                            div { class: "fgc-match-library__item", key: "{entry.id}",
+                                div { class: "fgc-match-library__info",
+                                    p { class: "fgc-match-library__title",
+                                        if entry.title.trim().is_empty() { "Untitled match" } else { "{entry.title}" }
+                                    }
+                                    p { class: "fgc-match-library__meta",
+                                        "{saved_match_teams(entry, &teams)}"
+                                        if let Some(scheduled) = &entry.scheduled_at { " · {scheduled}" }
+                                    }
+                                }
+                                div { class: "fgc-match-library__actions",
+                                    Button {
+                                        variant: ButtonVariant::Ghost,
+                                        size: ButtonSize::Sm,
+                                        onclick: { let id = entry.id.clone(); move |_| { store.load_saved_match(id.clone()); open.set(false); } },
+                                        "Load"
+                                    }
+                                    Button {
+                                        variant: ButtonVariant::Ghost,
+                                        size: ButtonSize::Sm,
+                                        onclick: { let id = entry.id.clone(); move |_| store.delete_saved_match(id.clone()) },
+                                        "Delete"
                                     }
                                 }
                             }
                         }
-                        p { class: "fgc-note",
-                            "Map pools travel with each match. Import adds new matches without replacing teams, talent or assets."
-                        }
+                    }
                 }
+                p { class: "fgc-note", "Map pools travel with each match. Import adds new matches without replacing teams, talent or assets." }
             }
         }
     }
@@ -702,6 +677,30 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                             Panel {
                                 key: "{index}",
                                 title: label,
+                                actions: Some(rsx! {
+                                    div { class: "fgc-panel-action-toggle-group",
+                                        div { class: "fgc-panel-action-toggle",
+                                            span { class: "fgc-panel-action-toggle__label", "Current map" }
+                                            Switch {
+                                                checked: is_current,
+                                                aria_label: "Current map",
+                                                on_checked_change: move |checked: bool| {
+                                                    store.set_current_map(checked.then_some(index));
+                                                },
+                                            }
+                                        }
+                                        div { class: "fgc-panel-action-toggle",
+                                            span { class: "fgc-panel-action-toggle__label", "Complete" }
+                                            Switch {
+                                                checked: map.completed,
+                                                aria_label: "Complete",
+                                                on_checked_change: move |checked| {
+                                                    store.set_map_completed(index, checked);
+                                                },
+                                            }
+                                        }
+                                    }
+                                }),
                                 div { class: "fgc-map-slot",
                                     div { class: "fgc-form-row",
                                         label { class: "fgc-field",
@@ -774,45 +773,7 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
                                     }
 
                                     div { class: "fgc-map-slot__row",
-                                        div { class: "fgc-toggle-row fgc-toggle-row--inline",
-                                            div { class: "fgc-toggle-row__text",
-                                                p { class: "fgc-toggle-row__title", "Current map" }
-                                            }
-                                            Switch {
-                                                checked: is_current,
-                                                aria_label: "Current map",
-                                                on_checked_change: move |checked: bool| {
-                                                    store.set_current_map(checked.then_some(index));
-                                                },
-                                            }
-                                        }
-                                        div { class: "fgc-toggle-row fgc-toggle-row--inline",
-                                            div { class: "fgc-toggle-row__text",
-                                                p { class: "fgc-toggle-row__title", "Complete" }
-                                            }
-                                            Switch {
-                                                checked: map.completed,
-                                                aria_label: "Complete",
-                                                on_checked_change: move |checked| {
-                                                    store.set_map_completed(index, checked);
-                                                },
-                                            }
-                                        }
                                         div { class: "fgc-actions",
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                disabled: index == 0,
-                                                onclick: move |_| store.move_map(index, -1),
-                                                "↑"
-                                            }
-                                            Button {
-                                                variant: ButtonVariant::Ghost,
-                                                size: ButtonSize::Sm,
-                                                disabled: index + 1 >= map_count,
-                                                onclick: move |_| store.move_map(index, 1),
-                                                "↓"
-                                            }
                                             Button {
                                                 variant: ButtonVariant::Destructive,
                                                 size: ButtonSize::Sm,
@@ -1136,7 +1097,7 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                                     store.set_interviewee_talent(None);
                                 }
                             },
-                            option { value: "", selected: interviewee_source.is_empty(), "Custom." }
+                            option { value: "", selected: interviewee_source.is_empty(), "Custom..." }
                             for talent in talents.iter() {
                                 option {
                                     key: "talent:{talent.id}",
@@ -1156,7 +1117,7 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                         }
                         if player_options.is_empty() {
                             span { class: "fgc-field__hint",
-                                "No players on the match teams yet. Choose Custom. to enter a name."
+                                "No players on the match teams yet. Choose Custom... to enter a name."
                             }
                         }
                     }

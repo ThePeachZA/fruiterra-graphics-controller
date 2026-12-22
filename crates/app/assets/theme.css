@@ -61,7 +61,7 @@
     /* Depth */
     --fgc-shadow-panel: 0 12px 32px rgb(0 0 0 / 28%);
     /* Room below page content so the floating timer never covers controls. */
-    --fgc-timer-clearance: 5rem;
+    --fgc-timer-clearance: 6.5rem;
     --fgc-z-sticky: 10;
     --fgc-z-toast: 1000;
 

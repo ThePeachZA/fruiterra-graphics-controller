@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use dioxus::html::InteractionLocation;
 use dioxus::prelude::*;
+use dioxus_icons::lucide::{ArrowDown, ArrowUp};
 use fgc_core::{
     BracketFormat, BracketMatch, BracketMatchStatus, BracketSection, BracketSlot, Group, GroupId,
     GroupMatch, LinkKind, MatchId, MatchLink, Round, Standing, Team, TeamId, Tiebreaker,
@@ -28,7 +29,7 @@ use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::focus_element_later;
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{CollapsiblePanel, Disclosure, Field, Panel, ToggleRow};
+use crate::components::{CollapsiblePanel, Field, Panel, ToggleRow};
 use crate::state::AppStore;
 
 // ---------------------------------------------------------------------------
@@ -765,25 +766,29 @@ fn apply_seed_preview(mut current: Signal<GenerationPreview>, ordered: Vec<TeamI
     });
 }
 
-/// Returns the seed order after moving `dragged` before `before` or to `seed`.
+/// Returns the seed order after moving `dragged` to the slot occupied by
+/// `before`, or to the requested one-based `seed`.
+///
+/// The destination index is read from the original order. Removing the moved
+/// entry first made downward drags stop one slot short.
 fn reordered_seed_ids(
     order: &[TeamId],
     dragged: &TeamId,
     before: Option<&TeamId>,
     seed: Option<u32>,
 ) -> Vec<TeamId> {
+    let index = if let Some(seed) = seed {
+        seed.saturating_sub(1) as usize
+    } else {
+        before
+            .and_then(|team| order.iter().position(|existing| existing == team))
+            .unwrap_or(order.len().saturating_sub(1))
+    };
     let mut next: Vec<TeamId> = order
         .iter()
         .filter(|team| *team != dragged)
         .cloned()
         .collect();
-    let index = if let Some(seed) = seed {
-        seed.saturating_sub(1) as usize
-    } else {
-        before
-            .and_then(|team| next.iter().position(|existing| existing == team))
-            .unwrap_or(next.len())
-    };
     next.insert(index.min(next.len()), dragged.clone());
     next
 }
@@ -838,6 +843,41 @@ fn clear_preview_drag(
     seed_drop.set(None);
     drag_pointer.set(None);
     drag_label.set(None);
+}
+
+/// Clears drag state shared by the entrant and seeding lists.
+fn clear_seed_drag(
+    mut seed_drag: Signal<Option<TeamId>>,
+    mut seed_drop: Signal<Option<TeamId>>,
+    mut drag_pointer: Signal<Option<(f64, f64)>>,
+    mut drag_label: Signal<Option<String>>,
+) {
+    seed_drag.set(None);
+    seed_drop.set(None);
+    drag_pointer.set(None);
+    drag_label.set(None);
+}
+
+/// Pointer-following label shown while dragging a participant.
+#[component]
+fn DragGhost(pointer: Signal<Option<(f64, f64)>>, label: Signal<Option<String>>) -> Element {
+    let (Some((x, y)), Some(label)) = (pointer(), label()) else {
+        return rsx! {};
+    };
+    let style = format!(
+        "transform: translate3d({:.0}px, {:.0}px, 0);",
+        x + 14.0,
+        y + 12.0
+    );
+    rsx! {
+        div {
+            class: "fgc-drag-ghost",
+            style: "{style}",
+            aria_hidden: "true",
+            span { class: "fgc-drag-ghost__grip", "↕" }
+            span { class: "fgc-drag-ghost__label", "{label}" }
+        }
+    }
 }
 
 /// Preview pop-up shown before any generation is saved.
@@ -928,7 +968,7 @@ fn GenerationPreviewDialog(
     let on_group_down =
         EventHandler::new(move |(group, team, label): (GroupId, TeamId, String)| {
             group_drag.set(Some((group, team)));
-            drag_label.set(Some(format!("⠿ {label}")));
+            drag_label.set(Some(format!("↕ {label}")));
         });
     let on_group_up = {
         let mut apply = apply_group_move;
@@ -997,7 +1037,7 @@ fn GenerationPreviewDialog(
 
     let on_slot_down = EventHandler::new(move |(address, label): (BracketSlot, String)| {
         slot_drag.set(Some(address));
-        drag_label.set(Some(format!("⠿ {label}")));
+        drag_label.set(Some(format!("↕ {label}")));
     });
     let on_slot_up = EventHandler::new(move |target_address: BracketSlot| {
         let Some(source) = slot_drag() else {
@@ -1045,23 +1085,13 @@ fn GenerationPreviewDialog(
 
     let on_seed_down = EventHandler::new(move |(team, label): (TeamId, String)| {
         seed_drag.set(Some(team));
-        drag_label.set(Some(format!("⠿ {label}")));
+        drag_label.set(Some(format!("↕ {label}")));
     });
-    let on_seed_up = EventHandler::new(move |target_team: TeamId| {
+    let on_seed_hover = EventHandler::new(move |hovered: TeamId| {
         let Some(dragged) = seed_drag() else {
             return;
         };
-        if dragged == target_team {
-            clear_preview_drag(
-                group_drag,
-                slot_drag,
-                seed_drag,
-                group_drop,
-                slot_drop,
-                seed_drop,
-                drag_pointer,
-                drag_label,
-            );
+        if dragged == hovered || seed_drop() == Some(hovered.clone()) {
             return;
         }
         let previous = current();
@@ -1071,8 +1101,11 @@ fn GenerationPreviewDialog(
             .collect();
         apply_seed_preview(
             current,
-            reordered_seed_ids(&order, &dragged, Some(&target_team), None),
+            reordered_seed_ids(&order, &dragged, Some(&hovered), None),
         );
+        seed_drop.set(Some(hovered));
+    });
+    let on_seed_up = EventHandler::new(move |_target_team: TeamId| {
         clear_preview_drag(
             group_drag,
             slot_drag,
@@ -1149,13 +1182,14 @@ fn GenerationPreviewDialog(
                                 };
                                 let team_id = entrant.team_id.clone();
                                 let seed = entrant.seed;
+                                let hover = on_seed_hover;
                                 rsx! {
                                     li {
                                         key: "{team_id}",
                                         class: seed_class,
                                         onpointerenter: {
                                             let hovered = team_id.clone();
-                                            move |_| seed_drop.set(Some(hovered.clone()))
+                                            move |_| hover.call(hovered.clone())
                                         },
                                         onpointerleave: {
                                             let hovered = team_id.clone();
@@ -1368,17 +1402,7 @@ fn GenerationPreviewDialog(
             }
             }
         }
-        if let (Some((x, y)), Some(label)) = (drag_pointer(), drag_label()) {
-            {
-                let ghost_style = format!("transform: translate3d({:.0}px, {:.0}px, 0);", x + 14.0, y + 12.0);
-                rsx! {
-                    div { class: "fgc-drag-ghost", style: ghost_style, aria_hidden: "true",
-                        span { class: "fgc-drag-ghost__grip", "⠿" }
-                        span { class: "fgc-drag-ghost__label", "{label}" }
-                    }
-                }
-            }
-        }
+        DragGhost { pointer: drag_pointer, label: drag_label }
     }
 }
 
@@ -1401,6 +1425,10 @@ fn StartTournamentDialog(
             .map(|entrant| entrant.team_id)
             .collect::<Vec<_>>()
     });
+    let mut seed_drag = use_signal(|| None::<TeamId>);
+    let mut seed_drop = use_signal(|| None::<TeamId>);
+    let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
+    let mut drag_label = use_signal(|| None::<String>);
     let mut error = use_signal(String::new);
 
     let team_names: HashMap<TeamId, String> = teams
@@ -1413,10 +1441,7 @@ fn StartTournamentDialog(
         selected_format(),
         BracketFormat::RoundRobin | BracketFormat::MultiStage
     );
-    let reset_visible = matches!(
-        selected_format(),
-        BracketFormat::DoubleElim | BracketFormat::MultiStage
-    );
+    let reset_visible = selected_format() == BracketFormat::DoubleElim;
     let on_move_seed = EventHandler::new(move |(index, delta): (usize, isize)| {
         let mut next = seed_order();
         let Some(target) = index.checked_add_signed(delta) else {
@@ -1428,9 +1453,24 @@ fn StartTournamentDialog(
         next.swap(index, target);
         seed_order.set(next);
     });
+    let on_seed_hover = EventHandler::new(move |hovered: TeamId| {
+        let Some(dragged) = seed_drag() else {
+            return;
+        };
+        if dragged == hovered || seed_drop() == Some(hovered.clone()) {
+            return;
+        }
+        let order = seed_order();
+        seed_order.set(reordered_seed_ids(&order, &dragged, Some(&hovered), None));
+        seed_drop.set(Some(hovered));
+    });
+    let on_seed_drop = EventHandler::new(move |_target: TeamId| {
+        clear_seed_drag(seed_drag, seed_drop, drag_pointer, drag_label);
+    });
+    let start_tournament = tournament.clone();
     let start = move |_| {
         let ordered = seed_order();
-        let target = tournament.clone();
+        let target = start_tournament.clone();
         let result = if generated {
             let mut target = target;
             target.status = TournamentStatus::InProgress;
@@ -1450,6 +1490,36 @@ fn StartTournamentDialog(
             Err(message) => error.set(message),
         }
     };
+    let inert_slot_drag = use_signal(|| None::<BracketSlot>);
+    let inert_slot_drop = use_signal(|| None::<BracketSlot>);
+    let inert_slot_down = EventHandler::new(move |_args: (BracketSlot, String)| {});
+    let inert_slot_up = EventHandler::new(move |_slot: BracketSlot| {});
+    let preview = if generated {
+        Ok(tournament.clone())
+    } else {
+        prepare_started_tournament(
+            tournament.clone(),
+            order.clone(),
+            selected_format(),
+            first_to(),
+            grand_finals_reset(),
+            group_count(),
+        )
+    };
+    let (preview_bracket, projected) = preview
+        .as_ref()
+        .map(bracket_preview_for)
+        .unwrap_or_else(|_| (tournament.clone(), false));
+    let show_bracket_preview = matches!(
+        selected_format(),
+        BracketFormat::SingleElim | BracketFormat::DoubleElim | BracketFormat::MultiStage
+    );
+    let preview_team_names = team_names.clone();
+    let preview_seeds: HashMap<TeamId, u32> = order
+        .iter()
+        .enumerate()
+        .map(|(index, team)| (team.clone(), (index + 1) as u32))
+        .collect();
 
     rsx! {
         Dialog {
@@ -1460,7 +1530,18 @@ fn StartTournamentDialog(
             DialogDescription {
                 "Confirm the seeding and settings. The entrant list locks when the tournament starts."
             }
-            div { class: "fgc-start-tournament",
+            div {
+                class: "fgc-start-tournament fgc-seed-drag-surface",
+                onpointermove: move |event: PointerEvent| {
+                    let point = event.client_coordinates();
+                    drag_pointer.set(Some((point.x, point.y)));
+                },
+                onpointerup: move |_| {
+                    clear_seed_drag(seed_drag, seed_drop, drag_pointer, drag_label);
+                },
+                onpointercancel: move |_| {
+                    clear_seed_drag(seed_drag, seed_drop, drag_pointer, drag_label);
+                },
                 section { class: "fgc-start-tournament__config",
                     h3 { "Settings" }
                     if generated {
@@ -1550,7 +1631,7 @@ fn StartTournamentDialog(
                     if generated {
                         p { class: "fgc-note", "Entrant seeds are locked after generation." }
                     } else {
-                        p { class: "fgc-note", "Use the arrows to reorder. Seed 1 is the top seed." }
+                        p { class: "fgc-note", "Drag the handle or use arrows to reorder. Seed 1 is the top seed." }
                     }
                     if order.is_empty() {
                         p { class: "fgc-empty", "Add at least two teams before starting." }
@@ -1558,14 +1639,60 @@ fn StartTournamentDialog(
                         ol { class: "fgc-start-tournament__seed-list",
                             for (index, team_id) in order.iter().enumerate() {
                                 {
+                                    let team_id = team_id.clone();
                                     let name = team_names
-                                        .get(team_id)
+                                        .get(&team_id)
                                         .cloned()
                                         .unwrap_or_else(|| team_id.to_string());
                                     let up = on_move_seed;
                                     let down = on_move_seed;
+                                    let drop = on_seed_drop;
+                                    let hover = on_seed_hover;
+                                    let drag_name = name.clone();
+                                    let enter_id = team_id.clone();
+                                    let leave_id = team_id.clone();
+                                    let drop_id = team_id.clone();
+                                    let drag_id = team_id.clone();
+                                    let row_class = if seed_drag() == Some(team_id.clone()) {
+                                        "fgc-start-tournament__seed-row fgc-seed-row--dragging"
+                                    } else if seed_drop() == Some(team_id.clone()) {
+                                        "fgc-start-tournament__seed-row fgc-seed-row--drop-before"
+                                    } else {
+                                        "fgc-start-tournament__seed-row"
+                                    };
                                     rsx! {
-                                        li { key: "{team_id}", class: "fgc-start-tournament__seed-row",
+                                        li {
+                                            key: "{team_id}",
+                                            class: row_class,
+                                            onpointerenter: move |_| {
+                                                hover.call(enter_id.clone());
+                                            },
+                                            onpointerleave: move |_| {
+                                                if seed_drop() == Some(leave_id.clone()) {
+                                                    seed_drop.set(None);
+                                                }
+                                            },
+                                            onpointerup: move |event: PointerEvent| {
+                                                event.stop_propagation();
+                                                drop.call(drop_id.clone());
+                                            },
+                                            onpointercancel: move |_| {
+                                                clear_seed_drag(seed_drag, seed_drop, drag_pointer, drag_label);
+                                            },
+                                            if !generated {
+                                                button {
+                                                    r#type: "button",
+                                                    class: "fgc-generation-preview__seed-handle",
+                                                    aria_label: "Drag {name} to change seed",
+                                                    title: "Drag to reorder seeds",
+                                                    onpointerdown: move |event: PointerEvent| {
+                                                        event.prevent_default();
+                                                        seed_drag.set(Some(drag_id.clone()));
+                                                        drag_label.set(Some(format!("↕ {drag_name}")));
+                                                    },
+                                                    "↕"
+                                                }
+                                            }
                                             span { class: "fgc-start-tournament__seed-number", "{index + 1}" }
                                             span { class: "fgc-start-tournament__seed-name", "{name}" }
                                             if !generated {
@@ -1576,7 +1703,7 @@ fn StartTournamentDialog(
                                                         disabled: index == 0,
                                                         aria_label: "Move {name} up",
                                                         onclick: move |_| up.call((index, -1)),
-                                                        "Up"
+                                                        ArrowUp { size: 14 }
                                                     }
                                                     Button {
                                                         variant: ButtonVariant::Ghost,
@@ -1584,7 +1711,7 @@ fn StartTournamentDialog(
                                                         disabled: index + 1 >= order.len(),
                                                         aria_label: "Move {name} down",
                                                         onclick: move |_| down.call((index, 1)),
-                                                        "Down"
+                                                        ArrowDown { size: 14 }
                                                     }
                                                 }
                                             }
@@ -1592,6 +1719,34 @@ fn StartTournamentDialog(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+                DragGhost { pointer: drag_pointer, label: drag_label }
+                if show_bracket_preview {
+                    section { class: "fgc-start-tournament__preview",
+                        h3 { "Bracket preview" }
+                        if projected {
+                            p { class: "fgc-note", "Projected playoff bracket from current group standings." }
+                        }
+                        match &preview {
+                            Ok(_) if has_bracket_rounds(&preview_bracket) => rsx! {
+                                GenerationPreviewBracket {
+                                    bracket: preview_bracket.clone(),
+                                    seeds: preview_seeds.clone(),
+                                    team_names: preview_team_names.clone(),
+                                    slot_drag: inert_slot_drag,
+                                    slot_drop: inert_slot_drop,
+                                    on_slot_down: inert_slot_down,
+                                    on_slot_up: inert_slot_up,
+                                }
+                            },
+                            Ok(_) => rsx! {
+                                p { class: "fgc-note", "Bracket appears when the selected format creates one." }
+                            },
+                            Err(message) => rsx! {
+                                p { class: "fgc-note fgc-start-tournament__error", role: "alert", "{message}" }
+                            },
                         }
                     }
                 }
@@ -1935,11 +2090,25 @@ fn SetupTab(
         .cloned()
         .collect();
     let mut pending_team = use_signal(|| None::<TeamId>);
+    let mut entrant_drag = use_signal(|| None::<TeamId>);
+    let mut entrant_drop = use_signal(|| None::<TeamId>);
+    let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
+    let mut drag_label = use_signal(|| None::<String>);
+    let hover_id = tournament_id.clone();
+    let on_entrant_hover = EventHandler::new(move |hovered: TeamId| {
+        let Some(dragged) = entrant_drag() else {
+            return;
+        };
+        if dragged == hovered || entrant_drop() == Some(hovered.clone()) {
+            return;
+        }
+        store.reorder_tournament_entrant(&hover_id, &dragged, Some(&hovered));
+        entrant_drop.set(Some(hovered));
+    });
 
     let name_id = tournament_id.clone();
     let format_id = tournament_id.clone();
     let first_to_id = tournament_id.clone();
-    let reset_id = tournament_id.clone();
     let add_id = tournament_id.clone();
 
     rsx! {
@@ -2011,25 +2180,13 @@ fn SetupTab(
                         }
                     }
                 }
-                Disclosure {
-                    title: "Advanced bracket options".to_owned(),
-                    hint: None,
-                    ToggleRow {
-                        title: "Grand-final reset".to_owned(),
-                        hint: None,
-                        Switch {
-                            checked: tournament.grand_finals_reset,
-                            aria_label: "Grand-final reset",
-                            on_checked_change: move |enabled: bool| {
-                                store.set_tournament_grand_finals_reset(&reset_id, enabled);
-                            },
-                        }
-                    }
-                }
             }
 
             Panel {
                 title: format!("Entrants ({})", entrants.len()),
+                if !generated {
+                    p { class: "fgc-note", "Drag the handle or use arrows to set seed order." }
+                }
                 if generated {
                     p { class: "fgc-note", "Locked after generation." }
                 } else if !available.is_empty() {
@@ -2070,7 +2227,19 @@ fn SetupTab(
                 if entrants.is_empty() {
                     div { class: "fgc-empty", "Add at least two teams before generating a bracket." }
                 } else {
-                    div { class: "fgc-entrant-list",
+                    div {
+                        class: "fgc-seed-drag-surface",
+                        onpointermove: move |event: PointerEvent| {
+                            let point = event.client_coordinates();
+                            drag_pointer.set(Some((point.x, point.y)));
+                        },
+                        onpointerup: move |_| {
+                            clear_seed_drag(entrant_drag, entrant_drop, drag_pointer, drag_label);
+                        },
+                        onpointercancel: move |_| {
+                            clear_seed_drag(entrant_drag, entrant_drop, drag_pointer, drag_label);
+                        },
+                        div { class: "fgc-entrant-list",
                         for (index, entrant) in entrants.iter().enumerate() {
                             {
                                 let team = teams.iter().find(|team| team.id == entrant.team_id);
@@ -2081,8 +2250,50 @@ fn SetupTab(
                                 let team_id = entrant.team_id.clone();
                                 let can_up = index > 0;
                                 let can_down = index + 1 < entrants.len();
+                                let row_class = if entrant_drag() == Some(team_id.clone()) {
+                                    "fgc-entrant fgc-seed-row--dragging"
+                                } else if entrant_drop() == Some(team_id.clone()) {
+                                    "fgc-entrant fgc-seed-row--drop-before"
+                                } else {
+                                    "fgc-entrant"
+                                };
+                                let drag_name = name.clone();
+                                let enter_id = team_id.clone();
+                                let leave_id = team_id.clone();
+                                let drag_id = team_id.clone();
                                 rsx! {
-                                    div { key: "{entrant.team_id}", class: "fgc-entrant",
+                                    div {
+                                        key: "{entrant.team_id}",
+                                        class: row_class,
+                                        onpointerenter: move |_| {
+                                            on_entrant_hover.call(enter_id.clone());
+                                        },
+                                        onpointerleave: move |_| {
+                                            if entrant_drop() == Some(leave_id.clone()) {
+                                                entrant_drop.set(None);
+                                            }
+                                        },
+                                        onpointerup: move |event: PointerEvent| {
+                                            event.stop_propagation();
+                                            clear_seed_drag(entrant_drag, entrant_drop, drag_pointer, drag_label);
+                                        },
+                                        onpointercancel: move |_| {
+                                            clear_seed_drag(entrant_drag, entrant_drop, drag_pointer, drag_label);
+                                        },
+                                        if !generated {
+                                            button {
+                                                r#type: "button",
+                                                class: "fgc-generation-preview__seed-handle",
+                                                aria_label: "Drag {name} to change seed",
+                                                title: "Drag to reorder seeds",
+                                                onpointerdown: move |event: PointerEvent| {
+                                                    event.prevent_default();
+                                                    entrant_drag.set(Some(drag_id.clone()));
+                                                    drag_label.set(Some(format!("↕ {drag_name}")));
+                                                },
+                                                "⠿"
+                                            }
+                                        }
                                         span { class: "fgc-entrant__seed", "{entrant.seed}" }
                                         span { class: "fgc-entrant__name", "{name}" }
                                         if !generated {
@@ -2129,8 +2340,10 @@ fn SetupTab(
                                 }
                             }
                         }
+                        DragGhost { pointer: drag_pointer, label: drag_label }
                     }
                 }
+            }
             }
 
             div { class: "fgc-tournament-start",
@@ -3335,6 +3548,7 @@ fn SettingsTab(tournament: Tournament, teams: Vec<Team>) -> Element {
 
     rsx! {
         div { class: "fgc-tournament-stack",
+            if matches!(tournament.format, BracketFormat::RoundRobin | BracketFormat::MultiStage) {
             CollapsiblePanel {
                 title: "Tiebreakers".to_owned(),
                 description: "Applied in order to sort the standings.".to_owned(),
@@ -3448,45 +3662,68 @@ fn SettingsTab(tournament: Tournament, teams: Vec<Team>) -> Element {
                     }
                 }
             }
+            }
 
-            CollapsiblePanel {
-                title: "Playoff".to_owned(),
-                div { class: "fgc-form-row",
-                    Field { label: "Qualifiers per group".to_owned(),
-                        select {
-                            class: "fgc-native-select",
-                            aria_label: "Qualifiers per group",
-                            value: "{tournament.playoff_qualifiers}",
-                            onchange: {
+            if tournament.format == BracketFormat::DoubleElim {
+                CollapsiblePanel {
+                    title: "Bracket".to_owned(),
+                    ToggleRow {
+                        title: "Grand-final reset".to_owned(),
+                        hint: Some("Losers champion must beat winners champion twice.".to_owned()),
+                        Switch {
+                            checked: tournament.grand_finals_reset,
+                            aria_label: "Grand-final reset",
+                            on_checked_change: {
                                 let id = tournament_id.clone();
-                                move |event| {
-                                    if let Ok(value) = event.value().parse::<u8>() {
-                                        store.set_tournament_playoff_qualifiers(&id, value);
-                                    }
+                                move |enabled: bool| {
+                                    store.set_tournament_grand_finals_reset(&id, enabled);
                                 }
                             },
-                            for value in 1..=8u8 {
-                                option {
-                                    value: "{value}",
-                                    selected: value == tournament.playoff_qualifiers,
-                                    "{value}"
+                        }
+                    }
+                }
+            }
+
+            if tournament.format == BracketFormat::MultiStage {
+                CollapsiblePanel {
+                    title: "Playoff".to_owned(),
+                    div { class: "fgc-form-row",
+                        Field { label: "Qualifiers per group".to_owned(),
+                            select {
+                                class: "fgc-native-select",
+                                aria_label: "Qualifiers per group",
+                                value: "{tournament.playoff_qualifiers}",
+                                onchange: {
+                                    let id = tournament_id.clone();
+                                    move |event| {
+                                        if let Ok(value) = event.value().parse::<u8>() {
+                                            store.set_tournament_playoff_qualifiers(&id, value);
+                                        }
+                                    }
+                                },
+                                for value in 1..=8u8 {
+                                    option {
+                                        value: "{value}",
+                                        selected: value == tournament.playoff_qualifiers,
+                                        "{value}"
+                                    }
                                 }
                             }
                         }
-                    }
-                    Field { label: "Format".to_owned(),
-                        select {
-                            class: "fgc-native-select",
-                            aria_label: "Playoff format",
-                            value: "{format_key(tournament.playoff_format)}",
-                            onchange: {
-                                let id = tournament_id.clone();
-                                move |event| {
-                                    store.set_tournament_playoff_format(&id, format_from_key(&event.value()));
-                                }
-                            },
-                            option { value: "single-elim", "Single elimination" }
-                            option { value: "double-elim", "Double elimination" }
+                        Field { label: "Format".to_owned(),
+                            select {
+                                class: "fgc-native-select",
+                                aria_label: "Playoff format",
+                                value: "{format_key(tournament.playoff_format)}",
+                                onchange: {
+                                    let id = tournament_id.clone();
+                                    move |event| {
+                                        store.set_tournament_playoff_format(&id, format_from_key(&event.value()));
+                                    }
+                                },
+                                option { value: "single-elim", "Single elimination" }
+                                option { value: "double-elim", "Double elimination" }
+                            }
                         }
                     }
                 }
