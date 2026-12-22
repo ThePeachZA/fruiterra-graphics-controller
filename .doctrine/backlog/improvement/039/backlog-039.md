@@ -42,3 +42,4 @@ Assets view (`crates/app/src/views/assets.rs`) shows per-asset actions/settings 
 - Destructive styling uses the existing `--fgc-danger` token at higher specificity than the vendored button stylesheet (danger border + danger text, tinted hover).
 - Verified: `cargo fmt --all -- --check`, `cargo check -p fgc-app --all-targets`, `cargo clippy -p fgc-app --all-targets -- -D warnings` clean. Harness (`.gridlines/asset-card.html` + Playwright) measured 40x40 action buttons, 6px gaps, 16px svg at `stroke-width: 1.5px`, danger border `oklab(... / 0.55)`, identical hero/map card heights (420.3px) and aligned per-card action offsets.
 - Pending: owner manual UI QA, then commit.
+- Owner QA: approved 2026-12-22. Shipped in `ede9c09 fix(ui): polish sidebar geometry and asset card actions`. Item closed.

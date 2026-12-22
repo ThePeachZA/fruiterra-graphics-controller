@@ -55,3 +55,16 @@ checklist:
   awaiting owner approval.
 - What credential or token model is acceptable for LAN and tailnet use? —
   **Answered in the design draft**; awaiting owner approval.
+
+## Resolution (2026-12-22)
+
+- Owner approved the design docs.
+- Phase 1 already ships in the codebase: the authenticated control API from
+  IMP-003 (loopback bearer token, HMAC-SHA256 for non-loopback clients), the
+  standalone `/remote` page and the `/remote/data` snapshot. The design doc
+  already reads "implemented on `main`", so there is no second control API to
+  build.
+- Still outstanding: the A94 second-device run, so LAN and tailnet control are
+  not yet release-verified. That check stays with the manual QA runbook rather
+  than with this item.
+- Item resolved as done.

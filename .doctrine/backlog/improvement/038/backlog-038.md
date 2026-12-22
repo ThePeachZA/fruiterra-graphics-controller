@@ -28,3 +28,4 @@ Nav sidebar exists (`IMP-002` collapsible nav sidebar, closed). Requested cleanu
 - Collapse rail fix: the sidebar separator moved from `border-right` to an inset box-shadow (keeps content width exactly `--sidebar-width-icon`), collapsed rows use `gap: 0`/`justify-content: flex-start`, and the faded label is absolutely positioned so it leaves the flex layout and the icon stays on the `--sb-spine`.
 - Verified: `cargo fmt --all -- --check`, `cargo check -p fgc-app --all-targets`, `cargo clippy -p fgc-app --all-targets -- -D warnings` clean. Geometry harness (Playwright, `.gridlines/`) measured spine 32px, textX 54px, toggle centre 32px collapsed / 224px open, nav item + icon centre 32px, drift 0.00.
 - Pending: owner manual UI QA, then commit.
+- Owner QA: approved 2026-12-22. Shipped in `ede9c09 fix(ui): polish sidebar geometry and asset card actions`. Item closed.
