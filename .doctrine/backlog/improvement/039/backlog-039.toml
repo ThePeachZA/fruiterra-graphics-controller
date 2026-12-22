@@ -1,0 +1,22 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 39
+slug = "asset-card-actions-layout-consistency"
+title = "Consistent asset card actions and settings layout"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-19"
+updated = "2026-12-19"
+tags = ["accessibility", "area:assets", "area:ui", "needs-design", "polish", "post-v1", "user-requested", "ux"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
