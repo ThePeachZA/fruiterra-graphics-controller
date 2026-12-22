@@ -174,6 +174,7 @@ fn Sidebar(
                     class: "fgc-nav-toggle fgc-nav-toggle--header",
                     r#type: "button",
                     aria_label: toggle_label,
+                    aria_expanded: !compact,
                     title: toggle_label,
                     onclick: move |_| on_toggle_compact.call(()),
                     if compact {
@@ -200,9 +201,6 @@ fn Sidebar(
                         onclick: move |_| on_navigate.call(item),
                         {nav_icon(item)}
                         span { class: "fgc-nav__label", "{item.label()}" }
-                        if !item.is_implemented() {
-                            span { class: "fgc-nav__soon", "{item.milestone()}" }
-                        }
                     }
                 }
             }
@@ -214,17 +212,19 @@ fn Sidebar(
                         }
                         span { class: "fgc-sidebar__status-label", "{label}" }
                     }
-                    button {
-                        class: "fgc-sidebar__report",
-                        r#type: "button",
-                        title: "Report issue on GitHub",
-                        aria_label: "Report issue on GitHub",
-                        onclick: move |_| {
-                            open_external_url("https://github.com/ThePeachZA/fruiterra-graphics-controller/issues/new/choose");
-                        },
-                        "Report issue"
+                    div { class: "fgc-sidebar__footer-meta",
+                        button {
+                            class: "fgc-sidebar__report",
+                            r#type: "button",
+                            title: "Report issue on GitHub",
+                            aria_label: "Report issue on GitHub",
+                            onclick: move |_| {
+                                open_external_url("https://github.com/ThePeachZA/fruiterra-graphics-controller/issues/new/choose");
+                            },
+                            "Report issue"
+                        }
+                        span { class: "fgc-sidebar__version fgc-mono", "v{fgc_core::VERSION}" }
                     }
-                    span { class: "fgc-sidebar__version fgc-mono", "v{fgc_core::VERSION}" }
                 }
             }
         }

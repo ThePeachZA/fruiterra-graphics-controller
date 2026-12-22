@@ -9,6 +9,7 @@
 use std::cmp::Reverse;
 
 use dioxus::prelude::*;
+use dioxus_icons::lucide::{Pencil, RefreshCw, SlidersHorizontal, Trash2};
 use fgc_core::{Asset as CoreAsset, AssetCategory, AssetId, AssetOrigin, Role};
 
 use crate::components::asset_picker::AssetThumb;
@@ -237,12 +238,14 @@ pub fn AssetsView() -> Element {
                     div { class: "fgc-actions",
                         Button {
                             variant: ButtonVariant::Primary,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| store.import_assets_from_files(import_category()),
                             if busy { "Working…" } else { "Import files…" }
                         }
                         Button {
                             variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| {
                                 url_error.set(None);
@@ -261,6 +264,7 @@ pub fn AssetsView() -> Element {
                     div { class: "fgc-actions",
                         Button {
                             variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| {
                                 pack_name.set(String::new());
@@ -274,12 +278,14 @@ pub fn AssetsView() -> Element {
                         }
                         Button {
                             variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| store.import_content_pack(),
                             "Import pack…"
                         }
                         Button {
                             variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| {
                                 pack_url_error.set(None);
@@ -379,7 +385,7 @@ pub fn AssetsView() -> Element {
                         div { class: "fgc-asset-pager__controls",
                             Button {
                                 variant: ButtonVariant::Outline,
-                                size: ButtonSize::Sm,
+                                size: ButtonSize::Lg,
                                 disabled: current_page == 0,
                                 onclick: move |_| {
                                     page.set(current_page.saturating_sub(1));
@@ -391,7 +397,7 @@ pub fn AssetsView() -> Element {
                             }
                             Button {
                                 variant: ButtonVariant::Outline,
-                                size: ButtonSize::Sm,
+                                size: ButtonSize::Lg,
                                 disabled: current_page + 1 >= page_count,
                                 onclick: move |_| {
                                     page.set((current_page + 1).min(page_count - 1));
@@ -423,6 +429,7 @@ pub fn AssetsView() -> Element {
                     if asset.origin != AssetOrigin::Bundled {
                         Button {
                             variant: ButtonVariant::Primary,
+                            size: ButtonSize::Lg,
                             disabled: busy,
                             onclick: move |_| {
                                 replace_target.set(Some(asset.clone()));
@@ -433,6 +440,7 @@ pub fn AssetsView() -> Element {
                     }
                     Button {
                         variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
                         onclick: move |_| preview.set(None),
                         "Close"
                     }
@@ -457,11 +465,13 @@ pub fn AssetsView() -> Element {
             div { class: "fgc-dialog-actions",
                 Button {
                     variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
                     onclick: move |_| rename_target.set(None),
                     "Cancel"
                 }
                 Button {
                     variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
                     onclick: move |_| {
                         let Some(asset) = rename_target() else { return; };
                         let name = rename_text.read().trim().to_owned();
@@ -487,11 +497,13 @@ pub fn AssetsView() -> Element {
             div { class: "fgc-dialog-actions",
                 Button {
                     variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
                     onclick: move |_| delete_target.set(None),
                     "Cancel"
                 }
                 Button {
                     variant: ButtonVariant::Destructive,
+                    size: ButtonSize::Lg,
                     onclick: move |_| {
                         if let Some(asset) = delete_target() {
                             store.delete_asset(asset.id);
@@ -514,11 +526,13 @@ pub fn AssetsView() -> Element {
                 div { class: "fgc-dialog-actions",
                     Button {
                         variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
                         onclick: move |_| replace_target.set(None),
                         "Cancel"
                     }
                     Button {
                         variant: ButtonVariant::Primary,
+                        size: ButtonSize::Lg,
                         disabled: busy,
                         onclick: move |_| {
                             store.replace_asset_image(asset.id.clone(), move |_| {
@@ -564,7 +578,7 @@ pub fn AssetsView() -> Element {
                         div { class: "fgc-actions",
                             Button {
                                 variant: ButtonVariant::Outline,
-                                size: ButtonSize::Sm,
+                                size: ButtonSize::Lg,
                                 disabled: busy,
                                 onclick: {
                                     let hero_id = asset.id.clone();
@@ -575,7 +589,7 @@ pub fn AssetsView() -> Element {
                             if property_icon.is_some() {
                                 Button {
                                     variant: ButtonVariant::Ghost,
-                                    size: ButtonSize::Sm,
+                                    size: ButtonSize::Lg,
                                     onclick: {
                                         let hero_id = asset.id.clone();
                                         move |_| store.clear_hero_ban_icon(hero_id.clone())
@@ -601,7 +615,7 @@ pub fn AssetsView() -> Element {
                         div { class: "fgc-actions",
                             Button {
                                 variant: ButtonVariant::Outline,
-                                size: ButtonSize::Sm,
+                                size: ButtonSize::Lg,
                                 disabled: busy,
                                 onclick: {
                                     let hero_id = asset.id.clone();
@@ -612,7 +626,7 @@ pub fn AssetsView() -> Element {
                             if property_transparent.is_some() {
                                 Button {
                                     variant: ButtonVariant::Ghost,
-                                    size: ButtonSize::Sm,
+                                    size: ButtonSize::Lg,
                                     onclick: {
                                         let hero_id = asset.id.clone();
                                         move |_| store.clear_hero_transparent(hero_id.clone())
@@ -638,7 +652,7 @@ pub fn AssetsView() -> Element {
                         div { class: "fgc-actions",
                             Button {
                                 variant: ButtonVariant::Outline,
-                                size: ButtonSize::Sm,
+                                size: ButtonSize::Lg,
                                 disabled: busy,
                                 onclick: {
                                     let hero_id = asset.id.clone();
@@ -649,7 +663,7 @@ pub fn AssetsView() -> Element {
                             if property_badge.is_some() {
                                 Button {
                                     variant: ButtonVariant::Ghost,
-                                    size: ButtonSize::Sm,
+                                    size: ButtonSize::Lg,
                                     onclick: {
                                         let hero_id = asset.id.clone();
                                         move |_| store.clear_hero_badge(hero_id.clone())
@@ -688,6 +702,7 @@ pub fn AssetsView() -> Element {
                 div { class: "fgc-dialog-actions",
                     Button {
                         variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
                         onclick: move |_| property_target.set(None),
                         "Close"
                     }
@@ -717,11 +732,13 @@ pub fn AssetsView() -> Element {
             div { class: "fgc-dialog-actions",
                 Button {
                     variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
                     onclick: move |_| show_url_dialog.set(false),
                     "Cancel"
                 }
                 Button {
                     variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
                     disabled: busy,
                     onclick: move |_| {
                         let raw = url_text.read().clone();
@@ -794,11 +811,13 @@ pub fn AssetsView() -> Element {
             div { class: "fgc-dialog-actions",
                 Button {
                     variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
                     onclick: move |_| show_pack_export.set(false),
                     "Cancel"
                 }
                 Button {
                     variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
                     disabled: busy,
                     onclick: move |_| {
                         let info = fgc_core::PackInfo {
@@ -838,11 +857,13 @@ pub fn AssetsView() -> Element {
             div { class: "fgc-dialog-actions",
                 Button {
                     variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
                     onclick: move |_| show_pack_url.set(false),
                     "Cancel"
                 }
                 Button {
                     variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
                     disabled: busy,
                     onclick: move |_| {
                         let raw = pack_url_text.read().clone();
@@ -932,28 +953,30 @@ fn AssetCard(
                         span { class: "fgc-asset-card__badge fgc-asset-card__badge--bundled", "Bundled" }
                     }
                 }
-                if is_map && !bundled {
-                    Field { label: "Game mode".to_owned(),
-                        select {
-                            class: "fgc-native-select",
-                            aria_label: "Game mode",
-                            value: "{mode_value}",
-                            onchange: move |event: FormEvent| {
-                                let value = event.value();
-                                let id = if value.is_empty() {
-                                    None
-                                } else {
-                                    Some(AssetId::from_raw(value))
-                                };
-                                on_game_mode.call((mode_asset.clone(), id));
-                            },
-                            option { value: "", "No game mode" }
-                            for candidate in mode_options.iter() {
-                                option {
-                                    key: "{candidate.id}",
-                                    value: "{candidate.id}",
-                                    selected: current_mode.as_ref() == Some(&candidate.id),
-                                    "{candidate.name}"
+                div { class: "fgc-asset-card__options",
+                    if is_map && !bundled {
+                        Field { label: "Game mode".to_owned(),
+                            select {
+                                class: "fgc-native-select",
+                                aria_label: "Game mode for {asset.name}",
+                                value: "{mode_value}",
+                                onchange: move |event: FormEvent| {
+                                    let value = event.value();
+                                    let id = if value.is_empty() {
+                                        None
+                                    } else {
+                                        Some(AssetId::from_raw(value))
+                                    };
+                                    on_game_mode.call((mode_asset.clone(), id));
+                                },
+                                option { value: "", "No game mode" }
+                                for candidate in mode_options.iter() {
+                                    option {
+                                        key: "{candidate.id}",
+                                        value: "{candidate.id}",
+                                        selected: current_mode.as_ref() == Some(&candidate.id),
+                                        "{candidate.name}"
+                                    }
                                 }
                             }
                         }
@@ -961,34 +984,56 @@ fn AssetCard(
                 }
             }
             if !bundled {
-                div { class: if is_hero { "fgc-asset-card__actions fgc-asset-card__actions--hero" } else { "fgc-asset-card__actions" },
+                div { class: "fgc-asset-card__actions",
                     if is_hero {
                         Button {
-                            class: "fgc-asset-card__properties",
+                            class: "fgc-asset-card__action",
                             variant: ButtonVariant::Outline,
-                            size: ButtonSize::Sm,
+                            size: ButtonSize::IconLg,
+                            aria_label: "Properties for {asset.name}",
+                            title: "Properties",
                             onclick: move |_| on_properties.call(properties_asset.clone()),
-                            "Properties…"
+                            span { aria_hidden: "true",
+                                SlidersHorizontal { size: 16 }
+                            }
+                        }
+                    } else {
+                        span { class: "fgc-asset-card__action-spacer", aria_hidden: "true" }
+                    }
+                    Button {
+                        class: "fgc-asset-card__action",
+                        variant: ButtonVariant::Outline,
+                        size: ButtonSize::IconLg,
+                        disabled: busy,
+                        aria_label: "Replace {asset.name}",
+                        title: "Replace image",
+                        onclick: move |_| on_replace.call(replace_asset.clone()),
+                        span { aria_hidden: "true",
+                            RefreshCw { size: 16 }
                         }
                     }
                     Button {
+                        class: "fgc-asset-card__action",
                         variant: ButtonVariant::Outline,
-                        size: ButtonSize::Sm,
-                        disabled: busy,
-                        onclick: move |_| on_replace.call(replace_asset.clone()),
-                        "Replace…"
-                    }
-                    Button {
-                        variant: ButtonVariant::Ghost,
-                        size: ButtonSize::Sm,
+                        size: ButtonSize::IconLg,
+                        aria_label: "Rename {asset.name}",
+                        title: "Rename",
                         onclick: move |_| on_rename.call(rename_asset.clone()),
-                        "Rename"
+                        span { aria_hidden: "true",
+                            Pencil { size: 16 }
+                        }
                     }
+                    span { class: "fgc-asset-card__action-divider", aria_hidden: "true" }
                     Button {
-                        variant: ButtonVariant::Ghost,
-                        size: ButtonSize::Sm,
+                        class: "fgc-asset-card__action fgc-asset-card__action--danger",
+                        variant: ButtonVariant::Outline,
+                        size: ButtonSize::IconLg,
+                        aria_label: "Delete {asset.name}",
+                        title: "Delete",
                         onclick: move |_| on_delete.call(delete_asset.clone()),
-                        "Delete"
+                        span { aria_hidden: "true",
+                            Trash2 { size: 16 }
+                        }
                     }
                 }
             }

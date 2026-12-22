@@ -65,7 +65,11 @@ impl Destination {
     }
 
     /// Milestone that fills this destination in.
+    ///
+    /// Every destination ships in this build, so this is only read by the
+    /// placeholder view that is kept for destinations added later.
     #[must_use]
+    #[allow(dead_code)]
     pub const fn milestone(self) -> &'static str {
         match self {
             Self::Overlay | Self::Settings => "M4",
@@ -78,6 +82,7 @@ impl Destination {
 
     /// True when the destination has real functionality in this milestone.
     #[must_use]
+    #[allow(dead_code)]
     pub const fn is_implemented(self) -> bool {
         matches!(
             self,

@@ -13,7 +13,10 @@
 }
 
 .fgc-asset-chip {
-    padding: var(--fgc-space-1) var(--fgc-space-2);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 var(--fgc-space-2);
     border: 1px solid var(--fgc-line-strong);
     border-radius: var(--fgc-radius-pill);
     background: transparent;
@@ -104,6 +107,7 @@
 .fgc-asset-card__body {
     display: flex;
     min-width: 0;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--fgc-space-2);
     padding: var(--fgc-space-3);
@@ -151,21 +155,77 @@
 }
 
 .fgc-asset-card__body .fgc-native-select {
-    min-height: 2rem;
+    min-height: 2.5rem;
     padding: var(--fgc-space-1) var(--fgc-space-2);
     font-size: var(--fgc-text-xs);
 }
 
+/* One fixed action row per card. Every control is the same size, the row never
+   wraps and the destructive action is set apart, so cards in the grid keep the
+   same shape whichever type they hold. */
 .fgc-asset-card__actions {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--fgc-space-1);
-    padding: 0 var(--fgc-space-2) var(--fgc-space-2);
+    padding: var(--fgc-space-2) var(--fgc-space-3) var(--fgc-space-3);
+    border-top: 1px solid var(--fgc-line);
 }
 
-.fgc-asset-card__actions--hero .fgc-asset-card__properties {
-    flex: 1 1 100%;
+.fgc-asset-card__action {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    padding: 0;
+    border-radius: var(--fgc-radius-sm);
+}
+
+.fgc-asset-card__action svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.5;
+}
+
+/* The glyph sits in its own box so it centres on the button instead of
+   resting on the text baseline. */
+.fgc-asset-card__action > span {
+    display: inline-flex;
+}
+
+/* Keeps the slot for the type-specific action empty on cards that have none,
+   so the shared actions sit at the same place on every card. */
+.fgc-asset-card__action-spacer {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+}
+
+.fgc-asset-card__action-divider {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 var(--fgc-space-1);
+    background: var(--fgc-line-strong);
+}
+
+/* The destructive action keeps the size and the place of the others but reads
+   as dangerous. */
+.fgc-asset-card__actions .dx-button.fgc-asset-card__action--danger {
+    border-color: color-mix(in oklab, var(--fgc-danger) 55%, transparent);
+    color: var(--fgc-danger);
+}
+
+.fgc-asset-card__actions .dx-button.fgc-asset-card__action--danger:hover:not(:disabled) {
+    border-color: var(--fgc-danger);
+    background: color-mix(in oklab, var(--fgc-danger) 14%, transparent);
+    color: var(--fgc-danger);
+}
+
+/* Type-specific controls sit in one slot above the action row. */
+.fgc-asset-card__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+    margin-top: auto;
 }
 
 .fgc-asset-empty {
