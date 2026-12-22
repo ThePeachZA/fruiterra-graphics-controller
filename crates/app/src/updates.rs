@@ -6,10 +6,8 @@
 //! dismissible banner with a link to the release page, and nothing is
 //! downloaded or installed automatically.
 //!
-//! QA/test seams: `FGC_UPDATE_CHECK_URL` replaces the releases endpoint (for
-//! example with a local fixture server) and `FGC_UPDATE_CHECK_FAKE_VERSION`
-//! overrides the parsed release version so the "update available" path can be
-//! exercised without a real newer release. Neither is used in normal operation.
+//! QA/test seam: `FGC_UPDATE_CHECK_URL` replaces the releases endpoint (for
+//! example with a local fixture server). It is not used in normal operation.
 
 use std::time::Duration;
 
@@ -21,9 +19,6 @@ pub const RELEASES_URL: &str =
 
 /// QA/test seam: environment variable that overrides the release endpoint.
 const UPDATE_CHECK_URL_ENV: &str = "FGC_UPDATE_CHECK_URL";
-
-/// QA/test seam: environment variable that overrides the parsed release version.
-const UPDATE_CHECK_FAKE_VERSION_ENV: &str = "FGC_UPDATE_CHECK_FAKE_VERSION";
 
 /// User agent sent with the release request.
 ///
@@ -213,25 +208,7 @@ pub async fn check_latest_release() -> Result<ReleaseInfo, String> {
         .await
         .map_err(|error| format!("Could not read the release response: {error}"))?;
 
-    let mut info = parse_release(&value)?;
-
-    // QA/test seam: exercise the "update available" path without a real newer
-    // release. The tag stays the one from the API response.
-    if let Some(fake) = std::env::var(UPDATE_CHECK_FAKE_VERSION_ENV)
-        .ok()
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty())
-    {
-        match parse_tag(&fake) {
-            Some(version) => info.version = Some(version),
-            None => {
-                tracing::warn!(
-                    %fake,
-                    "ignoring an unreadable FGC_UPDATE_CHECK_FAKE_VERSION"
-                );
-            }
-        }
-    }
+    let info = parse_release(&value)?;
 
     tracing::info!(
         tag = %info.tag,
