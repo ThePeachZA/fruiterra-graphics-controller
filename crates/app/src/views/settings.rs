@@ -8,25 +8,28 @@ use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
-use crate::components::{Field, KeyValue, KeyValues, Panel};
+use crate::components::{Field, KeyValue, KeyValues, Panel, ToggleRow};
 use crate::remote_access;
 use crate::state::AppStore;
 use crate::tailscale::{TailscaleState, TailscaleStatus};
+use crate::updates::{UpdateStatus, release_note_line};
 use crate::views::overlay::copy_to_clipboard;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SettingsSection {
     Access,
     Project,
+    Updates,
 }
 
 impl SettingsSection {
-    const ALL: [Self; 2] = [Self::Access, Self::Project];
+    const ALL: [Self; 3] = [Self::Access, Self::Project, Self::Updates];
 
     fn label(self) -> &'static str {
         match self {
             Self::Access => "Access & control",
             Self::Project => "Project",
+            Self::Updates => "Updates",
         }
     }
 }
@@ -41,6 +44,7 @@ pub fn SettingsView() -> Element {
     let unused = store.unused();
     let busy = store.asset_busy();
     let cleanup_allowed = store.cleanup_allowed();
+    let update_status = store.update_status();
 
     let mut confirm_backup = use_signal(|| false);
     let mut reveal_control_token = use_signal(|| false);
@@ -408,6 +412,65 @@ pub fn SettingsView() -> Element {
             }
             }
             }
+
+            if active == SettingsSection::Updates {
+            div { class: "fgc-stack",
+            Panel {
+                title: "Updates".to_owned(),
+                description: "Check GitHub for a newer release.".to_owned(),
+                ToggleRow {
+                    title: "Check for updates on startup".to_owned(),
+                    hint: Some(
+                        "Look for a newer release when the application opens.".to_owned(),
+                    ),
+                    Switch {
+                        checked: settings.updates.check_on_startup,
+                        aria_label: "Check for updates on startup",
+                        on_checked_change: move |value| store.set_check_for_updates(value),
+                    }
+                }
+                KeyValues {
+                    KeyValue {
+                        label: "Installed version".to_owned(),
+                        value: fgc_core::VERSION.to_owned(),
+                    }
+                    KeyValue {
+                        label: "Latest release".to_owned(),
+                        value: update_state_label(&update_status),
+                    }
+                }
+                div { class: "fgc-actions",
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
+                        disabled: matches!(&update_status, UpdateStatus::Checking),
+                        onclick: move |_| store.refresh_update(),
+                        "Check now"
+                    }
+                    if let UpdateStatus::Available { url, .. } = update_status.clone() {
+                        Button {
+                            variant: ButtonVariant::Primary,
+                            size: ButtonSize::Lg,
+                            aria_label: "View release on GitHub".to_owned(),
+                            onclick: move |_| crate::app::open_external_url(&url),
+                            "View release"
+                        }
+                    }
+                }
+                if let Some(line) = update_status_line(&update_status) {
+                    p {
+                        class: if update_status.is_available() {
+                            "fgc-note fgc-updates-status fgc-updates-status--available"
+                        } else {
+                            "fgc-note fgc-updates-status"
+                        },
+                        role: "status",
+                        "{line}"
+                    }
+                }
+            }
+            }
+            }
             }
         }
 
@@ -486,6 +549,32 @@ pub fn SettingsView() -> Element {
                 }
             }
         }
+    }
+}
+
+/// Short state value for the "Latest release" row.
+fn update_state_label(status: &UpdateStatus) -> String {
+    match status {
+        UpdateStatus::Idle => "Not checked yet".to_owned(),
+        UpdateStatus::Checking => "Checking…".to_owned(),
+        UpdateStatus::UpToDate { latest, .. } => format!("v{latest} (up to date)"),
+        UpdateStatus::Available { latest, .. } => format!("v{latest}"),
+        UpdateStatus::Failed { .. } => "Could not check".to_owned(),
+    }
+}
+
+/// Detail line for the status paragraph, or `None` when no line is shown.
+///
+/// Only an available release (its first release-note line) and a failed check
+/// (its failure message) render the live region; idle, checking and up-to-date
+/// states rely on the state row alone.
+fn update_status_line(status: &UpdateStatus) -> Option<String> {
+    match status {
+        UpdateStatus::Available { notes, .. } => {
+            Some(release_note_line(notes).unwrap_or_else(|| status.summary()))
+        }
+        UpdateStatus::Failed { message } => Some(message.clone()),
+        UpdateStatus::Idle | UpdateStatus::Checking | UpdateStatus::UpToDate { .. } => None,
     }
 }
 

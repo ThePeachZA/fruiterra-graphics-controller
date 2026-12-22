@@ -2,8 +2,8 @@
 
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{
-    Clock, Gamepad2, Images, Mic, MonitorPlay, PanelLeftClose, PanelLeftOpen, Pause, Play,
-    Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
+    CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, PanelLeftClose, PanelLeftOpen, Pause,
+    Play, Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
 };
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use fgc_core::{TimerAlignment, TimerMode};
@@ -11,6 +11,7 @@ use fgc_protocol::TimerActionDto;
 use fgc_server::ControlTimerCommand;
 use tokio::sync::mpsc;
 
+use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
 use crate::components::toast::ToastProvider;
@@ -22,6 +23,7 @@ use crate::timer::{
     TimerController, TimerState, broadcast_tick, format_clock, join_time, parse_non_negative,
     send_timer_action, split_time, target_countdown_script,
 };
+use crate::updates::UpdateStatus;
 use crate::views::DestinationView;
 
 const DX_THEME_CSS: Asset = asset!("/assets/dx-components-theme.css");
@@ -204,6 +206,7 @@ fn Sidebar(
                     }
                 }
             }
+            SidebarUpdateNotice {}
             div { class: "fgc-sidebar__footer",
                 div { class: "fgc-sidebar__footer-row",
                     div { class: "fgc-sidebar__status", title: "{label}",
@@ -280,6 +283,56 @@ fn ErrorBanner() -> Element {
                 aria_label: "Dismiss error",
                 onclick: move |_| store.dismiss_error(),
                 "×"
+            }
+        }
+    }
+}
+
+/// Condensed update notice pinned above the sidebar footer.
+#[component]
+fn SidebarUpdateNotice() -> Element {
+    let store = use_context::<AppStore>();
+    if store.update_dismissed() {
+        return rsx! {};
+    }
+    let UpdateStatus::Available { latest, url, .. } = store.update_status() else {
+        return rsx! {};
+    };
+
+    let action_label = format!("Update available: version v{latest} — open the release page");
+    let action_title = action_label.clone();
+
+    rsx! {
+        div {
+            class: "fgc-sidebar__update",
+            role: "status",
+            aria_live: "polite",
+            aria_atomic: "true",
+            Button {
+                class: "fgc-sidebar__update-action",
+                variant: ButtonVariant::Ghost,
+                size: ButtonSize::Sm,
+                r#type: "button",
+                aria_label: action_label,
+                title: action_title,
+                onclick: move |_| open_external_url(&url),
+                span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                    CircleArrowUp { size: 20 }
+                }
+                span { class: "fgc-sidebar__update-copy",
+                    span { class: "fgc-sidebar__update-title", "Update available" }
+                    span { class: "fgc-sidebar__update-version fgc-mono", "v{latest}" }
+                }
+            }
+            Button {
+                class: "fgc-sidebar__update-dismiss",
+                variant: ButtonVariant::Ghost,
+                size: ButtonSize::IconSm,
+                r#type: "button",
+                aria_label: "Dismiss update notice",
+                title: "Dismiss update notice",
+                onclick: move |_| store.dismiss_update_notice(),
+                span { aria_hidden: "true", "×" }
             }
         }
     }
@@ -681,7 +734,7 @@ fn set_timer_seconds(store: AppStore, mut timer: TimerController, total_seconds:
 }
 
 /// Opens an external URL in the system browser.
-fn open_external_url(url: &str) {
+pub(crate) fn open_external_url(url: &str) {
     #[cfg(target_os = "windows")]
     {
         let _ = std::process::Command::new("explorer").arg(url).spawn();

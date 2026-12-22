@@ -368,6 +368,7 @@ pub fn fixture_state() -> AppState {
                 show_hours: true,
                 standalone: false,
             },
+            updates: Default::default(),
         },
         ..AppState::default()
     }

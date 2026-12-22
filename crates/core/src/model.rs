@@ -1363,6 +1363,23 @@ impl Default for TimerSettings {
     }
 }
 
+/// Update check preferences.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSettings {
+    /// Whether the app checks GitHub for a newer release when it starts.
+    #[serde(default = "default_true")]
+    pub check_on_startup: bool,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            check_on_startup: true,
+        }
+    }
+}
+
 /// Persisted application settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1376,6 +1393,9 @@ pub struct Settings {
     /// Timer options.
     #[serde(default)]
     pub timer: TimerSettings,
+    /// Update checks.
+    #[serde(default)]
+    pub updates: UpdateSettings,
 }
 
 /// Everything persisted in `app.json`.
@@ -1584,6 +1604,18 @@ mod tests {
         assert!(abbreviated.team_abbreviations);
         let json = serde_json::to_string(&abbreviated).expect("serialise display settings");
         assert!(json.contains("\"teamAbbreviations\":true"), "{json}");
+    }
+
+    #[test]
+    fn update_checks_default_on_and_round_trip() {
+        let legacy: UpdateSettings = serde_json::from_str("{}").expect("legacy update settings");
+        assert!(legacy.check_on_startup);
+
+        let hidden: UpdateSettings =
+            serde_json::from_str(r#"{"checkOnStartup":false}"#).expect("disabled update checks");
+        assert!(!hidden.check_on_startup);
+        let json = serde_json::to_string(&hidden).expect("serialise update settings");
+        assert!(json.contains("\"checkOnStartup\":false"), "{json}");
     }
 
     #[test]

@@ -56,6 +56,7 @@ use crate::server::{
     SCENE_OVERLAY_FILES, ServerController, project_outbound, remote_data_json, server_config,
 };
 use crate::tailscale::{ServeState, TailscaleState, TailscaleStatus};
+use crate::updates::{UpdateStatus, check_latest_release, compare_to_current};
 
 /// How often dirty state is written to disk.
 const SAVE_INTERVAL: Duration = Duration::from_millis(500);
@@ -192,6 +193,10 @@ pub struct AppStore {
     tailscale: Signal<Option<TailscaleStatus>>,
     /// State of this app's Tailscale Serve `/fgc` handler.
     serve: Signal<ServeState>,
+    /// Result of the most recent update check.
+    update_status: Signal<UpdateStatus>,
+    /// Whether the update banner was dismissed for the current result.
+    update_dismissed: Signal<bool>,
     /// Ephemeral UI state for revealing Browser Source URLs.
     reveal_urls: Signal<bool>,
     /// Ephemeral live visibility state broadcast to connected overlays.
@@ -249,6 +254,8 @@ impl AppStore {
         let notice = use_signal(|| None::<String>);
         let tailscale = use_signal(|| None);
         let serve = use_signal(ServeState::default);
+        let update_status = use_signal(UpdateStatus::default);
+        let update_dismissed = use_signal(|| false);
         let reveal_urls = use_signal(|| false);
         let overlay_visible = use_signal(|| true);
         let background_opaque = use_signal(|| true);
@@ -274,6 +281,8 @@ impl AppStore {
             notice,
             tailscale,
             serve,
+            update_status,
+            update_dismissed,
             reveal_urls,
             overlay_visible,
             background_opaque,
@@ -290,6 +299,9 @@ impl AppStore {
         }
         app.refresh_unused();
         app.refresh_tailscale();
+        if app.state.peek().settings.updates.check_on_startup {
+            app.refresh_update();
+        }
         if app.state.peek().settings.overlay.auto_start
             && !app.server.is_running()
             && !app.needs_tailscale_address()
@@ -320,6 +332,8 @@ impl AppStore {
             notice: Signal::new(None),
             tailscale: Signal::new(None),
             serve: Signal::new(ServeState::Off),
+            update_status: Signal::new(UpdateStatus::Idle),
+            update_dismissed: Signal::new(false),
             reveal_urls: Signal::new(false),
             overlay_visible: Signal::new(true),
             background_opaque: Signal::new(true),
@@ -406,6 +420,18 @@ impl AppStore {
         self.serve.cloned()
     }
 
+    /// Result of the most recent update check.
+    #[must_use]
+    pub fn update_status(&self) -> UpdateStatus {
+        self.update_status.read().clone()
+    }
+
+    /// True when the update banner was dismissed for the current release.
+    #[must_use]
+    pub fn update_dismissed(&self) -> bool {
+        *self.update_dismissed.read()
+    }
+
     /// MagicDNS name of this device, once Tailscale detection has returned.
     #[must_use]
     pub fn tailscale_dns_name(&self) -> Option<String> {
@@ -479,6 +505,41 @@ impl AppStore {
                 app.start_server();
             }
         });
+    }
+
+    /// Checks GitHub for a newer release without blocking the UI.
+    ///
+    /// A second check is ignored while one is already in flight. A newly
+    /// available release clears any previous dismissal so the banner shows
+    /// again.
+    pub fn refresh_update(&self) {
+        let mut status = self.update_status;
+        if matches!(*status.peek(), UpdateStatus::Checking) {
+            return;
+        }
+        status.set(UpdateStatus::Checking);
+        let app = *self;
+        spawn(async move {
+            let next = match check_latest_release().await {
+                Ok(info) => compare_to_current(info),
+                Err(message) => {
+                    warn!(%message, "update check failed");
+                    UpdateStatus::Failed { message }
+                }
+            };
+            if next.is_available() {
+                let mut dismissed = app.update_dismissed;
+                dismissed.set(false);
+            }
+            let mut slot = app.update_status;
+            slot.set(next);
+        });
+    }
+
+    /// Hides the update banner without clearing the Settings status.
+    pub fn dismiss_update_notice(&self) {
+        let mut dismissed = self.update_dismissed;
+        dismissed.set(true);
     }
 
     /// Whether Browser Source URLs are currently revealed in the UI.
@@ -1115,6 +1176,14 @@ impl AppStore {
             return;
         }
         self.mutate(|state| state.settings.overlay.auto_start = auto_start);
+    }
+
+    /// Enables or disables the startup update check.
+    pub fn set_check_for_updates(&self, enabled: bool) {
+        if self.state.peek().settings.updates.check_on_startup == enabled {
+            return;
+        }
+        self.mutate(|state| state.settings.updates.check_on_startup = enabled);
     }
 
     /// Switches between served asset URLs and inline data URLs.

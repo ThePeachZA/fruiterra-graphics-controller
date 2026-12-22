@@ -1583,6 +1583,7 @@ dependencies = [
  "qrcode",
  "reqwest",
  "rfd",
+ "semver",
  "serde_json",
  "tempfile",
  "tokio",

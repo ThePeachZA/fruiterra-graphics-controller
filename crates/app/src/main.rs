@@ -22,6 +22,7 @@ mod status;
 mod tailscale;
 mod theme;
 mod timer;
+mod updates;
 mod views;
 
 use std::backtrace::Backtrace;
