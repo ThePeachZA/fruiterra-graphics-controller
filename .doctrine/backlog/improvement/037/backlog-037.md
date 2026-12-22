@@ -26,7 +26,7 @@ Phase 1 — notification only (this pass):
 - Check `https://api.github.com/repos/ThePeachZA/fruiterra-graphics-controller/releases/latest` on startup (toggleable) and on demand from Settings → Updates.
 - Compare the release tag with the running version (`fgc_core::VERSION`, `semver`), show a dismissible banner with the new version and a "View release" link.
 - Offline, rate-limited or unparseable responses fail safely: the Settings row shows the failure, no crash, no global error spam.
-- QA seams: `FGC_UPDATE_CHECK_URL` (alternate API URL) and `FGC_UPDATE_CHECK_FAKE_VERSION` (pretend a newer version) so the "update available" path can be exercised without a real release.
+- QA seam: `FGC_UPDATE_CHECK_URL` (alternate API URL) so the "update available" path can be exercised without a real release. The temporary fake-version seam was removed after QA on owner request.
 
 Phase 2 — auto-install (later pass, still open):
 - Download the asset matching the install type (setup.exe vs portable zip), verify `SHA256SUMS.txt`, then run/replace the installer with rollback rules.
@@ -42,10 +42,10 @@ Phase 1 implemented, owner QA approved 2026-12-22. Shipped in `0720665`.
 - `crates/app/src/app.rs`: condensed, dismissible sidebar notice above the footer ("Update available" + version + release-page link), shown only when a newer release exists. The earlier wide banner was dropped after owner review.
 - `crates/app/src/views/settings.rs`: third settings tab "Updates" — startup toggle, installed version, latest release state, "Check now", "View release", failure line.
 - Verification: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (all suites green), `cargo about generate` output matches the committed `THIRD_PARTY_NOTICES.md` (SHA256 equal), `dx build --desktop` succeeded.
-- Phase 2 (auto-install with `SHA256SUMS.txt` verification, installer-only) is not started.
+- Phase 2 (auto-install with `SHA256SUMS.txt` verification, installer-only) started 2026-12-22 under deepwork slug `imp-037-auto-update`: pass 0 agrees the trusted-update chain, install-type detection and rollback rules before any code. The `FGC_UPDATE_CHECK_FAKE_VERSION` seam was removed after QA (owner request); `FGC_UPDATE_CHECK_URL` stays as the fixture seam.
 
 ## Result (2026-12-22)
 - Owner QA approved the sidebar notice (condensed copy: "Update available" + version, dismissible, collapsed rail keeps the icon only) and the Settings → Updates panel.
 - Release notes are rendered markdown-aware: headings, bullets and inline `**` markers are stripped so the notice shows a plain sentence.
-- QA seams used: `FGC_UPDATE_CHECK_FAKE_VERSION=9.9.9` exercised the "update available" path; the live check against the GitHub API reports v1.1.0 as up to date.
-- Phase 2 (auto-install) stays open as a follow-up item.
+- QA: the "update available" path was exercised with a temporary fake-version seam (`9.9.9`), which was removed after approval; it is now exercised with `FGC_UPDATE_CHECK_URL` pointed at a fixture. The live check against the GitHub API reports v1.1.0 as up to date.
+- Phase 2 (auto-install) is in progress; it stays open until the installer path ships.
