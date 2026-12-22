@@ -258,10 +258,10 @@ features enabled.
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fax | 0.2.7 | MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
-| fgc-app | 1.0.0 | MIT |
-| fgc-core | 1.0.0 | MIT |
-| fgc-protocol | 1.0.0 | MIT |
-| fgc-server | 1.0.0 | MIT |
+| fgc-app | 1.1.0 | MIT |
+| fgc-core | 1.1.0 | MIT |
+| fgc-protocol | 1.1.0 | MIT |
+| fgc-server | 1.1.0 | MIT |
 | find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 |
 | fnv | 1.0.7 | Apache-2.0  OR  MIT |
@@ -390,6 +390,7 @@ features enabled.
 | pulp-wasm-simd-flag | 0.1.1 | MIT |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | qoi | 0.4.1 | MIT OR Apache-2.0 |
+| qrcode | 0.15.0 | MIT OR Apache-2.0 |
 | quick-error | 2.0.1 | MIT OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
