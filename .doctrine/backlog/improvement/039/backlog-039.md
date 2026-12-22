@@ -32,3 +32,13 @@ Assets view (`crates/app/src/views/assets.rs`) shows per-asset actions/settings 
 - [ ] Type-specific settings render in consistent slots/sections; unsupported options do not break alignment.
 - [ ] Destructive action is visually distinct but layout-consistent.
 - [ ] No functional/a11y regression in Assets view.
+
+## Progress (2026-12-22)
+- Implemented in `crates/app/src/views/assets.rs` + `crates/app/assets/assets.css`.
+- One action pattern per card: fixed bottom action row (`border-top` separator, no wrapping) holding 40px icon buttons — `Properties…` (hero only, `SlidersHorizontal`), `Replace…` (`RefreshCw`), `Rename` (`Pencil`), then a divider and `Delete` (`Trash2`) as the visually distinct destructive action. Hero cards keep a spacer slot so every card's action row aligns column-for-column.
+- Type-specific options moved into a dedicated `fgc-asset-card__options` slot (map `Game mode` select) with `aria_label` naming the asset; body grows to fill so cards keep one height.
+- Sizing normalised: icon buttons 40px, `Game mode` select and filter chips 40px, pager and dialog buttons on `ButtonSize::Lg` (40px).
+- Icons: Lucide only, 16px, `stroke-width: 1.5`, `currentColor`; each icon button carries an `aria_label` ("Delete {name}") plus a `title` tooltip, and the glyph is `aria-hidden`.
+- Destructive styling uses the existing `--fgc-danger` token at higher specificity than the vendored button stylesheet (danger border + danger text, tinted hover).
+- Verified: `cargo fmt --all -- --check`, `cargo check -p fgc-app --all-targets`, `cargo clippy -p fgc-app --all-targets -- -D warnings` clean. Harness (`.gridlines/asset-card.html` + Playwright) measured 40x40 action buttons, 6px gaps, 16px svg at `stroke-width: 1.5px`, danger border `oklab(... / 0.55)`, identical hero/map card heights (420.3px) and aligned per-card action offsets.
+- Pending: owner manual UI QA, then commit.

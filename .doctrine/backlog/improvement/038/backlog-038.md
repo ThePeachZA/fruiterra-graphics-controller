@@ -20,3 +20,11 @@ Nav sidebar exists (`IMP-002` collapsible nav sidebar, closed). Requested cleanu
 - [ ] Passes `sidebar-polish` section 5 checklist.
 - [ ] If collapse/rail exists, passes section 6.5 checklist.
 - [ ] No nav/a11y regression.
+
+## Progress (2026-12-22)
+- Implemented in `crates/app/src/app.rs` + `crates/app/assets/app.css`.
+- Removed dead `fgc-nav__soon` milestone markup/CSS (all 7 destinations are implemented); added `aria_expanded` to the collapse toggle; footer regrouped into a status row plus a report/version meta row.
+- Header, page header and footer now all use `--sb-band` (64px) so their midlines match the main top bar; `.fgc-nav` gap is 0 so rows touch; nav rows use symmetric `--sb-inset` padding; nav/toggle icons use `stroke-width: 1.5`; reduced-motion block widened to `.fgc-app, .fgc-app *`.
+- Collapse rail fix: the sidebar separator moved from `border-right` to an inset box-shadow (keeps content width exactly `--sidebar-width-icon`), collapsed rows use `gap: 0`/`justify-content: flex-start`, and the faded label is absolutely positioned so it leaves the flex layout and the icon stays on the `--sb-spine`.
+- Verified: `cargo fmt --all -- --check`, `cargo check -p fgc-app --all-targets`, `cargo clippy -p fgc-app --all-targets -- -D warnings` clean. Geometry harness (Playwright, `.gridlines/`) measured spine 32px, textX 54px, toggle centre 32px collapsed / 224px open, nav item + icon centre 32px, drift 0.00.
+- Pending: owner manual UI QA, then commit.
