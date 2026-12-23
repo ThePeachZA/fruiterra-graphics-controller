@@ -59,6 +59,10 @@ on Tokio.
 - **Settings** - overlay port, remote access, asset URL mode, display options,
   project folder and overlay-folder overrides. Timer settings live in the
   floating timer widget.
+- **Updates** - the app checks GitHub for a newer release and, for per-user
+  installer builds, can download, verify and install it: the app closes, the
+  installer runs silently and the app reopens on the new version. Portable and
+  per-machine installs link to the release page instead.
 
 ## Overlays
 
@@ -272,7 +276,9 @@ directory is shown above; the old spreadsheets are not read or modified.
 
 - Windows x64 only.
 - No import from the earlier Google Sheets-based workflow.
-- No bracket overlay, desktop undo/redo, presets, auto-update or custom points.
+- No bracket overlay, desktop undo/redo, presets or custom points.
+- Only per-user installer builds can update themselves; portable and per-machine
+  installs link to the release page instead.
 - LAN overlay pages are unauthenticated; use a trusted network or Tailscale.
 - Releases are unsigned, so Windows SmartScreen may warn on first run.
 

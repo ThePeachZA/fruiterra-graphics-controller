@@ -65,11 +65,28 @@ No project is loaded yet. Continue with [Quick Start](Quick-Start).
 
 ## Update
 
-Install the newer build over the old one. Your project data is stored outside
-the install folder, so it is kept. Close the app before installing an update.
+The app checks for a newer release on start-up and when you select **Check
+now** in **Settings → Updates**. When one is published, the sidebar shows an
+**Update available** notice with the new version.
 
-For the portable build, replace the old folder with the new one. Keep your data
-folder untouched.
+If your copy was installed with the installer for your user, the notice also
+offers **Install update**. The app then:
+
+1. downloads the new installer and checks it against the release checksums,
+2. closes itself, runs the installer silently, and
+3. reopens on the new version.
+
+The app closes for a few seconds while the installer runs, and your project
+data is never touched: it lives outside the install folder.
+
+Portable copies, per-machine installs and development builds cannot update
+themselves. Those notices link to the release page instead, so you can
+download the new build by hand.
+
+You can always update manually: install the newer build over the old one. Your
+project data is stored outside the install folder, so it is kept. Close the app
+before installing an update. For the portable build, replace the old folder
+with the new one. Keep your data folder untouched.
 
 ## Uninstall
 

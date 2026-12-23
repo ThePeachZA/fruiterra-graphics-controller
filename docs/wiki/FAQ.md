@@ -143,8 +143,13 @@ The build is unsigned. Verify the download against `SHA256SUMS.txt`, then choose
 
 ### Does it update itself?
 
-No. Download a newer release and install it over the old version. Your project
-data is kept.
+Yes, if your copy was installed with the installer for your user. The app
+notifies you when a newer release is published and can download, check and
+install it for you. The app closes for a few seconds during the install and
+reopens on the new version.
+
+Portable copies and per-machine installs cannot update themselves; they link to
+the release page instead. See [Installation](Installation) for the full flow.
 
 ### Does it run on macOS or Linux?
 

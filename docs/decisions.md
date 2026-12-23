@@ -1920,3 +1920,87 @@ implementing its own rules. Requiring real activity avoids the opposite failure,
 where generating a bracket immediately made an untouched event look live, and
 ignoring structural byes keeps a large bracket from appearing to have started
 before anyone plays.
+
+### D29 - The updater trusts GitHub releases and verifies every download before it runs
+
+**Decision.** The updater reads the newest release from the GitHub Releases API.
+It selects the installer asset by exact name, checks the published size, and
+verifies the downloaded bytes against both `SHA256SUMS.txt` from the same
+release and the per-asset digest in the API response. The download is written to
+a `.part` file and renamed only after the hash matches; the installer is never
+staged, handed to a script, or run from anything but the verified file. The
+digests are cross-checked against each other, so a release whose checksum file
+and API digest disagree is refused.
+
+**Reason.** The app installs software without a signature today, so the
+checksum is the only thing standing between a user and a tampered installer.
+Verifying before the rename, and only ever handing over the renamed file,
+makes the rule structural instead of procedural: there is no code path that
+runs an unverified file, even if a later step forgets to check. Cross-checking
+two independent copies of the same hash catches a release that publishes a
+checksum file and a digest that do not agree, which is the shape a tampered or
+mistaken release takes.
+
+### D30 - The app cannot install over itself; the install runs from a detached handoff script
+
+**Decision.** A running executable cannot be replaced on Windows, so the app
+does not try. It stages the verified installer under the app data folder,
+writes a small PowerShell handoff script with explicit parameters, starts that
+script detached, saves the project, and exits. The script waits for the app
+process to end, runs the installer silently with the install directory as the
+last argument, writes a result file, and starts the app again in both
+outcomes. On the next launch the app reads and deletes the result file.
+
+**Reason.** Installing in-process would fail on the file lock of the running
+executable and would leave a half-written install behind. A detached script
+also survives the app exiting, which is the only way to replace the file that
+is currently running. The result file is what turns "the app closed" into a
+verifiable outcome: the next launch can say the update finished, and can say
+honestly that it did not.
+
+### D31 - Only per-user installer builds can update themselves
+
+**Decision.** The updater checks the per-user uninstall entry in the registry
+and confirms that the running executable sits inside the registered install
+directory. That combination is the only case that can install itself. Portable
+builds, per-machine installs, an install the app cannot identify, and
+development builds stay notification-only and link to the release page. The app
+never guesses: an install it cannot identify is reported as unknown, not as
+portable.
+
+**Reason.** Auto-installing into the wrong directory is the failure that would
+actually break a user's machine, and the wording in the notice has to be true
+as well as safe. The portable build has no installer to run, and a per-machine
+install needs elevated rights the app does not ask for. Saying "portable" when
+the truth is "unknown" would send users to download a build they cannot use.
+
+### D32 - An update never rolls back
+
+**Decision.** There is no backup subsystem. A failure before the installer
+writes anything leaves the previous install untouched, which is the common
+case. A failure in the middle of the install is repaired by running the staged
+installer again, which installs over the existing copy. The installer is never
+removed and the install is never recreated from scratch, and project data in
+`%APPDATA%` is never touched by an install or an uninstall.
+
+**Reason.** A rollback promise needs a backup, a restore path and a test for
+both, and none of that exists yet. Promising it would mean claiming a
+guarantee the app cannot keep. Keeping the staged installer until the result is
+known gives the user a way forward that does not depend on the app being able
+to repair itself.
+
+### D33 - An interrupted update attempt is recorded on disk and never silent
+
+**Decision.** Before the handoff script starts, the app writes an attempt
+marker with the version it tried to install. On the next launch the marker and
+the result file are reconciled: a matching result is consumed and the attempt
+is reported, a marker without a result is reported as an update that did not
+finish, and a new attempt is refused while a marker is present. A marker older
+than thirty minutes can be cleared from the notice, which is long enough to be
+past the point where the handoff script or the installer could still be
+running.
+
+**Reason.** Without the marker, an update that was interrupted looks exactly
+like an update that never happened, and the app would happily start a second
+one while the first installer was still running. The age bound is what makes it
+safe to offer a way out: clearing it early could race a live installer.

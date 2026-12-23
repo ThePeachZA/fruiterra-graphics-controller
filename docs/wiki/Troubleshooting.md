@@ -47,6 +47,19 @@
 | Hours are showing when I want total minutes | Turn **Show hours** off in Timer settings. The bundled `timer.html` then folds hours into the minutes, so `01:12:00` appears as `72:00`. Turn it back on to restore hour digits. |
 | Overlay text looks different from older graphics | Version 1 uses Archivo behind the `FGC Display*` family names. The layout is unchanged; the typeface is not Apotek. |
 
+## Updating
+
+| Problem | What to do |
+|---|---|
+| The app closed itself | The app closes for a few seconds while the installer runs. It reopens by itself when the install finishes. |
+| The app says the update did not finish | The update was interrupted. Open **Settings → Updates**. When **Try again** is offered, use it; otherwise run the saved installer by hand. |
+| The installer did not finish | **Settings → Updates** shows the folder the installer was saved in. Copy the path and run the installer yourself. The installed version keeps working either way. |
+| The download failed | Check the internet connection and try again. A partial download is deleted for you. |
+| The downloaded file was rejected | The download did not match the release checksum, so it was discarded and nothing was installed. Try again. |
+| No update notice appears | Turn on **Check for updates on start-up** in **Settings → Updates**, then select **Check now**. |
+| There is no install button | Only per-user installer builds can update themselves. Portable and per-machine installs link to the release page instead. |
+| Nothing else seems to change after an update | Your project data lives outside the install folder and is never replaced by an update. |
+
 ## Getting help
 
 When reporting a problem, include:

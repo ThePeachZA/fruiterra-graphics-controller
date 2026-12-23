@@ -91,6 +91,33 @@ Bearer `/control` requests remain loopback-only; the remote page signs its write
 with HMAC instead of sending the password. See [Local control](Local-Control)
 for the request contract and client examples.
 
+## Updates
+
+The third tab, **Updates**, checks GitHub for a newer release.
+
+| Row | What it shows |
+|---|---|
+| **Check for updates on start-up** | Whether the app checks for a release when it opens. |
+| **Installed version** | The version you are running. |
+| **Latest release** | The newest published release, or the reason the check failed. |
+| **Install type** | Whether this copy can install updates itself, or why it cannot. |
+
+**Check now** runs the check on demand. When a newer release exists, the
+sidebar shows an **Update available** notice.
+
+If your copy can update itself, **Download and install** appears. The app
+downloads the new installer, checks it against the release checksums, closes
+itself, runs the installer and reopens on the new version. The sidebar notice
+shows the download progress and lets you cancel before the install starts.
+
+If your copy cannot update itself — a portable build, a per-machine install, or
+an install the app cannot identify — the notice links to the release page and
+**Settings → Updates** explains why.
+
+When an install fails, **Settings → Updates** shows what went wrong and, if the
+installer was saved, its folder path with a **Copy path** button. Run that
+installer by hand to finish the update.
+
 ## Related pages
 
 - [Overlays in OBS](Overlays-in-OBS)
