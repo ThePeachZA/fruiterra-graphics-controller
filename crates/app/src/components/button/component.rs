@@ -71,6 +71,7 @@ pub fn Button(
     onmousedown: Option<EventHandler<MouseEvent>>,
     onmouseup: Option<EventHandler<MouseEvent>>,
     onkeydown: Option<EventHandler<KeyboardEvent>>,
+    onfocus: Option<EventHandler<FocusEvent>>,
     children: Element,
 ) -> Element {
     let base = attributes!(button {
@@ -99,6 +100,11 @@ pub fn Button(
             },
             onkeydown: move |event| {
                 if let Some(f) = &onkeydown {
+                    f.call(event);
+                }
+            },
+            onfocus: move |event| {
+                if let Some(f) = &onfocus {
                     f.call(event);
                 }
             },

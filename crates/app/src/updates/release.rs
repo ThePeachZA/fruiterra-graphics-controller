@@ -8,6 +8,9 @@
 //!
 //! QA/test seam: `FGC_UPDATE_CHECK_URL` replaces the releases endpoint (for
 //! example with a local fixture server). It is not used in normal operation.
+//!
+//! Phase 2 staging helpers live in the sibling modules; this module keeps the
+//! phase-1 public API unchanged.
 
 use std::time::Duration;
 
@@ -17,13 +20,18 @@ use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
 pub const RELEASES_URL: &str =
     "https://api.github.com/repos/ThePeachZA/fruiterra-graphics-controller/releases/latest";
 
+/// Canonical latest-release page used when the exact release URL is not
+/// persisted (for example after a failed next-launch install result).
+pub const LATEST_RELEASE_URL: &str =
+    "https://github.com/ThePeachZA/fruiterra-graphics-controller/releases/latest";
+
 /// QA/test seam: environment variable that overrides the release endpoint.
 const UPDATE_CHECK_URL_ENV: &str = "FGC_UPDATE_CHECK_URL";
 
 /// User agent sent with the release request.
 ///
 /// The GitHub API rejects requests that do not identify a user agent.
-const USER_AGENT: &str = "fruiterra-graphics-controller";
+pub(crate) const USER_AGENT: &str = "fruiterra-graphics-controller";
 
 /// Timeout applied to a single release check.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
@@ -44,6 +52,9 @@ pub struct ReleaseAsset {
     pub size: u64,
     /// Download URL.
     pub url: String,
+    /// GitHub's SHA-256 digest in `sha256:<hex>` form, when the API provides it.
+    // phase 2 cross-checks this against `SHA256SUMS.txt`.
+    pub digest: Option<String>,
 }
 
 /// The latest published release as reported by GitHub.
@@ -275,10 +286,17 @@ fn parse_release(value: &serde_json::Value) -> Result<ReleaseInfo, String> {
                         .get("size")
                         .and_then(serde_json::Value::as_u64)
                         .unwrap_or(0);
+                    let digest = entry
+                        .get("digest")
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::trim)
+                        .filter(|digest| !digest.is_empty())
+                        .map(str::to_owned);
                     Some(ReleaseAsset {
                         name: name.to_owned(),
                         size,
                         url: url.to_owned(),
+                        digest,
                     })
                 })
                 .collect()
@@ -451,7 +469,13 @@ mod tests {
                 {
                     "name": "fruiterra-gc-1.2.0-setup.exe",
                     "size": 123456,
-                    "browser_download_url": "https://example.test/setup.exe"
+                    "browser_download_url": "https://example.test/setup.exe",
+                    "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                },
+                {
+                    "name": "SHA256SUMS.txt",
+                    "size": 200,
+                    "browser_download_url": "https://example.test/SHA256SUMS.txt"
                 }
             ]
         });
@@ -466,10 +490,16 @@ mod tests {
         );
         assert_eq!(info.notes, "Adds update checks.");
         assert_eq!(info.published_at, "2026-12-01T10:00:00Z");
-        assert_eq!(info.assets.len(), 1);
+        assert_eq!(info.assets.len(), 2);
         assert_eq!(info.assets[0].name, "fruiterra-gc-1.2.0-setup.exe");
         assert_eq!(info.assets[0].size, 123456);
         assert_eq!(info.assets[0].url, "https://example.test/setup.exe");
+        assert_eq!(
+            info.assets[0].digest.as_deref(),
+            Some("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        );
+        assert_eq!(info.assets[1].name, "SHA256SUMS.txt");
+        assert_eq!(info.assets[1].digest, None);
     }
 
     #[test]

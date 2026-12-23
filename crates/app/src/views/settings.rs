@@ -1,38 +1,25 @@
 //! Settings destination: access, control, and project defaults.
 
 use dioxus::prelude::*;
+use dioxus_icons::lucide::CircleAlert;
 use fgc_server::ServerStatus;
 
+use crate::app::UpdateProgressTrack;
 use crate::assets_io::format_bytes;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
+use crate::components::focus_element_later_if_lost;
 use crate::components::input::Input;
 use crate::components::switch::Switch;
 use crate::components::{Field, KeyValue, KeyValues, Panel, ToggleRow};
 use crate::remote_access;
-use crate::state::AppStore;
+use crate::state::{
+    AppStore, SettingsTab, UPDATE_CHECK_FAILED_MESSAGE, UpdateAttemptState, UpdateFailureStage,
+    UpdatePromptOrigin, install_type_full, install_type_value, update_progress_percent,
+};
 use crate::tailscale::{TailscaleState, TailscaleStatus};
 use crate::updates::{UpdateStatus, release_note_line};
 use crate::views::overlay::copy_to_clipboard;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SettingsSection {
-    Access,
-    Project,
-    Updates,
-}
-
-impl SettingsSection {
-    const ALL: [Self; 3] = [Self::Access, Self::Project, Self::Updates];
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Access => "Access & control",
-            Self::Project => "Project",
-            Self::Updates => "Updates",
-        }
-    }
-}
 
 /// Editable settings that are live in milestone M4 and M5.
 #[component]
@@ -45,6 +32,9 @@ pub fn SettingsView() -> Element {
     let busy = store.asset_busy();
     let cleanup_allowed = store.cleanup_allowed();
     let update_status = store.update_status();
+    let update_attempt = store.update_attempt();
+    let update_check_failed = store.update_check_failed();
+    let install_kind = store.install_kind();
 
     let mut confirm_backup = use_signal(|| false);
     let mut reveal_control_token = use_signal(|| false);
@@ -113,15 +103,54 @@ pub fn SettingsView() -> Element {
     );
     let tailscale_remedy = tailscale.as_ref().and_then(crate::tailscale::remedy);
 
-    let mut section = use_signal(|| SettingsSection::Access);
-    let active = *section.read();
+    let active = store.settings_tab();
+    let cancel_focused = use_signal(|| false);
+    let previous_attempt = use_signal(|| UpdateAttemptState::Idle);
+
+    use_effect(move || {
+        let current = store.update_attempt();
+        let previous = previous_attempt.peek().clone();
+        if previous != current {
+            let mut slot = previous_attempt;
+            slot.set(current.clone());
+        }
+        if matches!(current, UpdateAttemptState::Downloading { .. }) {
+            if !matches!(previous, UpdateAttemptState::Downloading { .. }) {
+                let mut slot = cancel_focused;
+                slot.set(false);
+            }
+            return;
+        }
+        if !matches!(previous, UpdateAttemptState::Downloading { .. }) {
+            return;
+        }
+        let focused = *cancel_focused.peek();
+        {
+            let mut slot = cancel_focused;
+            slot.set(false);
+        }
+        if !focused {
+            return;
+        }
+        let target = match &current {
+            UpdateAttemptState::Cancelled { .. } => "fgc-settings-update-install",
+            UpdateAttemptState::Failed { .. } | UpdateAttemptState::DidNotComplete { .. } => {
+                "fgc-settings-update-try-again"
+            }
+            UpdateAttemptState::Verified { .. } | UpdateAttemptState::Installing { .. } => {
+                "fgc-settings-update-release"
+            }
+            _ => return,
+        };
+        focus_element_later_if_lost("fgc-settings-update-cancel", target);
+    });
 
     use_effect(move || store.refresh_unused());
 
     rsx! {
         div { class: "fgc-view fgc-settings",
             div { class: "fgc-tabs", role: "tablist", aria_label: "Settings sections",
-                for item in SettingsSection::ALL {
+                for item in SettingsTab::ALL {
                     button {
                         r#type: "button",
                         role: "tab",
@@ -129,14 +158,14 @@ pub fn SettingsView() -> Element {
                         aria_selected: if active == item { "true" } else { "false" },
                         aria_controls: "settings-panel",
                         tabindex: if active == item { "0" } else { "-1" },
-                        onclick: move |_| section.set(item),
+                        onclick: move |_| store.set_settings_tab(item),
                         "{item.label()}"
                     }
                 }
             }
 
             div { id: "settings-panel", role: "tabpanel", class: "fgc-settings__panel",
-            if active == SettingsSection::Access {
+            if active == SettingsTab::Access {
             div { class: "fgc-stack",
             Panel {
                 title: "Remote access".to_owned(),
@@ -347,7 +376,7 @@ pub fn SettingsView() -> Element {
             }
             }
 
-            if active == SettingsSection::Project {
+            if active == SettingsTab::Project {
             div { class: "fgc-stack",
             Panel {
                 title: "Asset storage".to_owned(),
@@ -413,7 +442,7 @@ pub fn SettingsView() -> Element {
             }
             }
 
-            if active == SettingsSection::Updates {
+            if active == SettingsTab::Updates {
             div { class: "fgc-stack",
             Panel {
                 title: "Updates".to_owned(),
@@ -436,28 +465,27 @@ pub fn SettingsView() -> Element {
                     }
                     KeyValue {
                         label: "Latest release".to_owned(),
-                        value: update_state_label(&update_status),
+                        value: latest_release_label(
+                            &update_status,
+                            &update_attempt,
+                            update_check_failed,
+                        ),
+                    }
+                    KeyValue {
+                        label: "Install type".to_owned(),
+                        value: install_type_value(&install_kind).to_owned(),
                     }
                 }
-                div { class: "fgc-actions",
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        size: ButtonSize::Lg,
-                        disabled: matches!(&update_status, UpdateStatus::Checking),
-                        onclick: move |_| store.refresh_update(),
-                        "Check now"
-                    }
-                    if let UpdateStatus::Available { url, .. } = update_status.clone() {
-                        Button {
-                            variant: ButtonVariant::Primary,
-                            size: ButtonSize::Lg,
-                            aria_label: "View release on GitHub".to_owned(),
-                            onclick: move |_| crate::app::open_external_url(&url),
-                            "View release"
-                        }
-                    }
+                if !install_kind.is_installable()
+                    && matches!(update_status, UpdateStatus::Available { .. })
+                {
+                    p { class: "fgc-note", "{install_type_full(&install_kind)}" }
                 }
-                if let Some(line) = update_status_line(&update_status) {
+                UpdatesAttemptBlock { cancel_focused }
+                UpdateFailureBlock {}
+                UpdateDryRunBlock {}
+                UpdatesActionRow {}
+                if let Some(line) = update_panel_status_line(&update_status, &update_attempt) {
                     p {
                         class: if update_status.is_available() {
                             "fgc-note fgc-updates-status fgc-updates-status--available"
@@ -552,29 +580,365 @@ pub fn SettingsView() -> Element {
     }
 }
 
-/// Short state value for the "Latest release" row.
-fn update_state_label(status: &UpdateStatus) -> String {
-    match status {
-        UpdateStatus::Idle => "Not checked yet".to_owned(),
-        UpdateStatus::Checking => "Checking…".to_owned(),
-        UpdateStatus::UpToDate { latest, .. } => format!("v{latest} (up to date)"),
-        UpdateStatus::Available { latest, .. } => format!("v{latest}"),
-        UpdateStatus::Failed { .. } => "Could not check".to_owned(),
+/// Value for the "Latest release" row.
+fn latest_release_label(
+    status: &UpdateStatus,
+    attempt: &UpdateAttemptState,
+    check_failed: bool,
+) -> String {
+    match attempt {
+        UpdateAttemptState::Confirming { version }
+        | UpdateAttemptState::Downloading { version, .. }
+        | UpdateAttemptState::Verified { version, .. }
+        | UpdateAttemptState::Installing { version }
+        | UpdateAttemptState::Cancelled { version }
+        | UpdateAttemptState::DidNotComplete { version, .. } => format!("v{version}"),
+        UpdateAttemptState::Failed { version, .. } if !version.is_empty() => {
+            format!("v{version}")
+        }
+        UpdateAttemptState::Idle if check_failed => "Could not check".to_owned(),
+        UpdateAttemptState::Failed { .. } => "Could not check".to_owned(),
+        UpdateAttemptState::Idle => match status {
+            UpdateStatus::Idle => "Not checked yet".to_owned(),
+            UpdateStatus::Checking => "Checking…".to_owned(),
+            UpdateStatus::UpToDate { latest, .. } => format!("v{latest} (up to date)"),
+            UpdateStatus::Available { latest, .. } => format!("v{latest}"),
+            UpdateStatus::Failed { .. } => "Could not check".to_owned(),
+        },
     }
 }
 
-/// Detail line for the status paragraph, or `None` when no line is shown.
-///
-/// Only an available release (its first release-note line) and a failed check
-/// (its failure message) render the live region; idle, checking and up-to-date
-/// states rely on the state row alone.
-fn update_status_line(status: &UpdateStatus) -> Option<String> {
+/// Release-note/status line for the Updates panel, including cancelled.
+fn update_panel_status_line(status: &UpdateStatus, attempt: &UpdateAttemptState) -> Option<String> {
+    if matches!(attempt, UpdateAttemptState::Cancelled { .. }) {
+        return Some("Download cancelled. Nothing was installed.".to_owned());
+    }
     match status {
         UpdateStatus::Available { notes, .. } => {
             Some(release_note_line(notes).unwrap_or_else(|| status.summary()))
         }
-        UpdateStatus::Failed { message } => Some(message.clone()),
-        UpdateStatus::Idle | UpdateStatus::Checking | UpdateStatus::UpToDate { .. } => None,
+        UpdateStatus::Idle
+        | UpdateStatus::Checking
+        | UpdateStatus::UpToDate { .. }
+        | UpdateStatus::Failed { .. } => None,
+    }
+}
+
+#[component]
+fn UpdatesAttemptBlock(cancel_focused: Signal<bool>) -> Element {
+    let store = use_context::<AppStore>();
+    match store.update_attempt() {
+        UpdateAttemptState::Downloading {
+            version,
+            received,
+            total,
+        } => {
+            let percent = update_progress_percent(received, total);
+            let total_bytes = total.unwrap_or(0);
+            let meta = format!(
+                "{} / {} · {percent}%",
+                format_bytes(received),
+                format_bytes(total_bytes)
+            );
+            let aria_text = format!(
+                "{} of {}, {percent} percent",
+                format_bytes(received),
+                format_bytes(total_bytes)
+            );
+            let cancel_label = format!("Cancel download of v{version}");
+            rsx! {
+                div { class: "fgc-updates-attempt",
+                    div { role: "status", aria_live: "polite", aria_atomic: "true",
+                        h3 { "Downloading v{version}" }
+                    }
+                    p { class: "fgc-mono", "{meta}" }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent,
+                        busy: true,
+                        valuetext: aria_text,
+                    }
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
+                        r#type: "button",
+                        id: "fgc-settings-update-cancel",
+                        aria_label: cancel_label,
+                        title: format!("Cancel download of v{version}"),
+                        onfocus: move |_| {
+                            let mut slot = cancel_focused;
+                            slot.set(true);
+                        },
+                        onclick: move |_| store.cancel_download(),
+                        "Cancel download"
+                    }
+                }
+            }
+        }
+        UpdateAttemptState::Verified { version, .. } => {
+            let announcement = format!("v{version} is ready to install.");
+            rsx! {
+                div { class: "fgc-updates-attempt",
+                    div { role: "status", aria_live: "polite", aria_atomic: "true",
+                        h3 { "Download verified" }
+                        p { class: "fgc-note", "{announcement}" }
+                    }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent: 100,
+                        busy: false,
+                        valuetext: "100 percent".to_owned(),
+                    }
+                }
+            }
+        }
+        UpdateAttemptState::Installing { version } => {
+            let announcement = format!("Installing v{version}. The app will now close.");
+            rsx! {
+                div { class: "fgc-updates-attempt",
+                    div {
+                        role: "status",
+                        aria_live: "polite",
+                        aria_atomic: "true",
+                        aria_label: announcement,
+                        h3 { "Installing…" }
+                        p { class: "fgc-note", "The app will now close." }
+                    }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent: 100,
+                        busy: false,
+                        valuetext: "100 percent".to_owned(),
+                    }
+                }
+            }
+        }
+        _ => rsx! {},
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct FailureView {
+    stage: UpdateFailureStage,
+    message: String,
+    installer_path: Option<std::path::PathBuf>,
+    marker_age: Option<std::time::Duration>,
+}
+
+fn failure_view(
+    status: &UpdateStatus,
+    attempt: &UpdateAttemptState,
+    check_failed: bool,
+) -> Option<FailureView> {
+    match attempt {
+        UpdateAttemptState::Failed {
+            stage,
+            message,
+            installer_path,
+            ..
+        } => Some(FailureView {
+            stage: *stage,
+            message: message.clone(),
+            installer_path: installer_path.clone(),
+            marker_age: None,
+        }),
+        UpdateAttemptState::DidNotComplete {
+            version,
+            marker_age,
+            installer_path,
+        } => Some(FailureView {
+            stage: UpdateFailureStage::Install,
+            message: format!(
+                "The update to v{version} did not complete. Your current version is still installed."
+            ),
+            installer_path: installer_path.clone(),
+            marker_age: Some(*marker_age),
+        }),
+        UpdateAttemptState::Idle | UpdateAttemptState::Cancelled { .. }
+            if check_failed || matches!(status, UpdateStatus::Failed { .. }) =>
+        {
+            Some(FailureView {
+                stage: UpdateFailureStage::Check,
+                message: UPDATE_CHECK_FAILED_MESSAGE.to_owned(),
+                installer_path: None,
+                marker_age: None,
+            })
+        }
+        _ => None,
+    }
+}
+
+#[component]
+fn UpdateFailureBlock() -> Element {
+    let store = use_context::<AppStore>();
+    let status = store.update_status();
+    let attempt = store.update_attempt();
+    let check_failed_flag = store.update_check_failed();
+    let Some(view) = failure_view(&status, &attempt, check_failed_flag) else {
+        return rsx! {};
+    };
+    let heading = if view.stage == UpdateFailureStage::Check {
+        "Update check failed"
+    } else {
+        "Update failed"
+    };
+    let path_text = view
+        .installer_path
+        .as_ref()
+        .map(|path| path.display().to_string());
+    let copy_value = path_text.clone();
+    let young_marker = view
+        .marker_age
+        .is_some_and(|age| age < crate::updates::handoff::STALE_ATTEMPT_MIN_AGE);
+    rsx! {
+        div { class: "fgc-updates-failure", role: "alert",
+            div { class: "fgc-inline",
+                span { aria_hidden: "true", CircleAlert { size: 18 } }
+                h3 { "{heading}" }
+            }
+            KeyValues {
+                KeyValue {
+                    label: "Failed stage".to_owned(),
+                    value: view.stage.label().to_owned(),
+                }
+            }
+            p { class: "fgc-note", "{view.message}" }
+            if young_marker {
+                p { class: "fgc-note",
+                    "An update is still in progress. Wait a few minutes and try again."
+                }
+            }
+            if let Some(path) = path_text {
+                p { class: "fgc-note",
+                    "The installer is saved at "
+                    code { class: "fgc-updates-failure__path", "{path}" }
+                    " — run it to finish."
+                }
+                if let Some(value) = copy_value {
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        size: ButtonSize::Lg,
+                        r#type: "button",
+                        onclick: move |_| {
+                            copy_to_clipboard(&value);
+                            store.notify("Installer path copied.");
+                        },
+                        "Copy path"
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn UpdateDryRunBlock() -> Element {
+    let store = use_context::<AppStore>();
+    let Some(command) = store.dry_run_command() else {
+        return rsx! {};
+    };
+    rsx! {
+        div { class: "fgc-updates-attempt",
+            p { class: "fgc-note", "Dry run — the command that would have run:" }
+            code { class: "fgc-code", "{command}" }
+        }
+    }
+}
+
+#[component]
+fn UpdatesActionRow() -> Element {
+    let store = use_context::<AppStore>();
+    let status = store.update_status();
+    let attempt = store.update_attempt();
+    let install_kind = store.install_kind();
+    let available = store.available_release();
+    let release_url = store.current_update_release_url();
+    let check_disabled = store.check_now_disabled();
+    let active = attempt.is_active();
+    let did_not_complete = matches!(attempt, UpdateAttemptState::DidNotComplete { .. });
+    let stalled_retryable = matches!(
+        &attempt,
+        UpdateAttemptState::DidNotComplete { marker_age, .. }
+            if *marker_age >= crate::updates::handoff::STALE_ATTEMPT_MIN_AGE
+    );
+    let attempt_failed = matches!(
+        &attempt,
+        UpdateAttemptState::Failed { stage, .. } if *stage != UpdateFailureStage::Check
+    );
+    let check_failed = store.update_check_failed()
+        || matches!(
+            attempt,
+            UpdateAttemptState::Failed {
+                stage: UpdateFailureStage::Check,
+                ..
+            }
+        )
+        || matches!(
+            (&attempt, &status),
+            (
+                UpdateAttemptState::Idle | UpdateAttemptState::Cancelled { .. },
+                UpdateStatus::Failed { .. }
+            )
+        );
+    let installable = install_kind.is_installable();
+    let show_view_release = release_url.is_some()
+        && (available.is_some() || !matches!(attempt, UpdateAttemptState::Idle) || check_failed);
+    rsx! {
+        div { class: "fgc-actions",
+            if stalled_retryable {
+                Button {
+                    variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    id: "fgc-settings-update-try-again",
+                    onclick: move |_| store.retry_stalled_attempt_from(UpdatePromptOrigin::Settings),
+                    "Try again"
+                }
+            } else if !active && attempt_failed {
+                Button {
+                    variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    id: "fgc-settings-update-try-again",
+                    disabled: available.is_none(),
+                    onclick: move |_| store.request_update_from(UpdatePromptOrigin::Settings),
+                    "Try again"
+                }
+            } else if !active
+                && !did_not_complete
+                && !check_failed
+                && available.is_some()
+                && installable
+            {
+                Button {
+                    variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    id: "fgc-settings-update-install",
+                    onclick: move |_| store.request_update_from(UpdatePromptOrigin::Settings),
+                    "Download and install"
+                }
+            }
+            Button {
+                variant: ButtonVariant::Outline,
+                size: ButtonSize::Lg,
+                r#type: "button",
+                disabled: check_disabled,
+                onclick: move |_| store.refresh_update(),
+                "Check now"
+            }
+            if show_view_release && let Some(url) = release_url {
+                Button {
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    id: "fgc-settings-update-release",
+                    aria_label: "View release on GitHub".to_owned(),
+                    onclick: move |_| crate::app::open_external_url(&url),
+                    "View release"
+                }
+            }
+        }
     }
 }
 

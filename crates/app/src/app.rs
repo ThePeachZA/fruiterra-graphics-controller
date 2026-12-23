@@ -2,8 +2,9 @@
 
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{
-    CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, PanelLeftClose, PanelLeftOpen, Pause,
-    Play, Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
+    Check, CircleAlert, CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, PanelLeftClose,
+    PanelLeftOpen, Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Square, Trophy,
+    UsersRound,
 };
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use fgc_core::{TimerAlignment, TimerMode};
@@ -11,19 +12,23 @@ use fgc_protocol::TimerActionDto;
 use fgc_server::ControlTimerCommand;
 use tokio::sync::mpsc;
 
+use crate::assets_io::format_bytes;
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
+use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
 use crate::components::toast::ToastProvider;
-use crate::components::{Field, ToggleRow};
-use crate::state::AppStore;
+use crate::components::{Field, ToggleRow, focus_element_later, focus_element_later_if_lost};
+use crate::state::{
+    AppStore, UpdateAttemptState, UpdateFailureStage, UpdatePromptOrigin, install_type_short,
+    update_progress_percent,
+};
 use crate::status::{status_text, status_tone};
 use crate::theme::Destination;
 use crate::timer::{
     TimerController, TimerState, broadcast_tick, format_clock, join_time, parse_non_negative,
     send_timer_action, split_time, target_countdown_script,
 };
-use crate::updates::UpdateStatus;
 use crate::views::DestinationView;
 
 const DX_THEME_CSS: Asset = asset!("/assets/dx-components-theme.css");
@@ -80,6 +85,14 @@ const FONT_FACES: &str = r#"
 pub fn App() -> Element {
     let store = AppStore::use_store();
     use_context_provider(|| store);
+    // Keep a stalled attempt's age fresh so the age-gated reset appears when
+    // the marker reaches 30 minutes while the app stays open.
+    use_future(move || async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+            store.refresh_stalled_marker_age();
+        }
+    });
     // The timer lives above the destination switch so it keeps counting while
     // the operator visits another destination.
     let timer = TimerController::use_controller();
@@ -131,6 +144,10 @@ pub fn App() -> Element {
                     compact: compact_nav(),
                     on_navigate: move |next| destination.set(next),
                     on_toggle_compact: move |_| compact_nav.toggle(),
+                    on_open_updates: move |_| {
+                        destination.set(Destination::Settings);
+                        store.open_update_settings();
+                    },
                 }
                 main { class: "fgc-main",
                     PageHeader { destination: destination() }
@@ -141,6 +158,7 @@ pub fn App() -> Element {
                 }
                 FloatingTimer {}
             }
+            UpdateConfirmationDialog { compact: compact_nav() }
         }
     }
 }
@@ -152,6 +170,7 @@ fn Sidebar(
     compact: bool,
     on_navigate: EventHandler<Destination>,
     on_toggle_compact: EventHandler<()>,
+    on_open_updates: EventHandler<()>,
 ) -> Element {
     let store = use_context::<AppStore>();
     let status = store.server().status();
@@ -206,7 +225,7 @@ fn Sidebar(
                     }
                 }
             }
-            SidebarUpdateNotice {}
+            SidebarUpdateNotice { compact, on_open_updates }
             div { class: "fgc-sidebar__footer",
                 div { class: "fgc-sidebar__footer-row",
                     div { class: "fgc-sidebar__status", title: "{label}",
@@ -288,54 +307,899 @@ fn ErrorBanner() -> Element {
     }
 }
 
+enum SidebarView {
+    Available {
+        version: String,
+        url: String,
+    },
+    Downloading {
+        version: String,
+        received: u64,
+        total: Option<u64>,
+    },
+    Verified {
+        version: String,
+    },
+    Installing {
+        version: String,
+    },
+    Failed {
+        stage: UpdateFailureStage,
+        message: String,
+        installer_path: Option<std::path::PathBuf>,
+        release_url: Option<String>,
+    },
+    DidNotComplete {
+        version: String,
+        marker_age: std::time::Duration,
+        release_url: Option<String>,
+    },
+    None,
+}
+
+fn sidebar_view(store: AppStore) -> SidebarView {
+    let attempt = store.update_attempt();
+    let dismissed = store.update_dismissed();
+    let fallback_url = store.current_update_release_url();
+    match attempt {
+        UpdateAttemptState::Idle
+        | UpdateAttemptState::Confirming { .. }
+        | UpdateAttemptState::Cancelled { .. }
+        | UpdateAttemptState::Failed {
+            stage: UpdateFailureStage::Check,
+            ..
+        } => {
+            if !dismissed && let Some((version, url)) = store.available_release() {
+                SidebarView::Available { version, url }
+            } else {
+                SidebarView::None
+            }
+        }
+        UpdateAttemptState::Downloading {
+            version,
+            received,
+            total,
+        } => SidebarView::Downloading {
+            version,
+            received,
+            total,
+        },
+        UpdateAttemptState::Verified { version, .. } => SidebarView::Verified { version },
+        UpdateAttemptState::Installing { version } => SidebarView::Installing { version },
+        UpdateAttemptState::Failed {
+            stage,
+            version: _,
+            message,
+            installer_path,
+            release_url,
+        } => SidebarView::Failed {
+            stage,
+            message,
+            installer_path,
+            release_url: release_url.or(fallback_url),
+        },
+        UpdateAttemptState::DidNotComplete {
+            version,
+            marker_age,
+            installer_path: _,
+        } => SidebarView::DidNotComplete {
+            version,
+            marker_age,
+            release_url: fallback_url
+                .or_else(|| Some(crate::updates::LATEST_RELEASE_URL.to_owned())),
+        },
+    }
+}
+
+fn failure_sidebar_detail(
+    stage: UpdateFailureStage,
+    message: &str,
+    installer_path: Option<&std::path::Path>,
+) -> String {
+    if stage == UpdateFailureStage::Install && installer_path.is_some() {
+        "The installer did not finish. Open Updates for the saved installer.".to_owned()
+    } else {
+        message.to_owned()
+    }
+}
+
+fn sidebar_cancel_target(state: &UpdateAttemptState, compact: bool) -> Option<&'static str> {
+    match state {
+        UpdateAttemptState::Cancelled { .. } => Some(if compact {
+            "fgc-sidebar-update-action"
+        } else {
+            "fgc-sidebar-update-install"
+        }),
+        UpdateAttemptState::Failed {
+            stage,
+            installer_path,
+            ..
+        } => {
+            if *stage == UpdateFailureStage::Install && installer_path.is_some() {
+                Some("fgc-sidebar-update-open")
+            } else {
+                Some("fgc-sidebar-update-try-again")
+            }
+        }
+        UpdateAttemptState::DidNotComplete { marker_age, .. } => Some(
+            if *marker_age >= crate::updates::handoff::STALE_ATTEMPT_MIN_AGE {
+                "fgc-sidebar-update-try-again"
+            } else {
+                "fgc-sidebar-update-release"
+            },
+        ),
+        UpdateAttemptState::Verified { .. } | UpdateAttemptState::Installing { .. } => {
+            Some("fgc-sidebar-update-release")
+        }
+        _ => None,
+    }
+}
+
+fn open_release_url(url: &str) -> EventHandler<MouseEvent> {
+    let url = url.to_owned();
+    EventHandler::new(move |_| open_external_url(&url))
+}
+
 /// Condensed update notice pinned above the sidebar footer.
 #[component]
-fn SidebarUpdateNotice() -> Element {
+fn SidebarUpdateNotice(compact: bool, on_open_updates: EventHandler<()>) -> Element {
     let store = use_context::<AppStore>();
-    if store.update_dismissed() {
-        return rsx! {};
-    }
-    let UpdateStatus::Available { latest, url, .. } = store.update_status() else {
-        return rsx! {};
-    };
+    let installable = store.install_kind().is_installable();
+    let view = sidebar_view(store);
+    let cancel_focused = use_signal(|| false);
+    let previous_attempt = use_signal(|| UpdateAttemptState::Idle);
 
-    let action_label = format!("Update available: version v{latest} — open the release page");
-    let action_title = action_label.clone();
+    use_effect(move || {
+        let current = store.update_attempt();
+        let previous = previous_attempt.peek().clone();
+        if previous != current {
+            let mut slot = previous_attempt;
+            slot.set(current.clone());
+        }
+        if matches!(current, UpdateAttemptState::Downloading { .. }) {
+            if !matches!(previous, UpdateAttemptState::Downloading { .. }) {
+                let mut slot = cancel_focused;
+                slot.set(false);
+            }
+            return;
+        }
+        if !matches!(previous, UpdateAttemptState::Downloading { .. }) {
+            return;
+        }
+        let focused = *cancel_focused.peek();
+        {
+            let mut slot = cancel_focused;
+            slot.set(false);
+        }
+        if !focused {
+            return;
+        }
+        if let Some(target) = sidebar_cancel_target(&current, compact) {
+            focus_element_later_if_lost("fgc-sidebar-update-cancel", target);
+        }
+    });
 
-    rsx! {
-        div {
-            class: "fgc-sidebar__update",
-            role: "status",
-            aria_live: "polite",
-            aria_atomic: "true",
-            Button {
-                class: "fgc-sidebar__update-action",
-                variant: ButtonVariant::Ghost,
-                size: ButtonSize::Sm,
-                r#type: "button",
-                aria_label: action_label,
-                title: action_title,
-                onclick: move |_| open_external_url(&url),
-                span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
-                    CircleArrowUp { size: 20 }
-                }
-                span { class: "fgc-sidebar__update-copy",
-                    span { class: "fgc-sidebar__update-title", "Update available" }
-                    span { class: "fgc-sidebar__update-version fgc-mono", "v{latest}" }
+    if compact {
+        return match view {
+            SidebarView::None => rsx! {},
+            SidebarView::Available { version, url: _ } if installable => {
+                let label = format!("Download and install v{version}");
+                let label_title = label.clone();
+                rsx! {
+                    div { class: "fgc-sidebar__update",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: label,
+                            title: label_title,
+                            onclick: move |_| store.request_update_from(UpdatePromptOrigin::Sidebar),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                CircleArrowUp { size: 20 }
+                            }
+                        }
+                    }
                 }
             }
-            Button {
-                class: "fgc-sidebar__update-dismiss",
-                variant: ButtonVariant::Ghost,
-                size: ButtonSize::IconSm,
-                r#type: "button",
-                aria_label: "Dismiss update notice",
-                title: "Dismiss update notice",
-                onclick: move |_| store.dismiss_update_notice(),
-                span { aria_hidden: "true", "×" }
+            SidebarView::Available { version, url } => {
+                let explanation = install_type_short(&store.install_kind());
+                let label =
+                    format!("v{version} is available. Open the release page. {explanation}");
+                let label_title = label.clone();
+                rsx! {
+                    div { class: "fgc-sidebar__update",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: label,
+                            title: label_title,
+                            onclick: open_release_url(&url),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                CircleArrowUp { size: 20 }
+                            }
+                        }
+                    }
+                }
+            }
+            SidebarView::Downloading {
+                version,
+                received,
+                total,
+            } => {
+                let percent = update_progress_percent(received, total);
+                let label =
+                    format!("Downloading v{version}, {percent} percent. Open update settings.");
+                let label_title = label.clone();
+                rsx! {
+                    div { class: "fgc-sidebar__update",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: label,
+                            title: label_title,
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                RefreshCw { class: "fgc-update-spinner", size: 20 }
+                            }
+                        }
+                    }
+                }
+            }
+            SidebarView::Verified { version } => {
+                let label = format!("v{version} downloaded and verified. Open update settings.");
+                let label_title = label.clone();
+                rsx! {
+                    div { class: "fgc-sidebar__update",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: label,
+                            title: label_title,
+                            onclick: move |_| on_open_updates.call(()),
+                            span {
+                                class: "fgc-sidebar__update-icon",
+                                style: "color: var(--fgc-success);",
+                                aria_hidden: "true",
+                                Check { size: 20 }
+                            }
+                        }
+                    }
+                }
+            }
+            SidebarView::Installing { version } => {
+                let label = format!("Installing v{version}. The app will now close.");
+                let label_title = label.clone();
+                rsx! {
+                    div { class: "fgc-sidebar__update",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: label,
+                            title: label_title,
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                RefreshCw { class: "fgc-update-spinner", size: 20 }
+                            }
+                        }
+                    }
+                }
+            }
+            SidebarView::Failed { .. } => rsx! {
+                div { class: "fgc-sidebar__update fgc-sidebar__update--failed",
+                    Button {
+                        class: "fgc-sidebar__update-action",
+                        id: "fgc-sidebar-update-action",
+                        variant: ButtonVariant::Ghost,
+                        size: ButtonSize::Sm,
+                        r#type: "button",
+                        aria_label: "Update failed. Open update settings.",
+                        title: "Update failed. Open update settings.",
+                        onclick: move |_| on_open_updates.call(()),
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            CircleAlert { size: 20 }
+                        }
+                    }
+                }
+            },
+            SidebarView::DidNotComplete { .. } => rsx! {
+                div { class: "fgc-sidebar__update fgc-sidebar__update--failed",
+                    Button {
+                        class: "fgc-sidebar__update-action",
+                        id: "fgc-sidebar-update-action",
+                        variant: ButtonVariant::Ghost,
+                        size: ButtonSize::Sm,
+                        r#type: "button",
+                        aria_label: "The update did not finish. Open update settings.",
+                        title: "The update did not finish. Open update settings.",
+                        onclick: move |_| on_open_updates.call(()),
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            CircleAlert { size: 20 }
+                        }
+                    }
+                }
+            },
+        };
+    }
+
+    match view {
+        SidebarView::None => rsx! {},
+        SidebarView::Available { version, url } => {
+            let explanation = install_type_short(&store.install_kind());
+            let narrow_url = url.clone();
+            let narrow_label = if installable {
+                format!("Download and install v{version}")
+            } else {
+                format!("v{version} is available. Open the release page. {explanation}")
+            };
+            let narrow_label_title = narrow_label.clone();
+            rsx! {
+                div { class: "fgc-sidebar__update",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: narrow_label,
+                            title: narrow_label_title,
+                            onclick: move |_| {
+                                if installable {
+                                    store.request_update_from(UpdatePromptOrigin::Sidebar);
+                                } else {
+                                    open_external_url(&narrow_url);
+                                }
+                            },
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                CircleArrowUp { size: 20 }
+                            }
+                        }
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            CircleArrowUp { size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "status",
+                            aria_live: "polite",
+                            aria_atomic: "true",
+                            span { class: "fgc-sidebar__update-title", "Update available" }
+                            span { class: "fgc-sidebar__update-version fgc-mono", "v{version}" }
+                        }
+                        Button {
+                            class: "fgc-sidebar__update-dismiss",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::IconXs,
+                            r#type: "button",
+                            aria_label: "Dismiss update notice",
+                            title: "Dismiss",
+                            onclick: move |_| store.dismiss_update_notice(),
+                            span { aria_hidden: "true", "×" }
+                        }
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if installable {
+                            Button {
+                                variant: ButtonVariant::Primary,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                id: "fgc-sidebar-update-install",
+                                onclick: move |_| store.request_update_from(UpdatePromptOrigin::Sidebar),
+                                "Install"
+                            }
+                        }
+                        Button {
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Xs,
+                            r#type: "button",
+                            onclick: open_release_url(&url),
+                            id: "fgc-sidebar-update-release",
+                            "View release"
+                        }
+                    }
+                    if !installable {
+                        p { class: "fgc-sidebar__update-detail", "{explanation}" }
+                    }
+                }
+            }
+        }
+        SidebarView::Downloading {
+            version,
+            received,
+            total,
+        } => {
+            let percent = update_progress_percent(received, total);
+            let total_bytes = total.unwrap_or(0);
+            let meta = format!(
+                "{} / {} · {percent}%",
+                format_bytes(received),
+                format_bytes(total_bytes)
+            );
+            let aria_text = format!(
+                "{} of {}, {percent} percent",
+                format_bytes(received),
+                format_bytes(total_bytes)
+            );
+            let cancel_label = format!("Cancel download of v{version}");
+            let release_url = store.current_update_release_url();
+            rsx! {
+                div { class: "fgc-sidebar__update",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: "Downloading v{version}, {percent} percent. Open update settings.",
+                            title: "Downloading v{version}, {percent} percent. Open update settings.",
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                RefreshCw { class: "fgc-update-spinner", size: 20 }
+                            }
+                        }
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            RefreshCw { class: "fgc-update-spinner", size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "status",
+                            aria_live: "polite",
+                            aria_atomic: "true",
+                            span { class: "fgc-sidebar__update-title", "Downloading v{version}" }
+                        }
+                    }
+                    p { class: "fgc-sidebar__update-detail fgc-sidebar__update-meta fgc-mono", "{meta}" }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent,
+                        busy: true,
+                        valuetext: aria_text,
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if let Some(url) = release_url {
+                            Button {
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                onclick: open_release_url(&url),
+                                id: "fgc-sidebar-update-release",
+                                "View release"
+                            }
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Xs,
+                            r#type: "button",
+                            id: "fgc-sidebar-update-cancel",
+                            aria_label: cancel_label,
+                            title: format!("Cancel download of v{version}"),
+                            onfocus: move |_| {
+                                let mut slot = cancel_focused;
+                                slot.set(true);
+                            },
+                            onclick: move |_| store.cancel_download(),
+                            "Cancel"
+                        }
+                    }
+                }
+            }
+        }
+        SidebarView::Verified { version } => {
+            let release_url = store.current_update_release_url();
+            rsx! {
+                div { class: "fgc-sidebar__update",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: "v{version} downloaded and verified. Open update settings.",
+                            title: "v{version} downloaded and verified. Open update settings.",
+                            onclick: move |_| on_open_updates.call(()),
+                            span {
+                                class: "fgc-sidebar__update-icon",
+                                style: "color: var(--fgc-success);",
+                                aria_hidden: "true",
+                                Check { size: 20 }
+                            }
+                        }
+                        span {
+                            class: "fgc-sidebar__update-icon",
+                            style: "color: var(--fgc-success);",
+                            aria_hidden: "true",
+                            Check { size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "status",
+                            aria_live: "polite",
+                            aria_atomic: "true",
+                            span { class: "fgc-sidebar__update-title", "Download verified" }
+                            span { class: "fgc-sidebar__update-detail", "v{version} is ready to install." }
+                        }
+                    }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent: 100,
+                        busy: false,
+                        valuetext: "100 percent".to_owned(),
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if let Some(url) = release_url {
+                            Button {
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                onclick: open_release_url(&url),
+                                id: "fgc-sidebar-update-release",
+                                "View release"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SidebarView::Installing { version } => {
+            let release_url = store.current_update_release_url();
+            let announcement = format!("Installing v{version}. The app will now close.");
+            rsx! {
+                div { class: "fgc-sidebar__update",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: "Installing v{version}. The app will now close.",
+                            title: "Installing v{version}. The app will now close.",
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                RefreshCw { class: "fgc-update-spinner", size: 20 }
+                            }
+                        }
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            RefreshCw { class: "fgc-update-spinner", size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "status",
+                            aria_live: "polite",
+                            aria_atomic: "true",
+                            aria_label: announcement,
+                            span { class: "fgc-sidebar__update-title", "Installing…" }
+                            span { class: "fgc-sidebar__update-detail", "The app will now close." }
+                        }
+                    }
+                    UpdateProgressTrack {
+                        version: version.clone(),
+                        percent: 100,
+                        busy: false,
+                        valuetext: "100 percent".to_owned(),
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if let Some(url) = release_url {
+                            Button {
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                onclick: open_release_url(&url),
+                                id: "fgc-sidebar-update-release",
+                                "View release"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SidebarView::Failed {
+            stage,
+            message,
+            installer_path,
+            release_url,
+        } => {
+            let detail = failure_sidebar_detail(stage, &message, installer_path.as_deref());
+            let staged = stage == UpdateFailureStage::Install && installer_path.is_some();
+            rsx! {
+                div { class: "fgc-sidebar__update fgc-sidebar__update--failed",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: "Update failed. Open update settings.",
+                            title: "Update failed. Open update settings.",
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                CircleAlert { size: 20 }
+                            }
+                        }
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            CircleAlert { size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "alert",
+                            span { class: "fgc-sidebar__update-title", "Update failed" }
+                            span { class: "fgc-sidebar__update-detail", "{detail}" }
+                        }
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if staged {
+                            Button {
+                                variant: ButtonVariant::Primary,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                id: "fgc-sidebar-update-open",
+                                onclick: move |_| on_open_updates.call(()),
+                                "Open Updates"
+                            }
+                        } else {
+                            Button {
+                                variant: ButtonVariant::Primary,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                id: "fgc-sidebar-update-try-again",
+                                onclick: move |_| store.request_update_from(UpdatePromptOrigin::Sidebar),
+                                "Try again"
+                            }
+                        }
+                        if let Some(url) = release_url {
+                            Button {
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                onclick: open_release_url(&url),
+                                id: "fgc-sidebar-update-release",
+                                "View release"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SidebarView::DidNotComplete {
+            version,
+            marker_age,
+            release_url,
+        } => {
+            let detail = format!(
+                "The update to v{version} did not complete. Your current version is still installed."
+            );
+            let can_retry = marker_age >= crate::updates::handoff::STALE_ATTEMPT_MIN_AGE;
+            rsx! {
+                div { class: "fgc-sidebar__update fgc-sidebar__update--failed",
+                    div { class: "fgc-sidebar__update-header",
+                        Button {
+                            class: "fgc-sidebar__update-action",
+                            id: "fgc-sidebar-update-action",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            r#type: "button",
+                            aria_label: "The update did not finish. Open update settings.",
+                            title: "The update did not finish. Open update settings.",
+                            onclick: move |_| on_open_updates.call(()),
+                            span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                                CircleAlert { size: 20 }
+                            }
+                        }
+                        span { class: "fgc-sidebar__update-icon", aria_hidden: "true",
+                            CircleAlert { size: 20 }
+                        }
+                        div {
+                            class: "fgc-sidebar__update-copy",
+                            role: "alert",
+                            span { class: "fgc-sidebar__update-title", "Update did not finish" }
+                            span { class: "fgc-sidebar__update-version fgc-mono", "v{version}" }
+                            span { class: "fgc-sidebar__update-detail", "{detail}" }
+                        }
+                    }
+                    if !can_retry {
+                        p { class: "fgc-sidebar__update-detail",
+                            "An update is still in progress. Wait a few minutes and try again."
+                        }
+                    }
+                    div { class: "fgc-sidebar__update-actions",
+                        if can_retry {
+                            Button {
+                                variant: ButtonVariant::Primary,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                id: "fgc-sidebar-update-try-again",
+                                onclick: move |_| store.retry_stalled_attempt_from(UpdatePromptOrigin::Sidebar),
+                                "Try again"
+                            }
+                        }
+                        if let Some(url) = release_url {
+                            Button {
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Xs,
+                                r#type: "button",
+                                onclick: open_release_url(&url),
+                                id: "fgc-sidebar-update-release",
+                                "View release"
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/// Shared determinate progress track used by the sidebar and Settings.
+#[component]
+pub(crate) fn UpdateProgressTrack(
+    version: String,
+    percent: u64,
+    busy: bool,
+    valuetext: String,
+) -> Element {
+    let percent = percent.min(100);
+    rsx! {
+        div {
+            class: "fgc-update-progress",
+            role: "progressbar",
+            aria_label: "Download progress for v{version}",
+            aria_valuemin: "0",
+            aria_valuemax: "100",
+            aria_valuenow: "{percent}",
+            aria_valuetext: "{valuetext}",
+            aria_busy: if busy { "true" } else { "false" },
+            div { class: "fgc-update-progress__track",
+                div { class: "fgc-update-progress__bar", style: "width: {percent}%;" }
+            }
+        }
+    }
+}
+
+/// One shared application-level confirmation dialog for update installs.
+#[component]
+fn UpdateConfirmationDialog(compact: bool) -> Element {
+    let store = use_context::<AppStore>();
+    let confirming = match store.update_attempt() {
+        UpdateAttemptState::Confirming { version } => Some(version),
+        _ => None,
+    };
+    let open = confirming.is_some();
+    let origin = store
+        .update_prompt_origin()
+        .unwrap_or(UpdatePromptOrigin::Sidebar);
+
+    use_effect(move || {
+        if matches!(
+            store.update_attempt(),
+            UpdateAttemptState::Confirming { .. }
+        ) {
+            focus_element_later("fgc-update-confirm-cancel");
+        }
+    });
+
+    let version = confirming.unwrap_or_default();
+    let close = move || {
+        let origin = store
+            .update_prompt_origin()
+            .unwrap_or(UpdatePromptOrigin::Sidebar);
+        store.dismiss_confirmation();
+        restore_update_focus(origin, compact, false);
+    };
+    let confirm = move |_| {
+        store.confirm_update();
+        restore_update_focus(origin, compact, true);
+    };
+
+    rsx! {
+        Dialog {
+            open,
+            on_open_change: move |next: bool| {
+                if !next {
+                    close();
+                }
+            },
+            DialogTitle { "Download and install v{version}?" }
+            DialogDescription { "The app will close and reopen when done." }
+            div { class: "fgc-dialog-actions",
+                Button {
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    id: "fgc-update-confirm-cancel",
+                    onclick: move |_| close(),
+                    "Cancel"
+                }
+                Button {
+                    variant: ButtonVariant::Primary,
+                    size: ButtonSize::Lg,
+                    r#type: "button",
+                    onclick: confirm,
+                    "Download and install"
+                }
+            }
+        }
+    }
+}
+
+fn restore_update_focus(origin: UpdatePromptOrigin, compact: bool, confirmed: bool) {
+    match origin {
+        UpdatePromptOrigin::Settings => {
+            if confirmed {
+                focus_element_by_ids_later(&[
+                    "fgc-settings-update-cancel",
+                    "fgc-settings-update-install",
+                ]);
+            } else {
+                focus_element_by_ids_later(&[
+                    "fgc-settings-update-install",
+                    "fgc-settings-update-try-again",
+                ]);
+            }
+        }
+        UpdatePromptOrigin::Sidebar => {
+            if confirmed {
+                if compact {
+                    focus_element_later("fgc-sidebar-update-action");
+                } else {
+                    focus_element_by_ids_later(&[
+                        "fgc-sidebar-update-cancel",
+                        "fgc-sidebar-update-action",
+                    ]);
+                }
+            } else if compact {
+                focus_element_later("fgc-sidebar-update-action");
+            } else {
+                focus_element_by_ids_later(&[
+                    "fgc-sidebar-update-install",
+                    "fgc-sidebar-update-try-again",
+                    "fgc-sidebar-update-action",
+                ]);
+            }
+        }
+    }
+}
+
+/// Focuses the first existing element among `ids` (retries for a short time).
+fn focus_element_by_ids_later(ids: &[&str]) {
+    let list = ids
+        .iter()
+        .map(|id| format!("'{}'", id.replace('\\', "\\\\").replace('\'', "\\'")))
+        .collect::<Vec<_>>()
+        .join(",");
+    let script = format!(
+        "(() => {{
+            const ids = [{list}];
+            let tries = 0;
+            const tick = () => {{
+                for (const id of ids) {{
+                    const element = document.getElementById(id);
+                    if (element) {{
+                        element.focus();
+                        return;
+                    }}
+                }}
+                if (tries++ < 60) requestAnimationFrame(tick);
+            }};
+            tick();
+        }})();"
+    );
+    let _ = document::eval(&script);
 }
 
 /// Surfaces new user-facing errors as toasts.

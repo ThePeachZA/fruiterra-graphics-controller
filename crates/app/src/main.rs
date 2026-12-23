@@ -34,6 +34,16 @@ use tracing_subscriber::EnvFilter;
 /// Window icon, embedded so the packaged executable has no external assets.
 const ICON_PNG: &[u8] = include_bytes!("../assets/icons/icon.png");
 
+/// Non-blocking logging guard, kept so an orderly update shutdown can flush it.
+static LOG_GUARD: std::sync::Mutex<Option<WorkerGuard>> = std::sync::Mutex::new(None);
+
+/// Flushes the non-blocking tracing writer before an orderly process exit.
+pub(crate) fn flush_logging() {
+    if let Ok(mut guard) = LOG_GUARD.lock() {
+        let _ = guard.take();
+    }
+}
+
 fn main() {
     let arguments: Vec<String> = std::env::args().collect();
     if arguments.iter().any(|argument| argument == "--smoke-test") {
@@ -81,7 +91,11 @@ fn main() {
         }
     }
 
-    let _log_guard = init_logging();
+    if let Some(guard) = init_logging()
+        && let Ok(mut slot) = LOG_GUARD.lock()
+    {
+        *slot = Some(guard);
+    }
     install_panic_hook();
     if !claim_single_instance() {
         tracing::info!("another instance is already running; exiting");

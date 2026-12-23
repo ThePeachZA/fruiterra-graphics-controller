@@ -73,6 +73,7 @@ fn ToastCloseButton(props: ToastCloseButtonProps) -> Element {
     rsx! {
         toast::ToastCloseButton {
             class: Styles::dx_toast_close,
+            aria_label: "Dismiss notification",
             attributes: props.attributes,
             children: props.children,
         }

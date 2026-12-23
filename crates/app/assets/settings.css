@@ -222,3 +222,76 @@
 .fgc-updates-status--available {
     color: var(--fgc-accent);
 }
+
+.fgc-updates-attempt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+    padding: var(--fgc-space-3);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-md);
+    background: var(--fgc-bg-elevated);
+}
+
+.fgc-updates-attempt h3 {
+    margin: 0;
+    color: var(--fgc-text);
+    font-size: var(--fgc-text-sm);
+    font-weight: 600;
+}
+
+.fgc-updates-attempt p {
+    margin: 0;
+}
+
+.fgc-updates-attempt p.fgc-mono + .fgc-update-progress {
+    margin-top: calc(var(--fgc-space-1) - var(--fgc-space-2));
+}
+
+.fgc-updates-attempt .fgc-code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: all;
+}
+
+.fgc-updates-attempt .dx-button {
+    align-self: flex-start;
+    min-height: 40px;
+}
+
+.fgc-updates-failure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+    padding: var(--fgc-space-3);
+    border: 1px solid rgb(239 91 91 / 35%);
+    border-radius: var(--fgc-radius-md);
+    background: rgb(239 91 91 / 10%);
+}
+
+.fgc-updates-failure h3 {
+    margin: 0;
+    color: var(--fgc-danger);
+    font-size: var(--fgc-text-sm);
+    font-weight: 600;
+}
+
+.fgc-updates-failure .fgc-inline {
+    color: var(--fgc-danger);
+}
+
+.fgc-updates-failure__path {
+    display: inline;
+    overflow-wrap: anywhere;
+    color: var(--fgc-text);
+    font-family: var(--fgc-font-mono);
+    font-size: var(--fgc-text-xs);
+    white-space: normal;
+    word-break: break-all;
+    user-select: all;
+}
+
+.fgc-updates-failure .dx-button {
+    align-self: flex-start;
+    min-height: 40px;
+}

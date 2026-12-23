@@ -26,5 +26,5 @@ pub mod panel;
 
 #[allow(unused_imports)]
 pub use asset_picker::{AssetPicker, AssetThumb, find_asset, library_assets};
-pub use focus::focus_element_later;
+pub use focus::{focus_element_later, focus_element_later_if_lost};
 pub use panel::{CollapsiblePanel, Disclosure, Field, KeyValue, KeyValues, Panel, ToggleRow};

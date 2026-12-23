@@ -9,9 +9,9 @@
 //! hashing and disk I/O never stall the UI thread.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
@@ -56,7 +56,13 @@ use crate::server::{
     SCENE_OVERLAY_FILES, ServerController, project_outbound, remote_data_json, server_config,
 };
 use crate::tailscale::{ServeState, TailscaleState, TailscaleStatus};
-use crate::updates::{UpdateStatus, check_latest_release, compare_to_current};
+use crate::updates::detect::{self, InstallKind};
+use crate::updates::handoff::{AttemptMarker, Reconciliation, STALE_ATTEMPT_MIN_AGE, UpdateResult};
+use crate::updates::{
+    CancelFlag, LATEST_RELEASE_URL, ReleaseInfo, UpdateAttempt, UpdateError, UpdateStatus,
+    check_latest_release, compare_to_current, launch_prepared_update, parse_tag,
+    prepare_update_with_kind,
+};
 
 /// How often dirty state is written to disk.
 const SAVE_INTERVAL: Duration = Duration::from_millis(500);
@@ -152,6 +158,334 @@ impl PackImportStage {
     }
 }
 
+/// Exact message shown for a failed update check.
+pub const UPDATE_CHECK_FAILED_MESSAGE: &str =
+    "Could not check for updates. Check your internet connection or try again later.";
+
+/// Stage of a failed update operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdateFailureStage {
+    /// Reading/parsing the latest release and comparing versions.
+    Check,
+    /// Network acquisition, timeout/stall, incomplete transfer, local write.
+    Download,
+    /// Asset selection, manifest/digest, expected-size, or hash mismatch.
+    Verify,
+    /// Handoff creation/launch, installer result, or next-launch install result.
+    Install,
+}
+
+impl UpdateFailureStage {
+    /// Exact `Failed stage` value shown in Settings.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Check => "Check",
+            Self::Download => "Download",
+            Self::Verify => "Verify",
+            Self::Install => "Install",
+        }
+    }
+}
+
+/// State of the current install attempt, kept separate from the release check.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UpdateAttemptState {
+    /// No attempt in progress or displayed.
+    Idle,
+    /// Confirmation dialog open for a version.
+    Confirming {
+        /// Version waiting for confirmation.
+        version: String,
+    },
+    /// Downloading the verified installer.
+    Downloading {
+        /// Version being downloaded.
+        version: String,
+        /// Bytes received so far.
+        received: u64,
+        /// Expected total bytes when known.
+        total: Option<u64>,
+    },
+    /// Download finished and hash-verified; ready for launch.
+    Verified {
+        /// Version downloaded.
+        version: String,
+        /// Verified staged installer path.
+        installer_path: PathBuf,
+    },
+    /// Handoff launched; the app is about to close.
+    Installing {
+        /// Version being installed.
+        version: String,
+    },
+    /// Persistent failure state.
+    Failed {
+        /// Failing stage.
+        stage: UpdateFailureStage,
+        /// Version being attempted (empty for a check failure).
+        version: String,
+        /// Exact user-facing message.
+        message: String,
+        /// Verified staged installer when a recovery path is available.
+        installer_path: Option<PathBuf>,
+        /// Release URL when known.
+        release_url: Option<String>,
+    },
+    /// Attempt marker exists without a consuming result.
+    DidNotComplete {
+        /// Version the stalled attempt targeted.
+        version: String,
+        /// Age of the marker at reconciliation.
+        marker_age: Duration,
+        /// Verified staged installer when one remains.
+        installer_path: Option<PathBuf>,
+    },
+    /// Download cancelled before launch.
+    Cancelled {
+        /// Version whose download was cancelled.
+        version: String,
+    },
+}
+
+impl UpdateAttemptState {
+    /// True while an attempt is active and blocks a second attempt.
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        matches!(
+            self,
+            Self::Downloading { .. } | Self::Verified { .. } | Self::Installing { .. }
+        )
+    }
+
+    /// True while an install entry point must be unavailable.
+    #[must_use]
+    pub const fn blocks_install(&self) -> bool {
+        matches!(
+            self,
+            Self::Confirming { .. }
+                | Self::Downloading { .. }
+                | Self::Verified { .. }
+                | Self::Installing { .. }
+                | Self::DidNotComplete { .. }
+        )
+    }
+}
+
+/// Which surface opened the update confirmation dialog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdatePromptOrigin {
+    /// Expanded sidebar notice or collapsed rail icon.
+    Sidebar,
+    /// Settings -> Updates panel.
+    Settings,
+}
+
+/// Selected Settings tab, hoisted so update deep links can open Updates.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SettingsTab {
+    /// Remote access and control settings.
+    #[default]
+    Access,
+    /// Project folder and backup settings.
+    Project,
+    /// Update settings and active update attempt.
+    Updates,
+}
+
+impl SettingsTab {
+    /// Every tab in display order.
+    pub const ALL: [Self; 3] = [Self::Access, Self::Project, Self::Updates];
+
+    /// Visible tab label.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Access => "Access & control",
+            Self::Project => "Project",
+            Self::Updates => "Updates",
+        }
+    }
+}
+
+/// Download percentage (0–100, floor, 100 only at/after total).
+#[must_use]
+pub fn update_progress_percent(received: u64, total: Option<u64>) -> u64 {
+    let Some(total) = total else {
+        return 0;
+    };
+    if total == 0 {
+        return 0;
+    }
+    if received >= total {
+        return 100;
+    }
+    received.saturating_mul(100) / total
+}
+
+/// Exact `Install type` value shown in Settings.
+#[must_use]
+pub const fn install_type_value(kind: &InstallKind) -> &'static str {
+    match kind {
+        InstallKind::PerUserInstalled { .. } => {
+            "Installer build (per-user) — auto-install available"
+        }
+        InstallKind::PerMachineInstalled => {
+            "Installer build (per-machine) — auto-install unavailable"
+        }
+        InstallKind::Portable => "Portable build — auto-install unavailable",
+        InstallKind::Unknown { .. } => "Install type unknown — auto-install unavailable",
+        InstallKind::DevelopmentBuild => "Development build — auto-install unavailable",
+    }
+}
+
+/// Short explanation in the notification-only sidebar notice.
+#[must_use]
+pub const fn install_type_short(kind: &InstallKind) -> &'static str {
+    match kind {
+        InstallKind::PerUserInstalled { .. } => "",
+        InstallKind::PerMachineInstalled => {
+            "Per-machine install. Use View release to download the installer."
+        }
+        InstallKind::Portable => "Portable build. Use View release to download the update.",
+        InstallKind::Unknown { .. } => {
+            "Install type unknown. Use View release to download the update."
+        }
+        InstallKind::DevelopmentBuild => "Development build. Auto-install is unavailable.",
+    }
+}
+
+/// Full explanation in Settings for a notification-only install.
+#[must_use]
+pub const fn install_type_full(kind: &InstallKind) -> &'static str {
+    match kind {
+        InstallKind::PerUserInstalled { .. } => "",
+        InstallKind::PerMachineInstalled => {
+            "This copy was installed for everyone on this PC. Auto-install is only available for per-user installs. Download the new installer from the release page."
+        }
+        InstallKind::Portable => {
+            "This portable copy cannot update itself. Download the new version from the release page."
+        }
+        InstallKind::Unknown { .. } => {
+            "The app cannot confirm how this copy was installed, so it cannot update itself safely. Download the new version from the release page."
+        }
+        InstallKind::DevelopmentBuild => {
+            "Auto-install is turned off in development builds. Download the new version from the release page."
+        }
+    }
+}
+
+/// Result of mapping a reconciled on-disk state into UI state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ReconciledAttempt {
+    state: UpdateAttemptState,
+    success_message: Option<String>,
+    keep_installer: Option<PathBuf>,
+    release_url: Option<String>,
+}
+
+fn version_is_newer_than_running(latest: &str) -> bool {
+    match (parse_tag(latest), parse_tag(fgc_core::VERSION)) {
+        (Some(latest), Some(current)) => latest > current,
+        _ => false,
+    }
+}
+
+fn staged_installer_path(directory: &Path, version: &str) -> Option<PathBuf> {
+    let path = directory.join(crate::updates::download::setup_asset_name(version));
+    path.is_file().then_some(path)
+}
+
+fn initial_download_total(release: &ReleaseInfo, version: &str) -> Option<u64> {
+    crate::updates::download::select_setup_asset(&release.assets, version)
+        .ok()
+        .map(|asset| asset.size)
+}
+
+fn download_failure_message(version: &str) -> String {
+    format!("Could not download v{version}. Check your internet connection or try again later.")
+}
+
+fn verify_failure_message() -> String {
+    "The downloaded file was not the expected file. Nothing was installed. Try downloading it again."
+        .to_owned()
+}
+
+fn install_failure_message(has_installer: bool) -> String {
+    if has_installer {
+        "The installer did not finish. The update was not completed.".to_owned()
+    } else {
+        "The installer did not finish. Try again or use View release to download it.".to_owned()
+    }
+}
+
+fn marker_age(marker: &AttemptMarker) -> Duration {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    let timestamp = marker.timestamp.parse::<u64>().unwrap_or(now);
+    Duration::from_secs(now.saturating_sub(timestamp))
+}
+
+fn map_reconciliation(
+    reconciliation: &Reconciliation,
+    running_version: &str,
+    directory: &Path,
+) -> ReconciledAttempt {
+    match reconciliation {
+        Reconciliation::ResultOk { result } => {
+            if result.ok && result.attempted_version == running_version {
+                ReconciledAttempt {
+                    state: UpdateAttemptState::Idle,
+                    success_message: Some(format!("Updated to v{}", result.attempted_version)),
+                    keep_installer: None,
+                    release_url: None,
+                }
+            } else {
+                result_failure(result, directory)
+            }
+        }
+        Reconciliation::ResultFailed { result } => result_failure(result, directory),
+        Reconciliation::AttemptWithoutResult { marker } => {
+            let staged = staged_installer_path(directory, &marker.attempted_version);
+            ReconciledAttempt {
+                state: UpdateAttemptState::DidNotComplete {
+                    version: marker.attempted_version.clone(),
+                    marker_age: marker_age(marker),
+                    installer_path: staged.clone(),
+                },
+                success_message: None,
+                keep_installer: staged,
+                release_url: Some(LATEST_RELEASE_URL.to_owned()),
+            }
+        }
+        Reconciliation::None => ReconciledAttempt {
+            state: UpdateAttemptState::Idle,
+            success_message: None,
+            keep_installer: None,
+            release_url: None,
+        },
+    }
+}
+
+fn result_failure(result: &UpdateResult, directory: &Path) -> ReconciledAttempt {
+    let staged = staged_installer_path(directory, &result.attempted_version);
+    let release_url = Some(LATEST_RELEASE_URL.to_owned());
+    ReconciledAttempt {
+        state: UpdateAttemptState::Failed {
+            stage: UpdateFailureStage::Install,
+            version: result.attempted_version.clone(),
+            message: install_failure_message(staged.is_some()),
+            installer_path: staged.clone(),
+            release_url: release_url.clone(),
+        },
+        success_message: None,
+        keep_installer: staged,
+        release_url,
+    }
+}
+
 /// One in-memory inverse captured for a remote write.
 struct UndoEntry {
     issued: Instant,
@@ -195,8 +529,35 @@ pub struct AppStore {
     serve: Signal<ServeState>,
     /// Result of the most recent update check.
     update_status: Signal<UpdateStatus>,
+    /// True when the most recent check failed (kept separate so an existing
+    /// Available notice can remain visible while Settings shows the failure).
+    update_check_failed: Signal<bool>,
+    /// Last Available status snapshot, restored after a failed check.
+    last_available_status: Signal<Option<UpdateStatus>>,
     /// Whether the update banner was dismissed for the current result.
     update_dismissed: Signal<bool>,
+    /// Install-type detection computed once at startup.
+    install_kind: Signal<InstallKind>,
+    /// Separate install attempt state for the update UI.
+    update_attempt: Signal<UpdateAttemptState>,
+    /// Release URL associated with the current attempt or failure.
+    update_attempt_release_url: Signal<Option<String>>,
+    /// Last release URL known from a successful check.
+    last_release_url: Signal<Option<String>>,
+    /// Full release payload from the last successful check (for assets).
+    release_info: Signal<Option<ReleaseInfo>>,
+    /// Cancellation flag for an in-flight download.
+    update_cancel: Signal<Option<CancelFlag>>,
+    /// Monotonic attempt-generation counter; incremented when a task starts.
+    update_generation: Signal<u64>,
+    /// Generation of the currently in-flight prepare/launch task, if any.
+    update_in_flight: Signal<Option<u64>>,
+    /// Exact dry-run command line shown in Settings when rehearsing.
+    dry_run_command: Signal<Option<String>>,
+    /// Surface that opened the confirmation dialog, for focus restoration.
+    update_prompt_origin: Signal<Option<UpdatePromptOrigin>>,
+    /// Selected Settings tab (hoisted for update deep links).
+    settings_tab: Signal<SettingsTab>,
     /// Ephemeral UI state for revealing Browser Source URLs.
     reveal_urls: Signal<bool>,
     /// Ephemeral live visibility state broadcast to connected overlays.
@@ -223,6 +584,22 @@ struct Bootstrap {
     asset_store: Option<AssetStore>,
     loaded: bool,
     error: Option<String>,
+}
+
+/// Clears the in-flight marker when an update task ends.
+///
+/// The task clears the marker itself on every normal path. This guard also
+/// covers a task that unwinds because of a panic, so a failed attempt can
+/// never leave the install entry points blocked until the app restarts.
+struct UpdateTaskGuard {
+    app: AppStore,
+    generation: u64,
+}
+
+impl Drop for UpdateTaskGuard {
+    fn drop(&mut self) {
+        self.app.finish_update_task(self.generation);
+    }
 }
 
 impl AppStore {
@@ -255,7 +632,20 @@ impl AppStore {
         let tailscale = use_signal(|| None);
         let serve = use_signal(ServeState::default);
         let update_status = use_signal(UpdateStatus::default);
+        let update_check_failed = use_signal(|| false);
+        let last_available_status = use_signal(|| None::<UpdateStatus>);
         let update_dismissed = use_signal(|| false);
+        let install_kind = use_signal(detect::detect_install);
+        let update_attempt = use_signal(|| UpdateAttemptState::Idle);
+        let update_attempt_release_url = use_signal(|| None::<String>);
+        let last_release_url = use_signal(|| None::<String>);
+        let release_info = use_signal(|| None::<ReleaseInfo>);
+        let update_cancel = use_signal(|| None::<CancelFlag>);
+        let update_generation = use_signal(|| 0u64);
+        let update_in_flight = use_signal(|| None::<u64>);
+        let dry_run_command = use_signal(|| None::<String>);
+        let update_prompt_origin = use_signal(|| None::<UpdatePromptOrigin>);
+        let settings_tab = use_signal(SettingsTab::default);
         let reveal_urls = use_signal(|| false);
         let overlay_visible = use_signal(|| true);
         let background_opaque = use_signal(|| true);
@@ -282,7 +672,20 @@ impl AppStore {
             tailscale,
             serve,
             update_status,
+            update_check_failed,
+            last_available_status,
             update_dismissed,
+            install_kind,
+            update_attempt,
+            update_attempt_release_url,
+            last_release_url,
+            release_info,
+            update_cancel,
+            update_generation,
+            update_in_flight,
+            dry_run_command,
+            update_prompt_origin,
+            settings_tab,
             reveal_urls,
             overlay_visible,
             background_opaque,
@@ -299,6 +702,7 @@ impl AppStore {
         }
         app.refresh_unused();
         app.refresh_tailscale();
+        app.reconcile_updates_on_startup();
         if app.state.peek().settings.updates.check_on_startup {
             app.refresh_update();
         }
@@ -333,7 +737,22 @@ impl AppStore {
             tailscale: Signal::new(None),
             serve: Signal::new(ServeState::Off),
             update_status: Signal::new(UpdateStatus::Idle),
+            update_check_failed: Signal::new(false),
+            last_available_status: Signal::new(None),
             update_dismissed: Signal::new(false),
+            install_kind: Signal::new(InstallKind::PerUserInstalled {
+                install_dir: PathBuf::from(r"C:\Fake\Fruiterra Graphics Controller"),
+            }),
+            update_attempt: Signal::new(UpdateAttemptState::Idle),
+            update_attempt_release_url: Signal::new(None),
+            last_release_url: Signal::new(None),
+            release_info: Signal::new(None),
+            update_cancel: Signal::new(None),
+            update_generation: Signal::new(0),
+            update_in_flight: Signal::new(None),
+            dry_run_command: Signal::new(None),
+            update_prompt_origin: Signal::new(None),
+            settings_tab: Signal::new(SettingsTab::default()),
             reveal_urls: Signal::new(false),
             overlay_visible: Signal::new(true),
             background_opaque: Signal::new(true),
@@ -426,10 +845,579 @@ impl AppStore {
         self.update_status.read().clone()
     }
 
+    /// True when the most recent update check failed.
+    #[must_use]
+    pub fn update_check_failed(&self) -> bool {
+        *self.update_check_failed.read()
+    }
+
     /// True when the update banner was dismissed for the current release.
     #[must_use]
     pub fn update_dismissed(&self) -> bool {
         *self.update_dismissed.read()
+    }
+
+    /// Detected install kind, computed once at startup.
+    #[must_use]
+    pub fn install_kind(&self) -> InstallKind {
+        self.install_kind.read().clone()
+    }
+
+    /// Current install attempt state.
+    #[must_use]
+    pub fn update_attempt(&self) -> UpdateAttemptState {
+        self.update_attempt.read().clone()
+    }
+
+    /// Release URL associated with the current attempt or failure.
+    #[must_use]
+    pub fn current_update_release_url(&self) -> Option<String> {
+        if let UpdateAttemptState::Failed {
+            release_url: Some(url),
+            ..
+        } = self.update_attempt()
+        {
+            return Some(url);
+        }
+        if let Some(url) = self.update_attempt_release_url.read().clone() {
+            return Some(url);
+        }
+        if let UpdateStatus::Available { url, .. } = self.update_status() {
+            return Some(url);
+        }
+        self.last_release_url.read().clone()
+    }
+
+    /// Exact dry-run command line to show in Settings, when rehearsing.
+    #[must_use]
+    pub fn dry_run_command(&self) -> Option<String> {
+        self.dry_run_command.read().clone()
+    }
+
+    /// Surface that opened the confirmation dialog.
+    #[must_use]
+    pub fn update_prompt_origin(&self) -> Option<UpdatePromptOrigin> {
+        *self.update_prompt_origin.read()
+    }
+
+    /// Selected Settings tab.
+    #[must_use]
+    pub fn settings_tab(&self) -> SettingsTab {
+        *self.settings_tab.read()
+    }
+
+    /// Selects a Settings tab.
+    pub fn set_settings_tab(&self, tab: SettingsTab) {
+        let mut slot = self.settings_tab;
+        slot.set(tab);
+    }
+
+    /// Deep-links to Settings -> Updates.
+    pub fn open_update_settings(&self) {
+        self.set_settings_tab(SettingsTab::Updates);
+    }
+
+    /// Available release version and page URL when a newer version is known.
+    #[must_use]
+    pub fn available_release(&self) -> Option<(String, String)> {
+        let UpdateStatus::Available { latest, url, .. } = self.update_status() else {
+            return None;
+        };
+        version_is_newer_than_running(&latest).then_some((latest, url))
+    }
+
+    /// True when the update check should be disabled.
+    #[must_use]
+    pub fn check_now_disabled(&self) -> bool {
+        matches!(self.update_status(), UpdateStatus::Checking) || self.update_attempt().is_active()
+    }
+
+    fn set_attempt(&self, state: UpdateAttemptState) {
+        let mut slot = self.update_attempt;
+        slot.set(state);
+    }
+
+    /// Current attempt generation (incremented whenever a task starts).
+    #[must_use]
+    #[allow(dead_code)]
+    pub fn update_generation(&self) -> u64 {
+        *self.update_generation.read()
+    }
+
+    /// True while a prepare/launch task has not finished (including after a
+    /// UI cancel), so a second task can never share the staging files.
+    #[must_use]
+    pub fn update_task_in_flight(&self) -> bool {
+        self.update_in_flight.read().is_some()
+    }
+
+    fn is_current_update_generation(&self, generation: u64) -> bool {
+        *self.update_generation.peek() == generation
+    }
+
+    fn begin_update_task(&self) -> u64 {
+        let next = self.update_generation.peek().saturating_add(1);
+        {
+            let mut slot = self.update_generation;
+            slot.set(next);
+        }
+        {
+            let mut slot = self.update_in_flight;
+            slot.set(Some(next));
+        }
+        next
+    }
+
+    fn finish_update_task(&self, generation: u64) {
+        let mut slot = self.update_in_flight;
+        if *slot.peek() == Some(generation) {
+            slot.set(None);
+        }
+    }
+
+    fn set_attempt_if_current(&self, generation: u64, state: UpdateAttemptState) -> bool {
+        if !self.is_current_update_generation(generation) {
+            return false;
+        }
+        self.set_attempt(state);
+        true
+    }
+
+    fn clear_update_cancel_if_current(&self, generation: u64) {
+        if self.is_current_update_generation(generation) {
+            let mut slot = self.update_cancel;
+            slot.set(None);
+        }
+    }
+
+    fn set_attempt_release_url_if_current(&self, generation: u64, url: String) {
+        if self.is_current_update_generation(generation) {
+            let mut slot = self.update_attempt_release_url;
+            slot.set(Some(url));
+        }
+    }
+
+    fn set_dry_run_command_if_current(&self, generation: u64, command: String) {
+        if self.is_current_update_generation(generation) {
+            let mut slot = self.dry_run_command;
+            slot.set(Some(command));
+        }
+    }
+
+    fn set_cancelled_if_current(&self, generation: u64, version: &str) {
+        if !self.is_current_update_generation(generation) {
+            return;
+        }
+        let matches_current = match self.update_attempt() {
+            UpdateAttemptState::Downloading {
+                version: current, ..
+            }
+            | UpdateAttemptState::Cancelled { version: current } => current == version,
+            _ => false,
+        };
+        if matches_current {
+            self.set_attempt(UpdateAttemptState::Cancelled {
+                version: version.to_owned(),
+            });
+        }
+    }
+
+    /// Reports streamed download progress for one generation only.
+    fn report_download_progress(&self, generation: u64, version: &str, received: u64, total: u64) {
+        if !self.is_current_update_generation(generation) {
+            return;
+        }
+        let current = self.update_attempt();
+        if let UpdateAttemptState::Downloading {
+            version: current_version,
+            ..
+        } = current
+            && current_version == version
+        {
+            self.set_attempt(UpdateAttemptState::Downloading {
+                version: current_version,
+                received,
+                total: Some(total),
+            });
+        }
+    }
+
+    /// Opens the shared confirmation dialog for an available installable
+    /// release (explicit owner action only).
+    pub fn request_update_from(&self, origin: UpdatePromptOrigin) {
+        if !self.install_kind().is_installable() {
+            return;
+        }
+        if self.update_attempt().blocks_install() || self.update_task_in_flight() {
+            return;
+        }
+        let Some((version, url)) = self.available_release() else {
+            return;
+        };
+        {
+            let mut origin_slot = self.update_prompt_origin;
+            origin_slot.set(Some(origin));
+        }
+        let mut url_slot = self.update_attempt_release_url;
+        url_slot.set(Some(url));
+        let mut dry = self.dry_run_command;
+        dry.set(None);
+        self.set_attempt(UpdateAttemptState::Confirming { version });
+    }
+
+    /// Opens the confirmation dialog from the sidebar by default.
+    #[allow(dead_code)]
+    pub fn request_update(&self) {
+        self.request_update_from(UpdatePromptOrigin::Sidebar);
+    }
+
+    /// Closes the confirmation dialog without starting an attempt.
+    pub fn dismiss_confirmation(&self) {
+        if matches!(self.update_attempt(), UpdateAttemptState::Confirming { .. }) {
+            self.set_attempt(UpdateAttemptState::Idle);
+        }
+    }
+
+    /// Refuses a confirmation defensively: closes the dialog and surfaces an
+    /// honest check failure instead of leaving an inert dialog open.
+    fn reject_confirmation(&self, version: &str, reason: &str) {
+        warn!(%version, reason, "update confirmation could not start");
+        let release_url = self.current_update_release_url();
+        self.set_attempt(UpdateAttemptState::Idle);
+        self.set_attempt(UpdateAttemptState::Failed {
+            stage: UpdateFailureStage::Check,
+            version: String::new(),
+            message: UPDATE_CHECK_FAILED_MESSAGE.to_owned(),
+            installer_path: None,
+            release_url,
+        });
+    }
+
+    fn handle_prepare_result(
+        &self,
+        generation: u64,
+        version: &str,
+        result: Result<crate::updates::PreparedUpdate, UpdateError>,
+        cancel: &CancelFlag,
+    ) {
+        if !self.is_current_update_generation(generation) {
+            return;
+        }
+        match result {
+            Ok(prepared) => {
+                if cancel.is_cancelled() {
+                    let _ = std::fs::remove_file(&prepared.installer_path);
+                    self.clear_update_cancel_if_current(generation);
+                    self.set_cancelled_if_current(generation, version);
+                    return;
+                }
+                if !self.set_attempt_if_current(
+                    generation,
+                    UpdateAttemptState::Verified {
+                        version: prepared.attempted_version.clone(),
+                        installer_path: prepared.installer_path.clone(),
+                    },
+                ) {
+                    return;
+                }
+                self.set_attempt_release_url_if_current(generation, prepared.release_url.clone());
+                match launch_prepared_update(&prepared) {
+                    Ok(UpdateAttempt::Launched { .. }) => {
+                        self.clear_update_cancel_if_current(generation);
+                        if self.set_attempt_if_current(
+                            generation,
+                            UpdateAttemptState::Installing {
+                                version: prepared.attempted_version.clone(),
+                            },
+                        ) {
+                            let app_for_shutdown = *self;
+                            spawn(async move {
+                                app_for_shutdown.stop_server();
+                                tokio::time::sleep(Duration::from_secs(2)).await;
+                                app_for_shutdown.shutdown_after_update().await;
+                            });
+                        }
+                    }
+                    Ok(UpdateAttempt::DryRun { command_line }) => {
+                        self.clear_update_cancel_if_current(generation);
+                        self.set_dry_run_command_if_current(generation, command_line);
+                        let _ = self.set_attempt_if_current(generation, UpdateAttemptState::Idle);
+                    }
+                    Ok(UpdateAttempt::NotificationOnly { .. }) => {
+                        self.clear_update_cancel_if_current(generation);
+                        let _ = self.set_attempt_if_current(generation, UpdateAttemptState::Idle);
+                    }
+                    Err(error) => {
+                        self.clear_update_cancel_if_current(generation);
+                        self.apply_install_error(generation, &prepared, error);
+                    }
+                }
+            }
+            Err(UpdateError::Cancelled) => {
+                self.clear_update_cancel_if_current(generation);
+                self.set_cancelled_if_current(generation, version);
+            }
+            Err(error) => {
+                self.clear_update_cancel_if_current(generation);
+                if cancel.is_cancelled() {
+                    self.set_cancelled_if_current(generation, version);
+                } else {
+                    self.apply_prepare_error(generation, version, error);
+                }
+            }
+        }
+    }
+
+    /// Confirms the dialog: closes it and starts the download attempt.
+    pub fn confirm_update(&self) {
+        let UpdateAttemptState::Confirming { version } = self.update_attempt() else {
+            return;
+        };
+        if !self.install_kind().is_installable() {
+            self.dismiss_confirmation();
+            return;
+        }
+        if self.update_task_in_flight() {
+            self.reject_confirmation(&version, "another update task is still in flight");
+            return;
+        }
+        let Some(release) = self.release_info.read().clone() else {
+            self.reject_confirmation(&version, "no release payload is ready to install");
+            return;
+        };
+        let release_version = release.version.as_ref().map(ToString::to_string);
+        if release_version.as_deref() != Some(version.as_str()) {
+            self.reject_confirmation(&version, "release version does not match the confirmation");
+            return;
+        }
+        if !version_is_newer_than_running(&version) {
+            self.reject_confirmation(&version, "release is not newer than the running version");
+            return;
+        }
+        let initial_total = initial_download_total(&release, &version);
+
+        let mut dismissed = self.update_dismissed;
+        dismissed.set(false);
+        let mut dry = self.dry_run_command;
+        dry.set(None);
+        let cancel = CancelFlag::new();
+        {
+            let mut cancel_slot = self.update_cancel;
+            cancel_slot.set(Some(cancel.clone()));
+        }
+        {
+            let mut url_slot = self.update_attempt_release_url;
+            url_slot.set(Some(release.url.clone()));
+        }
+        let generation = self.begin_update_task();
+        self.set_attempt(UpdateAttemptState::Downloading {
+            version: version.clone(),
+            received: 0,
+            total: initial_total,
+        });
+
+        let app = *self;
+        let install_kind = self.install_kind();
+        spawn(async move {
+            let _task_guard = UpdateTaskGuard { app, generation };
+            let progress_version = version.clone();
+            let mut progress = move |received: u64, total: u64| {
+                app.report_download_progress(generation, &progress_version, received, total);
+            };
+            let result =
+                prepare_update_with_kind(&release, install_kind, &cancel, &mut progress).await;
+            drop(progress);
+            app.handle_prepare_result(generation, &version, result, &cancel);
+        });
+    }
+
+    /// Cancels an in-flight download and returns to Available.
+    pub fn cancel_download(&self) {
+        let UpdateAttemptState::Downloading { version, .. } = self.update_attempt() else {
+            return;
+        };
+        let flag = self.update_cancel.read().clone();
+        if let Some(flag) = flag {
+            flag.cancel();
+        }
+        let mut cancel_slot = self.update_cancel;
+        cancel_slot.set(None);
+        self.set_attempt(UpdateAttemptState::Cancelled { version });
+    }
+
+    fn apply_prepare_error(&self, generation: u64, version: &str, error: UpdateError) {
+        if !self.is_current_update_generation(generation) {
+            return;
+        }
+        let release_url = self.update_attempt_release_url.read().clone();
+        let (stage, message) = match error {
+            UpdateError::Cancelled => {
+                self.set_cancelled_if_current(generation, version);
+                return;
+            }
+            UpdateError::Refused(message) => {
+                warn!(%message, "update attempt refused");
+                self.set_attempt(UpdateAttemptState::Idle);
+                return;
+            }
+            UpdateError::Download(message) => {
+                warn!(%message, "update download failed");
+                (
+                    UpdateFailureStage::Download,
+                    download_failure_message(version),
+                )
+            }
+            UpdateError::Verify(message) => {
+                warn!(%message, "update verification failed");
+                (UpdateFailureStage::Verify, verify_failure_message())
+            }
+            UpdateError::Install(message) => {
+                warn!(%message, "update install failed");
+                (UpdateFailureStage::Install, install_failure_message(false))
+            }
+        };
+        self.set_attempt(UpdateAttemptState::Failed {
+            stage,
+            version: version.to_owned(),
+            message,
+            installer_path: None,
+            release_url,
+        });
+    }
+
+    fn apply_install_error(
+        &self,
+        generation: u64,
+        prepared: &crate::updates::PreparedUpdate,
+        error: UpdateError,
+    ) {
+        if !self.is_current_update_generation(generation) {
+            return;
+        }
+        warn!(error = %error, "update handoff launch failed");
+        let installer_path = prepared
+            .installer_path
+            .is_file()
+            .then(|| prepared.installer_path.clone());
+        let release_url = Some(prepared.release_url.clone());
+        {
+            let mut url_slot = self.update_attempt_release_url;
+            url_slot.set(release_url.clone());
+        }
+        self.set_attempt(UpdateAttemptState::Failed {
+            stage: UpdateFailureStage::Install,
+            version: prepared.attempted_version.clone(),
+            message: install_failure_message(installer_path.is_some()),
+            installer_path,
+            release_url,
+        });
+    }
+
+    /// Retries a stalled attempt after clearing a stale marker (30-minute bound).
+    pub fn retry_stalled_attempt_from(&self, origin: UpdatePromptOrigin) {
+        let Ok(directory) = crate::updates::handoff::updates_dir() else {
+            warn!("could not resolve the update staging folder for retry");
+            return;
+        };
+        self.retry_stalled_attempt_in(&directory, origin);
+    }
+
+    /// Retries a stalled attempt from the sidebar by default.
+    #[allow(dead_code)]
+    pub fn retry_stalled_attempt(&self) {
+        self.retry_stalled_attempt_from(UpdatePromptOrigin::Sidebar);
+    }
+
+    /// Refreshes the stored age of a stalled marker (so Try again becomes
+    /// available once 30 minutes pass without requiring a relaunch).
+    pub(crate) fn refresh_stalled_marker_age(&self) {
+        let UpdateAttemptState::DidNotComplete {
+            version,
+            installer_path,
+            ..
+        } = self.update_attempt()
+        else {
+            return;
+        };
+        let Ok(directory) = crate::updates::handoff::updates_dir() else {
+            return;
+        };
+        let Ok(Some(marker)) = crate::updates::handoff::read_attempt_marker(
+            &crate::updates::handoff::attempt_marker_path(&directory),
+        ) else {
+            return;
+        };
+        self.set_attempt(UpdateAttemptState::DidNotComplete {
+            version,
+            marker_age: marker_age(&marker),
+            installer_path,
+        });
+    }
+
+    pub(crate) fn retry_stalled_attempt_in(&self, directory: &Path, origin: UpdatePromptOrigin) {
+        let UpdateAttemptState::DidNotComplete { marker_age, .. } = self.update_attempt() else {
+            return;
+        };
+        if marker_age < STALE_ATTEMPT_MIN_AGE {
+            return;
+        }
+        match crate::updates::handoff::clear_stale_attempt_marker(directory, STALE_ATTEMPT_MIN_AGE)
+        {
+            Ok(true) => {
+                if let Some((version, url)) = self.available_release() {
+                    {
+                        let mut origin_slot = self.update_prompt_origin;
+                        origin_slot.set(Some(origin));
+                    }
+                    let mut url_slot = self.update_attempt_release_url;
+                    url_slot.set(Some(url));
+                    self.set_attempt(UpdateAttemptState::Confirming { version });
+                } else {
+                    self.set_attempt(UpdateAttemptState::Idle);
+                }
+            }
+            Ok(false) => debug!("stalled update marker is not clearable yet"),
+            Err(error) => warn!(%error, "could not clear the stalled update marker"),
+        }
+    }
+
+    fn reconcile_updates_on_startup(&self) {
+        let Ok(directory) = crate::updates::handoff::updates_dir() else {
+            warn!("could not resolve the update staging folder for startup reconciliation");
+            return;
+        };
+        match crate::updates::handoff::reconcile_update_state(&directory) {
+            Ok(reconciliation) => self.apply_reconciliation(&reconciliation, &directory),
+            Err(error) => warn!(%error, "could not reconcile the previous update attempt"),
+        }
+    }
+
+    pub(crate) fn apply_reconciliation(&self, reconciliation: &Reconciliation, directory: &Path) {
+        let mapped = map_reconciliation(reconciliation, fgc_core::VERSION, directory);
+        self.set_attempt(mapped.state.clone());
+        {
+            let mut url_slot = self.update_attempt_release_url;
+            url_slot.set(mapped.release_url.clone());
+        }
+        if let Some(message) = mapped.success_message {
+            self.notify(message);
+        }
+        if matches!(
+            reconciliation,
+            Reconciliation::ResultOk { .. }
+                | Reconciliation::ResultFailed { .. }
+                | Reconciliation::None
+        ) {
+            let report = crate::updates::handoff::clean_stale_staged_files(
+                directory,
+                mapped.keep_installer.as_deref(),
+            );
+            debug!(
+                removed = report.removed.len(),
+                skipped = report.skipped.len(),
+                "cleaned stale update staging files"
+            );
+        }
     }
 
     /// MagicDNS name of this device, once Tailscale detection has returned.
@@ -509,37 +1497,110 @@ impl AppStore {
 
     /// Checks GitHub for a newer release without blocking the UI.
     ///
-    /// A second check is ignored while one is already in flight. A newly
-    /// available release clears any previous dismissal so the banner shows
-    /// again.
+    /// A second check is ignored while one is already in flight. The release
+    /// check is kept separate from the active attempt state so it can never
+    /// overwrite a download, verification or install in progress.
     pub fn refresh_update(&self) {
         let mut status = self.update_status;
         if matches!(*status.peek(), UpdateStatus::Checking) {
             return;
         }
         status.set(UpdateStatus::Checking);
+        {
+            let mut failed = self.update_check_failed;
+            failed.set(false);
+        }
         let app = *self;
         spawn(async move {
-            let next = match check_latest_release().await {
-                Ok(info) => compare_to_current(info),
+            let failed = match check_latest_release().await {
+                Ok(info) => {
+                    {
+                        let mut url_slot = app.last_release_url;
+                        url_slot.set(Some(info.url.clone()));
+                    }
+                    {
+                        let mut info_slot = app.release_info;
+                        info_slot.set(Some(info.clone()));
+                    }
+                    let next = compare_to_current(info);
+                    if next.is_available() {
+                        let mut snapshot = app.last_available_status;
+                        snapshot.set(Some(next.clone()));
+                    } else {
+                        let mut snapshot = app.last_available_status;
+                        snapshot.set(None);
+                    }
+                    Some(next)
+                }
                 Err(message) => {
                     warn!(%message, "update check failed");
-                    UpdateStatus::Failed { message }
+                    None
                 }
             };
-            if next.is_available() {
-                let mut dismissed = app.update_dismissed;
-                dismissed.set(false);
+            if let Some(next) = failed {
+                if matches!(
+                    app.update_attempt(),
+                    UpdateAttemptState::Failed {
+                        stage: UpdateFailureStage::Check,
+                        ..
+                    }
+                ) {
+                    app.set_attempt(UpdateAttemptState::Idle);
+                }
+                {
+                    let mut failed_slot = app.update_check_failed;
+                    failed_slot.set(false);
+                }
+                if let UpdateStatus::Available { latest, .. } = &next {
+                    app.on_available_release(latest);
+                }
+                let mut slot = app.update_status;
+                slot.set(next);
+            } else {
+                {
+                    let mut failed_slot = app.update_check_failed;
+                    failed_slot.set(true);
+                }
+                let restored = app.last_available_status.read().clone();
+                let next = restored.unwrap_or_else(|| UpdateStatus::Failed {
+                    message: UPDATE_CHECK_FAILED_MESSAGE.to_owned(),
+                });
+                let mut slot = app.update_status;
+                slot.set(next);
             }
-            let mut slot = app.update_status;
-            slot.set(next);
         });
     }
 
-    /// Hides the update banner without clearing the Settings status.
-    pub fn dismiss_update_notice(&self) {
+    fn on_available_release(&self, latest: &str) {
         let mut dismissed = self.update_dismissed;
-        dismissed.set(true);
+        dismissed.set(false);
+        let old_version = match self.update_attempt() {
+            UpdateAttemptState::Failed { version, .. }
+            | UpdateAttemptState::Cancelled { version }
+                if !version.is_empty() =>
+            {
+                Some(version)
+            }
+            _ => None,
+        };
+        if let Some(old) = old_version
+            && old != latest
+        {
+            self.set_attempt(UpdateAttemptState::Idle);
+            let mut url_slot = self.update_attempt_release_url;
+            url_slot.set(None);
+        }
+    }
+
+    /// Hides the Available update banner without clearing Settings status.
+    ///
+    /// Dismissal applies to the Available notice only; active attempts and
+    /// persistent failures are never hidden by it.
+    pub fn dismiss_update_notice(&self) {
+        if matches!(self.update_status(), UpdateStatus::Available { .. }) {
+            let mut dismissed = self.update_dismissed;
+            dismissed.set(true);
+        }
     }
 
     /// Whether Browser Source URLs are currently revealed in the UI.
@@ -3804,6 +4865,56 @@ impl AppStore {
         cleanup_allowed.set(true);
     }
 
+    /// Saves dirty state synchronously and tears down Tailscale Serve on exit.
+    pub(crate) fn flush_state_for_exit(&self) {
+        // Released before the runtime shuts down so a Tailscale handler
+        // cannot outlive the app. Only this app's `/fgc` and `/` paths are
+        // touched.
+        crate::tailscale::find_executable()
+            .and_then(|executable| crate::tailscale::stop_serve(&executable).err())
+            .inspect(|error| warn!(%error, "failed to tear down Tailscale Serve on exit"));
+        if *self.dirty.peek() {
+            let store = self.store.peek().clone();
+            let snapshot = self.state.cloned();
+            match store.save(&snapshot) {
+                Ok(()) => {
+                    let allowed = *self.cleanup_allowed.peek();
+                    if !allowed {
+                        warn!("asset cleanup on exit paused; saved state was not trusted");
+                    } else if let Some(asset_store) = self.asset_store.peek().clone() {
+                        match cleanup_keep_hashes(allowed, &snapshot, store.as_ref()) {
+                            Ok(Some(keep)) => {
+                                if let Err(error) = asset_store.collect_garbage_hashes(&keep) {
+                                    warn!(%error, "asset cleanup on exit failed");
+                                }
+                            }
+                            Ok(None) => {
+                                warn!("asset cleanup on exit paused; saved state was not trusted");
+                            }
+                            Err(error) => {
+                                warn!(%error, "asset cleanup on exit could not read saved state");
+                            }
+                        }
+                    }
+                }
+                Err(error) => warn!(%error, "failed to save state on exit"),
+            }
+        }
+    }
+
+    /// Orderly shutdown after a launched update handoff: bound the wait for
+    /// any in-flight periodic save, flush state and tracing, then exit so the
+    /// installer can replace the executable.
+    pub(crate) async fn shutdown_after_update(&self) {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while *self.saving.peek() && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        self.flush_state_for_exit();
+        crate::flush_logging();
+        std::process::exit(0);
+    }
+
     fn spawn_saver(&self) {
         let mut dirty = self.dirty;
         let mut saving = self.saving;
@@ -3881,48 +4992,8 @@ impl AppStore {
             }
         });
 
-        let state = self.state;
-        let store = self.store;
-        let asset_store = self.asset_store;
-        let dirty = self.dirty;
-        let cleanup_allowed = self.cleanup_allowed;
-        use_drop(move || {
-            // Released before the runtime shuts down so a Tailscale handler
-            // cannot outlive the app. Only this app's `/fgc` and `/` paths are
-            // touched.
-            crate::tailscale::find_executable()
-                .and_then(|executable| crate::tailscale::stop_serve(&executable).err())
-                .inspect(|error| warn!(%error, "failed to tear down Tailscale Serve on exit"));
-            if *dirty.peek() {
-                let store = store.peek().clone();
-                let snapshot = state.cloned();
-                match store.save(&snapshot) {
-                    Ok(()) => {
-                        let allowed = *cleanup_allowed.peek();
-                        if !allowed {
-                            warn!("asset cleanup on exit paused; saved state was not trusted");
-                        } else if let Some(asset_store) = asset_store.peek().clone() {
-                            match cleanup_keep_hashes(allowed, &snapshot, store.as_ref()) {
-                                Ok(Some(keep)) => {
-                                    if let Err(error) = asset_store.collect_garbage_hashes(&keep) {
-                                        warn!(%error, "asset cleanup on exit failed");
-                                    }
-                                }
-                                Ok(None) => {
-                                    warn!(
-                                        "asset cleanup on exit paused; saved state was not trusted"
-                                    );
-                                }
-                                Err(error) => {
-                                    warn!(%error, "asset cleanup on exit could not read saved state");
-                                }
-                            }
-                        }
-                    }
-                    Err(error) => warn!(%error, "failed to save state on exit"),
-                }
-            }
-        });
+        let app = *self;
+        use_drop(move || app.flush_state_for_exit());
     }
 
     fn spawn_startup_gc(&self) {
@@ -5277,5 +6348,639 @@ mod tests {
 
         let mut dom = VirtualDom::new(scenario);
         dom.rebuild_in_place();
+    }
+
+    fn available_status(version: &str) -> UpdateStatus {
+        UpdateStatus::Available {
+            current: fgc_core::VERSION.to_owned(),
+            latest: version.to_owned(),
+            url: format!("https://example.test/releases/{version}"),
+            notes: String::new(),
+        }
+    }
+
+    fn test_result(version: &str, ok: bool, exit_code: i32) -> UpdateResult {
+        UpdateResult {
+            attempted_version: version.to_owned(),
+            exit_code,
+            ok,
+            timestamp: "2026-12-22T10:00:00Z".to_owned(),
+        }
+    }
+
+    thread_local! {
+        static STORE_RUNTIME_TEST: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+            std::cell::RefCell::new(None);
+    }
+
+    fn with_store_runtime(run: impl FnOnce() + 'static) {
+        STORE_RUNTIME_TEST.with(|slot| *slot.borrow_mut() = Some(Box::new(run)));
+        fn scenario() -> Element {
+            STORE_RUNTIME_TEST.with(|slot| {
+                if let Some(run) = slot.borrow_mut().take() {
+                    run();
+                }
+            });
+            VNode::empty()
+        }
+        let mut dom = VirtualDom::new(scenario);
+        dom.rebuild_in_place();
+    }
+
+    fn set_status(store: &AppStore, status: UpdateStatus) {
+        let mut slot = store.update_status;
+        slot.set(status);
+    }
+
+    fn set_attempt(store: &AppStore, attempt: UpdateAttemptState) {
+        let mut slot = store.update_attempt;
+        slot.set(attempt);
+    }
+
+    #[test]
+    fn progress_percent_floors_and_only_reaches_100_at_total() {
+        assert_eq!(update_progress_percent(0, Some(100)), 0);
+        assert_eq!(update_progress_percent(1, Some(100)), 1);
+        assert_eq!(update_progress_percent(199, Some(200)), 99);
+        assert_eq!(update_progress_percent(200, Some(200)), 100);
+        assert_eq!(update_progress_percent(250, Some(200)), 100);
+        assert_eq!(update_progress_percent(10, None), 0);
+        assert_eq!(update_progress_percent(10, Some(0)), 0);
+    }
+
+    #[test]
+    fn request_update_opens_confirmation_and_dismiss_returns_idle() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+
+            store.request_update_from(UpdatePromptOrigin::Settings);
+            assert_eq!(
+                store.update_attempt(),
+                UpdateAttemptState::Confirming {
+                    version: "99.0.0".to_owned()
+                }
+            );
+            assert_eq!(
+                store.update_prompt_origin(),
+                Some(UpdatePromptOrigin::Settings)
+            );
+
+            store.dismiss_confirmation();
+            assert_eq!(store.update_attempt(), UpdateAttemptState::Idle);
+        });
+    }
+
+    #[test]
+    fn request_update_requires_supported_install_kind() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            {
+                let mut kind = store.install_kind;
+                kind.set(InstallKind::Portable);
+            }
+            store.request_update_from(UpdatePromptOrigin::Sidebar);
+            assert_eq!(store.update_attempt(), UpdateAttemptState::Idle);
+        });
+    }
+
+    #[test]
+    fn cancel_download_marks_cancelled_and_keeps_release_available() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            let cancel = CancelFlag::new();
+            {
+                let mut slot = store.update_cancel;
+                slot.set(Some(cancel.clone()));
+            }
+            set_attempt(
+                &store,
+                UpdateAttemptState::Downloading {
+                    version: "99.0.0".to_owned(),
+                    received: 10,
+                    total: Some(100),
+                },
+            );
+
+            store.cancel_download();
+
+            assert!(cancel.is_cancelled());
+            assert_eq!(
+                store.update_attempt(),
+                UpdateAttemptState::Cancelled {
+                    version: "99.0.0".to_owned()
+                }
+            );
+            assert_eq!(
+                store.available_release(),
+                Some((
+                    "99.0.0".to_owned(),
+                    "https://example.test/releases/99.0.0".to_owned()
+                ))
+            );
+        });
+    }
+
+    #[test]
+    fn prepare_errors_map_to_the_exact_failure_stage_and_copy() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_attempt(
+                &store,
+                UpdateAttemptState::Downloading {
+                    version: "9.9.9".to_owned(),
+                    received: 0,
+                    total: None,
+                },
+            );
+            {
+                let mut url = store.update_attempt_release_url;
+                url.set(Some("https://example.test/release".to_owned()));
+            }
+            let generation = store.update_generation();
+            store.apply_prepare_error(
+                generation,
+                "9.9.9",
+                UpdateError::Download("network".to_owned()),
+            );
+            assert_eq!(
+                store.update_attempt(),
+                UpdateAttemptState::Failed {
+                    stage: UpdateFailureStage::Download,
+                    version: "9.9.9".to_owned(),
+                    message:
+                        "Could not download v9.9.9. Check your internet connection or try again later."
+                            .to_owned(),
+                    installer_path: None,
+                    release_url: Some("https://example.test/release".to_owned()),
+                }
+            );
+
+            store.apply_prepare_error(
+                generation,
+                "9.9.9",
+                UpdateError::Verify("bad hash".to_owned()),
+            );
+            let UpdateAttemptState::Failed {
+                stage,
+                message,
+                installer_path,
+                ..
+            } = store.update_attempt()
+            else {
+                panic!("expected verify failure");
+            };
+            assert_eq!(stage, UpdateFailureStage::Verify);
+            assert_eq!(
+                message,
+                "The downloaded file was not the expected file. Nothing was installed. Try downloading it again."
+            );
+            assert!(installer_path.is_none());
+        });
+    }
+
+    #[test]
+    fn install_launch_error_keeps_the_verified_installer_for_recovery() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let installer = dir
+                .path()
+                .join(crate::updates::download::setup_asset_name("9.9.9"));
+            std::fs::write(&installer, b"verified").unwrap();
+            let prepared = crate::updates::PreparedUpdate {
+                attempted_version: "9.9.9".to_owned(),
+                install_kind: InstallKind::PerUserInstalled {
+                    install_dir: dir.path().join("install"),
+                },
+                install_dir: dir.path().join("install"),
+                installer_path: installer.clone(),
+                release_url: "https://example.test/release".to_owned(),
+            };
+            let generation = store.update_generation();
+            store.apply_install_error(
+                generation,
+                &prepared,
+                UpdateError::Install("could not launch".to_owned()),
+            );
+            match store.update_attempt() {
+                UpdateAttemptState::Failed {
+                    stage,
+                    version,
+                    message,
+                    installer_path,
+                    ..
+                } => {
+                    assert_eq!(stage, UpdateFailureStage::Install);
+                    assert_eq!(version, "9.9.9");
+                    assert_eq!(
+                        message,
+                        "The installer did not finish. The update was not completed."
+                    );
+                    assert_eq!(installer_path, Some(installer));
+                }
+                other => panic!("expected install failure, got {other:?}"),
+            }
+        });
+    }
+
+    #[test]
+    fn reconciliation_matching_success_sets_success_toast_and_idle() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let reconciliation = Reconciliation::ResultOk {
+                result: test_result(fgc_core::VERSION, true, 0),
+            };
+            store.apply_reconciliation(&reconciliation, dir.path());
+            assert_eq!(store.update_attempt(), UpdateAttemptState::Idle);
+            assert_eq!(
+                store.notice(),
+                Some(format!("Updated to v{}", fgc_core::VERSION))
+            );
+        });
+    }
+
+    #[test]
+    fn reconciliation_success_with_mismatched_running_version_is_install_failure() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let installer = dir
+                .path()
+                .join(crate::updates::download::setup_asset_name("9.9.9"));
+            std::fs::write(&installer, b"verified").unwrap();
+            let reconciliation = Reconciliation::ResultOk {
+                result: test_result("9.9.9", true, 0),
+            };
+            store.apply_reconciliation(&reconciliation, dir.path());
+            match store.update_attempt() {
+                UpdateAttemptState::Failed {
+                    stage,
+                    version,
+                    message,
+                    installer_path,
+                    ..
+                } => {
+                    assert_eq!(stage, UpdateFailureStage::Install);
+                    assert_eq!(version, "9.9.9");
+                    assert_eq!(
+                        message,
+                        "The installer did not finish. The update was not completed."
+                    );
+                    assert_eq!(installer_path, Some(installer.clone()));
+                    assert!(installer.exists(), "recovery installer must remain");
+                }
+                other => panic!("expected install failure, got {other:?}"),
+            }
+            assert_eq!(store.notice(), None);
+        });
+    }
+
+    #[test]
+    fn reconciliation_failed_result_keeps_staged_installer_and_cleans_stale_files() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let installer = dir
+                .path()
+                .join(crate::updates::download::setup_asset_name("9.9.9"));
+            std::fs::write(&installer, b"verified").unwrap();
+            let stale = dir.path().join("old.exe.part");
+            std::fs::write(&stale, b"partial").unwrap();
+            let reconciliation = Reconciliation::ResultFailed {
+                result: test_result("9.9.9", false, 1),
+            };
+            store.apply_reconciliation(&reconciliation, dir.path());
+            assert!(installer.exists(), "failed installer must be kept");
+            assert!(!stale.exists(), "stale partial download was cleaned");
+            match store.update_attempt() {
+                UpdateAttemptState::Failed {
+                    stage,
+                    installer_path,
+                    message,
+                    ..
+                } => {
+                    assert_eq!(stage, UpdateFailureStage::Install);
+                    assert_eq!(installer_path, Some(installer));
+                    assert_eq!(
+                        message,
+                        "The installer did not finish. The update was not completed."
+                    );
+                }
+                other => panic!("expected install failure, got {other:?}"),
+            }
+            assert_eq!(store.notice(), None);
+        });
+    }
+
+    #[test]
+    fn reconciliation_failed_result_without_installer_uses_fallback_copy() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let reconciliation = Reconciliation::ResultFailed {
+                result: test_result("9.9.9", false, 1),
+            };
+            store.apply_reconciliation(&reconciliation, dir.path());
+            match store.update_attempt() {
+                UpdateAttemptState::Failed {
+                    installer_path,
+                    message,
+                    ..
+                } => {
+                    assert!(installer_path.is_none());
+                    assert_eq!(
+                        message,
+                        "The installer did not finish. Try again or use View release to download it."
+                    );
+                }
+                other => panic!("expected install failure, got {other:?}"),
+            }
+        });
+    }
+
+    #[test]
+    fn reconciliation_stalled_attempt_maps_to_did_not_complete_with_age() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let installer = dir
+                .path()
+                .join(crate::updates::download::setup_asset_name("9.9.9"));
+            std::fs::write(&installer, b"verified").unwrap();
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_secs())
+                .unwrap_or(0);
+            let marker = AttemptMarker {
+                attempted_version: "9.9.9".to_owned(),
+                pid: 42,
+                timestamp: now.saturating_sub(120).to_string(),
+            };
+            let reconciliation = Reconciliation::AttemptWithoutResult {
+                marker: marker.clone(),
+            };
+            store.apply_reconciliation(&reconciliation, dir.path());
+            match store.update_attempt() {
+                UpdateAttemptState::DidNotComplete {
+                    version,
+                    marker_age,
+                    installer_path,
+                } => {
+                    assert_eq!(version, "9.9.9");
+                    assert!(marker_age >= Duration::from_secs(120), "{marker_age:?}");
+                    assert_eq!(installer_path, Some(installer.clone()));
+                    assert!(installer.exists());
+                }
+                other => panic!("expected did-not-complete, got {other:?}"),
+            }
+            assert_eq!(store.notice(), None);
+        });
+    }
+
+    #[test]
+    fn stalled_reset_is_age_gated_and_clears_the_marker_before_confirmation() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            let dir = tempfile::tempdir().expect("temp dir");
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_secs())
+                .unwrap_or(0);
+
+            let young_marker = AttemptMarker {
+                attempted_version: "99.0.0".to_owned(),
+                pid: 42,
+                timestamp: now.to_string(),
+            };
+            crate::updates::handoff::write_attempt_marker(
+                &crate::updates::handoff::attempt_marker_path(dir.path()),
+                &young_marker,
+            )
+            .unwrap();
+            set_attempt(
+                &store,
+                UpdateAttemptState::DidNotComplete {
+                    version: "99.0.0".to_owned(),
+                    marker_age: Duration::from_secs(60),
+                    installer_path: None,
+                },
+            );
+            store.retry_stalled_attempt_in(dir.path(), UpdatePromptOrigin::Settings);
+            assert!(matches!(
+                store.update_attempt(),
+                UpdateAttemptState::DidNotComplete { .. }
+            ));
+            assert!(crate::updates::handoff::attempt_marker_exists(dir.path()).unwrap());
+
+            let old_marker = AttemptMarker {
+                attempted_version: "99.0.0".to_owned(),
+                pid: 42,
+                timestamp: now.saturating_sub(2000).to_string(),
+            };
+            crate::updates::handoff::write_attempt_marker(
+                &crate::updates::handoff::attempt_marker_path(dir.path()),
+                &old_marker,
+            )
+            .unwrap();
+            set_attempt(
+                &store,
+                UpdateAttemptState::DidNotComplete {
+                    version: "99.0.0".to_owned(),
+                    marker_age: STALE_ATTEMPT_MIN_AGE + Duration::from_secs(1),
+                    installer_path: None,
+                },
+            );
+            store.retry_stalled_attempt_in(dir.path(), UpdatePromptOrigin::Settings);
+
+            assert!(!crate::updates::handoff::attempt_marker_exists(dir.path()).unwrap());
+            assert_eq!(
+                store.update_attempt(),
+                UpdateAttemptState::Confirming {
+                    version: "99.0.0".to_owned()
+                }
+            );
+            assert_eq!(
+                store.update_prompt_origin(),
+                Some(UpdatePromptOrigin::Settings)
+            );
+        });
+    }
+
+    #[test]
+    fn stale_generation_finalizer_cannot_clobber_a_new_attempt() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            let old_generation = store.begin_update_task();
+            let old_cancel = CancelFlag::new();
+            {
+                let mut slot = store.update_cancel;
+                slot.set(Some(old_cancel.clone()));
+            }
+            set_attempt(
+                &store,
+                UpdateAttemptState::Downloading {
+                    version: "99.0.0".to_owned(),
+                    received: 10,
+                    total: Some(100),
+                },
+            );
+            store.cancel_download();
+            assert!(old_cancel.is_cancelled());
+            assert!(store.update_task_in_flight());
+            store.request_update_from(UpdatePromptOrigin::Sidebar);
+            assert!(
+                matches!(store.update_attempt(), UpdateAttemptState::Cancelled { .. }),
+                "an in-flight task must block a new confirmation"
+            );
+            store.finish_update_task(old_generation);
+            assert!(!store.update_task_in_flight());
+
+            let new_generation = store.begin_update_task();
+            assert!(new_generation > old_generation);
+            let new_cancel = CancelFlag::new();
+            {
+                let mut slot = store.update_cancel;
+                slot.set(Some(new_cancel.clone()));
+            }
+            set_attempt(
+                &store,
+                UpdateAttemptState::Downloading {
+                    version: "99.0.0".to_owned(),
+                    received: 25,
+                    total: Some(100),
+                },
+            );
+
+            // Late writes from the old task must all be no-ops.
+            store.report_download_progress(old_generation, "99.0.0", 90, 100);
+            store.set_cancelled_if_current(old_generation, "99.0.0");
+            store.clear_update_cancel_if_current(old_generation);
+            store.set_dry_run_command_if_current(old_generation, "stale".to_owned());
+            store.apply_prepare_error(
+                old_generation,
+                "99.0.0",
+                UpdateError::Download("stale error".to_owned()),
+            );
+            store.finish_update_task(old_generation);
+
+            assert_eq!(
+                store.update_attempt(),
+                UpdateAttemptState::Downloading {
+                    version: "99.0.0".to_owned(),
+                    received: 25,
+                    total: Some(100),
+                }
+            );
+            assert!(
+                store.update_cancel.read().is_some(),
+                "the new attempt's cancel flag must survive"
+            );
+            assert!(!new_cancel.is_cancelled());
+            assert!(store.dry_run_command().is_none());
+            assert!(
+                store.update_task_in_flight(),
+                "the stale finalizer must not clear the new in-flight task"
+            );
+        });
+    }
+
+    #[test]
+    fn confirm_update_without_a_release_payload_dismisses_and_fails_honestly() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            store.request_update_from(UpdatePromptOrigin::Settings);
+            assert!(matches!(
+                store.update_attempt(),
+                UpdateAttemptState::Confirming { .. }
+            ));
+            store.confirm_update();
+            match store.update_attempt() {
+                UpdateAttemptState::Failed {
+                    stage,
+                    version,
+                    message,
+                    installer_path,
+                    ..
+                } => {
+                    assert_eq!(stage, UpdateFailureStage::Check);
+                    assert!(version.is_empty());
+                    assert_eq!(message, UPDATE_CHECK_FAILED_MESSAGE);
+                    assert!(installer_path.is_none());
+                }
+                other => panic!("expected check failure, got {other:?}"),
+            }
+        });
+    }
+
+    #[test]
+    fn confirm_update_with_a_mismatched_release_payload_fails_closed() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            set_status(&store, available_status("99.0.0"));
+            store.request_update_from(UpdatePromptOrigin::Sidebar);
+            {
+                let mut info = store.release_info;
+                info.set(Some(ReleaseInfo {
+                    tag: "v9.9.9".to_owned(),
+                    version: parse_tag("v9.9.9"),
+                    name: String::new(),
+                    url: "https://example.test/release".to_owned(),
+                    notes: String::new(),
+                    published_at: String::new(),
+                    assets: Vec::new(),
+                }));
+            }
+            store.confirm_update();
+            assert!(matches!(
+                store.update_attempt(),
+                UpdateAttemptState::Failed {
+                    stage: UpdateFailureStage::Check,
+                    ..
+                }
+            ));
+        });
+    }
+
+    #[test]
+    fn initial_download_total_comes_from_the_exact_release_asset() {
+        let release = ReleaseInfo {
+            tag: "v99.0.0".to_owned(),
+            version: parse_tag("v99.0.0"),
+            name: String::new(),
+            url: "https://example.test/release".to_owned(),
+            notes: String::new(),
+            published_at: String::new(),
+            assets: vec![crate::updates::ReleaseAsset {
+                name: "fruiterra-gc-99.0.0-windows-x64-setup.exe".to_owned(),
+                size: 48_000_000,
+                url: "https://example.test/setup.exe".to_owned(),
+                digest: None,
+            }],
+        };
+        assert_eq!(initial_download_total(&release, "99.0.0"), Some(48_000_000));
+        assert_eq!(initial_download_total(&release, "98.0.0"), None);
+    }
+
+    #[test]
+    fn reconciliation_none_cleans_stale_staged_files_without_touching_marker_installer() {
+        with_store_runtime(|| {
+            let store = AppStore::test_store(AppState::default());
+            let dir = tempfile::tempdir().expect("temp dir");
+            let stale_part = dir.path().join("old-setup.exe.part");
+            let stale_exe = dir.path().join("fruiterra-gc-1.0.0-windows-x64-setup.exe");
+            std::fs::write(&stale_part, b"partial").unwrap();
+            std::fs::write(&stale_exe, b"old").unwrap();
+            store.apply_reconciliation(&Reconciliation::None, dir.path());
+            assert!(!stale_part.exists());
+            assert!(!stale_exe.exists());
+            assert_eq!(store.update_attempt(), UpdateAttemptState::Idle);
+        });
     }
 }

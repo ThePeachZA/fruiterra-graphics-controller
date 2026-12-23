@@ -257,11 +257,107 @@
     position: relative;
     display: flex;
     flex: 0 0 auto;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--fgc-space-1);
     min-width: 0;
     margin: auto var(--sb-pad) var(--sb-pad);
+    padding: var(--fgc-space-1) var(--fgc-space-2);
     border-radius: var(--fgc-radius-md);
     background: var(--fgc-accent-soft);
+}
+
+.fgc-sidebar__update--failed {
+    border: 1px solid rgb(239 91 91 / 35%);
+    background: rgb(239 91 91 / 10%);
+}
+
+.fgc-sidebar__update-header {
+    display: flex;
+    align-items: center;
+    gap: var(--fgc-space-1);
+    min-width: 0;
+    min-height: 1.75rem;
+}
+
+.fgc-sidebar__update-header > .fgc-sidebar__update-icon {
+    display: grid;
+    flex: 0 0 var(--sb-icon);
+    place-items: center;
+    width: var(--sb-icon);
+    height: var(--sb-icon);
+    color: var(--fgc-accent);
+}
+
+.fgc-sidebar__update--failed .fgc-sidebar__update-header > .fgc-sidebar__update-icon,
+.fgc-sidebar__update--failed .fgc-sidebar__update-icon {
+    color: var(--fgc-danger);
+}
+
+.fgc-sidebar__update-header > .fgc-sidebar__update-action {
+    display: none;
+}
+
+.fgc-sidebar__update-detail {
+    margin: 0;
+    color: var(--fgc-text-muted);
+    font-size: var(--fgc-text-xs);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.fgc-sidebar__update-meta {
+    font-variant-numeric: tabular-nums;
+}
+
+.fgc-sidebar__update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fgc-space-1);
+}
+
+.fgc-sidebar__update-actions .dx-button {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+}
+
+.fgc-sidebar__update-detail + .fgc-update-progress {
+    margin-top: calc(var(--fgc-space-1) - var(--fgc-space-2));
+}
+
+.fgc-update-progress {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.fgc-update-progress__track {
+    position: relative;
+    overflow: hidden;
+    height: 8px;
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-pill);
+    background: var(--fgc-bg-elevated);
+}
+
+.fgc-update-progress__bar {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    border-radius: inherit;
+    background: var(--fgc-accent);
+    transition: width 120ms linear;
+}
+
+.fgc-update-spinner {
+    animation: fgc-update-spin 1.2s linear infinite;
+}
+
+@keyframes fgc-update-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* With a notice present, its auto margin pins both blocks above the footer. */
@@ -286,16 +382,16 @@
 }
 
 .fgc-sidebar__update .fgc-sidebar__update-dismiss.dx-button {
-    flex: 0 0 var(--sb-row);
-    width: var(--sb-row);
-    height: var(--sb-row);
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
     padding: 0;
     border: 0;
     border-radius: var(--fgc-radius-sm);
     background: transparent;
     color: var(--fgc-text-muted);
     cursor: pointer;
-    font-size: var(--fgc-text-lg);
+    font-size: var(--fgc-text-md);
 }
 
 .fgc-sidebar__update .fgc-sidebar__update-action.dx-button:not(:disabled):hover,
@@ -339,8 +435,7 @@
 .fgc-sidebar__update-version {
     overflow: hidden;
     line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .fgc-sidebar__update-title {
@@ -353,7 +448,18 @@
     font-size: var(--fgc-text-xs);
 }
 
+.fgc-sidebar__update-copy:has(> .fgc-sidebar__update-version) {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--fgc-space-1);
+}
+
 .fgc-app--compact-nav .fgc-sidebar__update {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    padding: 0;
     background: transparent;
 }
 
@@ -805,7 +911,23 @@
     }
 
     .fgc-sidebar__update {
+        flex-direction: row;
+        align-items: center;
+        gap: 0;
+        padding: 0;
         background: transparent;
+    }
+
+    .fgc-sidebar__update-header > .fgc-sidebar__update-action {
+        display: grid;
+    }
+
+    .fgc-sidebar__update-header > .fgc-sidebar__update-icon,
+    .fgc-sidebar__update-copy,
+    .fgc-sidebar__update-detail,
+    .fgc-sidebar__update-actions,
+    .fgc-sidebar__update .fgc-update-progress {
+        display: none;
     }
 
     .fgc-sidebar__update .fgc-sidebar__update-action.dx-button {
@@ -867,6 +989,22 @@
     .fgc-app * {
         transition: none;
     }
+
+    .fgc-update-spinner {
+        animation: none;
+    }
+
+    .fgc-update-progress__bar {
+        transition: none;
+    }
+}
+
+/* Toast close target meets the 24 px minimum. */
+.dx-toast-close {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
 }
 
 
