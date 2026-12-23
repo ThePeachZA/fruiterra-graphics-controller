@@ -534,8 +534,6 @@ pub struct AppStore {
     update_check_failed: Signal<bool>,
     /// Last Available status snapshot, restored after a failed check.
     last_available_status: Signal<Option<UpdateStatus>>,
-    /// Whether the update banner was dismissed for the current result.
-    update_dismissed: Signal<bool>,
     /// Install-type detection computed once at startup.
     install_kind: Signal<InstallKind>,
     /// Separate install attempt state for the update UI.
@@ -634,7 +632,6 @@ impl AppStore {
         let update_status = use_signal(UpdateStatus::default);
         let update_check_failed = use_signal(|| false);
         let last_available_status = use_signal(|| None::<UpdateStatus>);
-        let update_dismissed = use_signal(|| false);
         let install_kind = use_signal(detect::detect_install);
         let update_attempt = use_signal(|| UpdateAttemptState::Idle);
         let update_attempt_release_url = use_signal(|| None::<String>);
@@ -674,7 +671,6 @@ impl AppStore {
             update_status,
             update_check_failed,
             last_available_status,
-            update_dismissed,
             install_kind,
             update_attempt,
             update_attempt_release_url,
@@ -739,7 +735,6 @@ impl AppStore {
             update_status: Signal::new(UpdateStatus::Idle),
             update_check_failed: Signal::new(false),
             last_available_status: Signal::new(None),
-            update_dismissed: Signal::new(false),
             install_kind: Signal::new(InstallKind::PerUserInstalled {
                 install_dir: PathBuf::from(r"C:\Fake\Fruiterra Graphics Controller"),
             }),
@@ -849,12 +844,6 @@ impl AppStore {
     #[must_use]
     pub fn update_check_failed(&self) -> bool {
         *self.update_check_failed.read()
-    }
-
-    /// True when the update banner was dismissed for the current release.
-    #[must_use]
-    pub fn update_dismissed(&self) -> bool {
-        *self.update_dismissed.read()
     }
 
     /// Detected install kind, computed once at startup.
@@ -1196,8 +1185,6 @@ impl AppStore {
         }
         let initial_total = initial_download_total(&release, &version);
 
-        let mut dismissed = self.update_dismissed;
-        dismissed.set(false);
         let mut dry = self.dry_run_command;
         dry.set(None);
         let cancel = CancelFlag::new();
@@ -1572,8 +1559,6 @@ impl AppStore {
     }
 
     fn on_available_release(&self, latest: &str) {
-        let mut dismissed = self.update_dismissed;
-        dismissed.set(false);
         let old_version = match self.update_attempt() {
             UpdateAttemptState::Failed { version, .. }
             | UpdateAttemptState::Cancelled { version }
@@ -1589,17 +1574,6 @@ impl AppStore {
             self.set_attempt(UpdateAttemptState::Idle);
             let mut url_slot = self.update_attempt_release_url;
             url_slot.set(None);
-        }
-    }
-
-    /// Hides the Available update banner without clearing Settings status.
-    ///
-    /// Dismissal applies to the Available notice only; active attempts and
-    /// persistent failures are never hidden by it.
-    pub fn dismiss_update_notice(&self) {
-        if matches!(self.update_status(), UpdateStatus::Available { .. }) {
-            let mut dismissed = self.update_dismissed;
-            dismissed.set(true);
         }
     }
 

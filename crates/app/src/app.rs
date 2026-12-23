@@ -339,7 +339,6 @@ enum SidebarView {
 
 fn sidebar_view(store: AppStore) -> SidebarView {
     let attempt = store.update_attempt();
-    let dismissed = store.update_dismissed();
     let fallback_url = store.current_update_release_url();
     match attempt {
         UpdateAttemptState::Idle
@@ -349,7 +348,7 @@ fn sidebar_view(store: AppStore) -> SidebarView {
             stage: UpdateFailureStage::Check,
             ..
         } => {
-            if !dismissed && let Some((version, url)) = store.available_release() {
+            if let Some((version, url)) = store.available_release() {
                 SidebarView::Available { version, url }
             } else {
                 SidebarView::None
@@ -678,16 +677,6 @@ fn SidebarUpdateNotice(compact: bool, on_open_updates: EventHandler<()>) -> Elem
                             aria_atomic: "true",
                             span { class: "fgc-sidebar__update-title", "Update available" }
                             span { class: "fgc-sidebar__update-version fgc-mono", "v{version}" }
-                        }
-                        Button {
-                            class: "fgc-sidebar__update-dismiss",
-                            variant: ButtonVariant::Ghost,
-                            size: ButtonSize::IconXs,
-                            r#type: "button",
-                            aria_label: "Dismiss update notice",
-                            title: "Dismiss",
-                            onclick: move |_| store.dismiss_update_notice(),
-                            span { aria_hidden: "true", "×" }
                         }
                     }
                     div { class: "fgc-sidebar__update-actions",

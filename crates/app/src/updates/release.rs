@@ -2,9 +2,9 @@
 //!
 //! On startup (when enabled in Settings) and on demand, the app asks the GitHub
 //! Releases API for the latest published release and compares it with the
-//! installed version. Phase 1 is notification-only: a newer release raises a
-//! dismissible banner with a link to the release page, and nothing is
-//! downloaded or installed automatically.
+//! installed version. A newer release raises a sidebar notice and Settings
+//! status with links to the release page and, for supported installs, an
+//! auto-install action.
 //!
 //! QA/test seam: `FGC_UPDATE_CHECK_URL` replaces the releases endpoint (for
 //! example with a local fixture server). It is not used in normal operation.
