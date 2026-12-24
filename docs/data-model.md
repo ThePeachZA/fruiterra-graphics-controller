@@ -345,7 +345,8 @@ into the same `IntervieweeDto` used by the overlays.
       "teamAbbreviations": false,
       "theme": "nightBroadcast",
       "tournamentLogo": null,
-      "watermarkLogo": null
+      "watermarkLogo": null,
+      "endingText": "Thanks for watching!"
     },
     "timer": {
       "mode": "countup",
@@ -366,6 +367,7 @@ into the same `IntervieweeDto` used by the overlays.
 - `settings.timer.showHours` defaults to `true`, so older state files keep showing hours. When `false`, `timer.html` adds the hours to the minutes (`01:12:00` → `72:00`) while the wire tick still carries the real components.
 - `settings.display.teamAbbreviations` defaults to `false`, so existing broadcasts keep the full team name. When `true`, the game overlay shows the team's short tag instead.
 - `settings.display.theme` is `nightBroadcast` or `light` and defaults to `nightBroadcast`, so an older state file keeps the dark theme.
+- `settings.display.endingText` defaults to `"Thanks for watching!"`, so an older state file keeps that text for `ending.html`. It is editable in **Overlay → Setup → Stream ending** and can be empty.
 - `settings.display.themeTokens` holds the imported theme overrides as a map of CSS custom property names to values. It is omitted when empty. The values are layered over the selected preset's tokens.
 - A talent assignment is `{ "talentId": "…uuid…", "role": "caster" }`. The role belongs to the assignment, not the person, so the same talent can have a different role in another match. Accepted role slugs are `caster`, `host`, `analyst`, `interviewer` and `other`.
 

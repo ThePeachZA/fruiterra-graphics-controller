@@ -37,6 +37,8 @@ On connect the server sends:
 - `matchTimer` holds the timer payload.
 - `theme` holds the overlay theme, described in §3.5. It is present as soon as
   the overlay server starts, even with no match loaded.
+- `endingOverlay` holds the ending text, described in §3.7. It is also present
+  as soon as the overlay server starts, even with no match loaded.
 - When the app's auto-overlay controller is active, `autoOverlay` holds the
   session-only scene selection described in §3.6.
 - `requestInit` triggers the same message again at any time.
@@ -55,6 +57,7 @@ On connect the server sends:
 | `row-hosts.html` | `data.casters.castersData` |
 | `row-interviews.html` | `data.casters.castersData` and `data.casters.interviewee` |
 | `timer.html` | `data.matchTimer` (if the timer has run) and `data.theme` |
+| `ending.html` | `data.endingOverlay` and `data.theme` |
 
 If any of those keys is missing on connect, the corresponding overlay renders blank until the next live broadcast. Our `init` is therefore built from current state and always includes every key the current match can populate.
 
@@ -289,6 +292,25 @@ Post-v1 section used only by `auto.html` and the app's auto-overlay controller:
   inclusion or active-scene change, so it is also present in `init` while the
   server is running. Clients that do not implement `auto.html` ignore the key.
 - `show` still applies to every iframe loaded by the auto page.
+
+### 3.7 `endingOverlay`
+
+Display setting for the `ending.html` stream ending overlay. Projected even when
+no match is loaded.
+
+```jsonc
+{
+  "type": "endingOverlay",
+  "data": {
+    "text": "Thanks for watching!"
+  }
+}
+```
+
+- `text` is the operator-editable ending text from
+  `settings.display.endingText`. It can be empty for a blank ending screen.
+- The key is also present in `init` as `data.endingOverlay` and is re-broadcast
+  live on every edit.
 
 ---
 

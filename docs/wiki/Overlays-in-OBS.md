@@ -1,6 +1,6 @@
 # Overlays in OBS
 
-The app serves nine plain HTML match overlays plus a standalone timer overlay.
+The app serves nine plain HTML match overlays plus standalone timer and ending overlays.
 Each one is a separate OBS Browser Source at **1920×1080** with a transparent
 background.
 
@@ -26,6 +26,12 @@ last broadcast timer value with the sent alignment, leading-zeroes and
 show-hours settings. With **Show hours** off, hours are added to the minutes
 (`01:12:00` appears as `72:00`). It is not part of the auto-overlay scene list;
 add it as its own Browser Source.
+
+The ending overlay is another plain source: `<base>/overlays/ending.html`. It
+shows the centred text set under **Overlay → Setup → Stream ending** (default
+`Thanks for watching!`) in the active theme; clear the text for a blank ending
+screen. Edits reach the source live. It is also the tenth scene in the
+**Auto-overlay scenes** switcher, on key `0`.
 
 ## Change the theme
 

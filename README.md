@@ -19,7 +19,7 @@ Windows broadcast control for Overwatch, with OBS-compatible HTML overlays.
 
 Fruiterra Graphics Controller is a Rust/Dioxus desktop application for running
 an Overwatch broadcast. It manages teams, talent, matches, maps and tournaments,
-and serves nine plain-HTML overlays for OBS Browser Sources at **1920×1080**.
+and serves plain-HTML overlays for OBS Browser Sources at **1920×1080**.
 
 It replaces the earlier Google Sheets-based production workflow with one
 desktop application. The existing overlay WebSocket protocol is unchanged, so
@@ -66,8 +66,8 @@ on Tokio.
 
 ## Overlays
 
-All nine match overlays and the standalone timer overlay are served from the
-overlay server and embedded in the executable.
+All nine match overlays plus the standalone timer and ending overlays are served
+from the overlay server and embedded in the executable.
 
 | Overlay | URL |
 |---|---|
@@ -81,6 +81,11 @@ overlay server and embedded in the executable.
 | Hosts and analysts row | `/overlays/row-hosts.html` |
 | Interview row | `/overlays/row-interviews.html` |
 | Timer (standalone) | `/overlays/timer.html` |
+| Ending (standalone) | `/overlays/ending.html` |
+
+The ending overlay shows the centred text set under **Overlay → Setup → Stream
+ending** (default `Thanks for watching!`), and is also the tenth scene in the
+auto-overlay switcher on key `0`.
 
 The game overlay puts the team logo on the outer end of each bar and the ban
 block next to the score. Match Controller → Config → Overlay appearance has a

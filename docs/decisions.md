@@ -2004,3 +2004,19 @@ running.
 like an update that never happened, and the app would happily start a second
 one while the first installer was still running. The age bound is what makes it
 safe to offer a way out: clearing it early could race a live installer.
+
+### D34 - Ending overlay is text-only, editable and available in two ways
+
+**Decision.** IMP-034 adds one transparent, centred, text-only `ending.html`
+overlay using the shared Night Broadcast/Light theme tokens and no logo, timer,
+schedule or ad media. `settings.display.endingText` defaults to
+`"Thanks for watching!"`, is editable and clearable in **Overlay → Setup → Stream
+ending**, and broadcasts live through a new `endingOverlay` section in both
+`init` and live frames, even with no match loaded. The file is available both as
+its own OBS Browser Source and as the tenth scene in `auto.html` (key `0`).
+Font size scales down from 128px to fit long text inside 1920×1080.
+
+**Reason.** The owner chose "Auto scene + own URL (Recommended)" and
+"'Thanks for watching!' (Recommended)". A single display setting and one message
+section keep the operator edit simple, work before a match is loaded, and avoid
+adding widgets the ending overlay does not need.
