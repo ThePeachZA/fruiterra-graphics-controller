@@ -23,8 +23,10 @@ pub mod toast;
 pub mod asset_picker;
 pub mod focus;
 pub mod panel;
+pub mod titlebar;
 
 #[allow(unused_imports)]
 pub use asset_picker::{AssetPicker, AssetThumb, find_asset, library_assets};
 pub use focus::{focus_element_later, focus_element_later_if_lost};
 pub use panel::{CollapsiblePanel, Disclosure, Field, KeyValue, KeyValues, Panel, ToggleRow};
+pub use titlebar::TitleBar;

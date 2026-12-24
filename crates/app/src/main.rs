@@ -402,8 +402,12 @@ fn install_panic_hook() {
 
 /// Builds the native window and starts the Dioxus runtime.
 fn launch() {
+    // Undecorated removes both the Windows caption and the default Window/Edit
+    // menu bar (Config::with_window clears the default menu when decorations
+    // are off). Tao still hit-tests the window edges for native resizing.
     let window = WindowBuilder::new()
         .with_title(fgc_core::APP_NAME)
+        .with_decorations(false)
         .with_inner_size(LogicalSize::new(1360.0, 880.0))
         .with_min_inner_size(LogicalSize::new(1040.0, 680.0));
 

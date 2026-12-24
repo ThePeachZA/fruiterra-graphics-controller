@@ -2,9 +2,8 @@
 
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{
-    Check, CircleAlert, CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, PanelLeftClose,
-    PanelLeftOpen, Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Square, Trophy,
-    UsersRound,
+    Check, CircleAlert, CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, Pause, Play,
+    RefreshCw, Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
 };
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use fgc_core::{TimerAlignment, TimerMode};
@@ -18,7 +17,9 @@ use crate::components::dialog::{Dialog, DialogDescription, DialogTitle};
 use crate::components::input::Input;
 use crate::components::switch::Switch;
 use crate::components::toast::ToastProvider;
-use crate::components::{Field, ToggleRow, focus_element_later, focus_element_later_if_lost};
+use crate::components::{
+    Field, TitleBar, ToggleRow, focus_element_later, focus_element_later_if_lost,
+};
 use crate::state::{
     AppStore, UpdateAttemptState, UpdateFailureStage, UpdatePromptOrigin, install_type_short,
     update_progress_percent,
@@ -139,11 +140,14 @@ pub fn App() -> Element {
             ErrorToasts {}
             NoticeToasts {}
             div { class: if compact_nav() { "fgc-app fgc-app--compact-nav" } else { "fgc-app" },
+                TitleBar {
+                    compact: compact_nav(),
+                    on_toggle_compact: move |_| compact_nav.toggle(),
+                }
                 Sidebar {
                     destination: destination(),
                     compact: compact_nav(),
                     on_navigate: move |next| destination.set(next),
-                    on_toggle_compact: move |_| compact_nav.toggle(),
                     on_open_updates: move |_| {
                         destination.set(Destination::Settings);
                         store.open_update_settings();
@@ -169,42 +173,14 @@ fn Sidebar(
     destination: Destination,
     compact: bool,
     on_navigate: EventHandler<Destination>,
-    on_toggle_compact: EventHandler<()>,
     on_open_updates: EventHandler<()>,
 ) -> Element {
     let store = use_context::<AppStore>();
     let status = store.server().status();
     let tone = status_tone(&status);
     let label = status_text(&status);
-    let toggle_label = if compact {
-        "Expand navigation"
-    } else {
-        "Collapse navigation"
-    };
     rsx! {
         aside { class: "fgc-sidebar",
-            div { class: "fgc-brand",
-                div { class: "fgc-brand__row",
-                    div { class: "fgc-brand__mark", "FG" }
-                    div { class: "fgc-brand__text",
-                        p { class: "fgc-brand__name", "Fruiterra" }
-                        p { class: "fgc-brand__sub", "Graphics Controller" }
-                    }
-                }
-                button {
-                    class: "fgc-nav-toggle fgc-nav-toggle--header",
-                    r#type: "button",
-                    aria_label: toggle_label,
-                    aria_expanded: !compact,
-                    title: toggle_label,
-                    onclick: move |_| on_toggle_compact.call(()),
-                    if compact {
-                        PanelLeftOpen { size: 16 }
-                    } else {
-                        PanelLeftClose { size: 16 }
-                    }
-                }
-            }
             nav { class: "fgc-nav", aria_label: "Destinations",
                 for item in Destination::ALL {
                     button {
