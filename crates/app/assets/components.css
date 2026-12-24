@@ -455,6 +455,26 @@
     outline-offset: 1px;
 }
 
+.fgc-native-textarea {
+    width: 100%;
+    min-height: 4.5rem;
+    padding: var(--fgc-space-2) var(--fgc-space-3);
+    border: 1px solid var(--fgc-line-strong);
+    border-radius: var(--fgc-radius-sm);
+    background: var(--fgc-bg-elevated);
+    color: var(--fgc-text);
+    font: inherit;
+    font-size: var(--fgc-text-sm);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.fgc-native-textarea:focus-visible {
+    border-color: var(--fgc-accent);
+    outline: 2px solid var(--fgc-accent);
+    outline-offset: 1px;
+}
+
 /* Colour input paired with its current hex value. */
 
 .fgc-color-field {

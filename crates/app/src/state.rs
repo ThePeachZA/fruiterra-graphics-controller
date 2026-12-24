@@ -1661,12 +1661,15 @@ impl AppStore {
         }
     }
 
-    /// Activates the fixed bundled-overlay position for controller key `1`–`7`.
+    /// Activates the fixed bundled-overlay position for controller key `1`–`9`
+    /// and `0` (tenth scene).
     pub fn activate_auto_overlay_number(&self, number: u8) {
-        if number == 0 {
-            return;
-        }
-        let Some(file) = SCENE_OVERLAY_FILES.get(usize::from(number - 1)) else {
+        let index = if number == 0 {
+            SCENE_OVERLAY_FILES.len() - 1
+        } else {
+            usize::from(number - 1)
+        };
+        let Some(file) = SCENE_OVERLAY_FILES.get(index) else {
             return;
         };
         self.set_auto_overlay_active(file);
@@ -5680,8 +5683,8 @@ mod tests {
     #[test]
     fn blob_paths_are_not_required_for_served_projection() {
         // Served projection must not touch the filesystem; an empty catalogue
-        // is enough to prove the helper is pure. The theme frame is the only
-        // section projected without a match, so it is expected here.
+        // is enough to prove the helper is pure. The theme and ending frames
+        // are the only sections projected without a match, so they are expected here.
         let state = AppState::default();
         let catalog = AssetCatalog::default();
         let outbound = project_outbound(
@@ -5691,13 +5694,20 @@ mod tests {
             AssetMode::Served,
             None,
         );
-        assert_eq!(outbound.len(), 1);
+        assert_eq!(outbound.len(), 2);
         match &outbound[0] {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "theme");
                 assert_eq!(data["preset"], "nightBroadcast");
             }
             other => panic!("expected the theme frame, got {other:?}"),
+        }
+        match &outbound[1] {
+            Outbound::Message { kind, data } => {
+                assert_eq!(kind, "endingOverlay");
+                assert_eq!(data["text"], "Thanks for watching!");
+            }
+            other => panic!("expected the endingOverlay frame, got {other:?}"),
         }
     }
 
@@ -5856,6 +5866,12 @@ mod tests {
                 store.auto_overlay_active().as_deref(),
                 Some("row-casters.html")
             );
+
+            store.set_auto_overlay_included("ending.html", true);
+            store.activate_auto_overlay_number(0);
+            assert_eq!(store.auto_overlay_active().as_deref(), Some("ending.html"));
+            store.activate_auto_overlay_number(10);
+            assert_eq!(store.auto_overlay_active().as_deref(), Some("ending.html"));
             VNode::empty()
         }
 

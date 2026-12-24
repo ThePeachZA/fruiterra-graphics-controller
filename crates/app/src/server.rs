@@ -13,7 +13,8 @@ use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
-    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, theme_message,
+    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, ending_overlay,
+    theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -667,7 +668,7 @@ pub fn base_url_for_host(host: Ipv4Addr, port: u16) -> String {
 }
 
 /// The overlay files served by the embedded router, in display order.
-pub const OVERLAY_FILES: [&str; 11] = [
+pub const OVERLAY_FILES: [&str; 12] = [
     "background.html",
     "game-overlay.html",
     "map-select.html",
@@ -679,13 +680,14 @@ pub const OVERLAY_FILES: [&str; 11] = [
     "row-hosts.html",
     "row-interviews.html",
     "timer.html",
+    "ending.html",
 ];
 
 /// Mutually exclusive scenes hosted by the auto overlay.
 ///
 /// The background is a persistent source beneath these scenes, so it keeps its
 /// own Browser Source URL without joining the scene selection or its hotkeys.
-pub const SCENE_OVERLAY_FILES: [&str; 9] = [
+pub const SCENE_OVERLAY_FILES: [&str; 10] = [
     "game-overlay.html",
     "map-select.html",
     "hero-bans.html",
@@ -695,6 +697,7 @@ pub const SCENE_OVERLAY_FILES: [&str; 9] = [
     "row-casters.html",
     "row-hosts.html",
     "row-interviews.html",
+    "ending.html",
 ];
 
 /// The post-v1 Browser Source that switches between bundled overlays.
@@ -763,6 +766,10 @@ pub fn project_outbound(
     push(
         &mut outbound,
         Outbound::from_message(&theme_message(&state.settings.display)),
+    );
+    push(
+        &mut outbound,
+        Outbound::from_message(&ending_overlay(&state.settings.display.ending_text)),
     );
 
     let Some(match_state) = state.current_match.as_ref() else {

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920">
+  <link rel="icon" href="data:,">
+  <title>Ending Overlay</title>
+  <style>
+    /* Critical document guard: contain overscanned FX/lattice layers during load so transient scrollbars never appear. */
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    @font-face {
+      font-family: 'FGC Display Light';
+      font-weight: 300;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-300.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display';
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-400.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display Medium';
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-500.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display SemiBold';
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-600.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display Black';
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-900.woff2') format('woff2');
+    }
+
+    /* === NIGHT BROADCAST TOKENS ===
+       Shared design tokens for the Fruiterra overlay refresh. Each overlay
+       inlines this block, exactly as it inlines its own font faces. */
+    :root {
+      --fgc-canvas: transparent;
+
+      --fgc-surface: #0b0d12;
+      --fgc-surface-raised: #11151d;
+      --fgc-surface-inverse: #eef2f8;
+      --fgc-surface-muted: #151922;
+
+      --fgc-line: #2a3140;
+      --fgc-line-strong: #3a4356;
+      --fgc-line-on-inverse: #0b0d12;
+
+      --fgc-text: #eef2f8;
+      --fgc-text-muted: #8d99ad;
+      --fgc-text-faint: #6b7688;
+      --fgc-text-inverse: #0b0d12;
+
+      --fgc-accent: #ff7a1a;
+      --fgc-accent-strong: #ff9346;
+      --fgc-accent-soft: rgb(255 122 26 / 16%);
+      --fgc-on-accent: #0b0d12;
+
+      --fgc-success: #3ecf8e;
+      --fgc-warning: #f5b84b;
+      --fgc-danger: #ef5b5b;
+
+      --fgc-space-1: 4px;
+      --fgc-space-2: 8px;
+      --fgc-space-3: 12px;
+      --fgc-space-4: 16px;
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
+      --fgc-margin: 43px;
+
+      --fgc-duration-micro: 120ms;
+      --fgc-duration-state: 240ms;
+      --fgc-duration-reveal: 480ms;
+      --fgc-duration-scene: 900ms;
+      --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .fgc-ending {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      padding: 0 96px;
+    }
+
+    .fgc-ending__text {
+      max-width: 100%;
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
+      font-size: 128px;
+      line-height: 1.1;
+      text-align: center;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .fgc-ending--hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="fgc-ending" id="ending-root">
+    <div class="fgc-ending__text" id="ending-text"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const query = new URLSearchParams(location.search);
+      const root = document.getElementById('ending-root');
+      const value = document.getElementById('ending-text');
+
+      function renderEnding(data) {
+        if (!data || typeof data !== 'object') return;
+        const text = typeof data.text === 'string' ? data.text : '';
+        value.textContent = text;
+        let size = 128;
+        value.style.fontSize = `${size}px`;
+        while (
+          size > 28 &&
+          (value.scrollWidth > root.clientWidth || value.scrollHeight > root.clientHeight)
+        ) {
+          size -= 4;
+          value.style.fontSize = `${size}px`;
+        }
+      }
+
+      // === OVERLAY THEME ===
+      // The app sends the active theme as a `theme` message. Its  `tokens` are
+      // the complete set of CSS custom properties to override, so a property
+      // applied by an earlier theme and missing from this set is removed again.
+      // That is what restores the stylesheet defaults when the theme changes.
+      let appliedThemeTokens = [];
+
+      function applyTheme(payload) {
+        const tokens =
+          payload && typeof payload === 'object' && payload.tokens && typeof payload.tokens === 'object'
+            ? payload.tokens
+            : {};
+        const root = document.documentElement;
+        appliedThemeTokens.forEach((name) => {
+          if (!Object.prototype.hasOwnProperty.call(tokens, name)) root.style.removeProperty(name);
+        });
+        appliedThemeTokens = Object.keys(tokens);
+        appliedThemeTokens.forEach((name) => {
+          root.style.setProperty(name, String(tokens[name]));
+        });
+      }
+
+      function handleMessage(message) {
+        if (!message || typeof message !== 'object') return;
+
+        if (message.type === 'theme') {
+          applyTheme(message.data);
+          return;
+        }
+        if (message.type === 'init' && message.data && message.data.theme) {
+          applyTheme(message.data.theme);
+        }
+        if (message.type === 'init' && message.data && message.data.endingOverlay) {
+          renderEnding(message.data.endingOverlay);
+          return;
+        }
+        if (message.type === 'endingOverlay') {
+          renderEnding(message.data);
+          return;
+        }
+        if (message.type === 'show' && typeof message.visible === 'boolean') {
+          root.classList.toggle('fgc-ending--hidden', !message.visible);
+        }
+      }
+
+      function connect() {
+        const host = query.get('host');
+        const port = query.get('port');
+        const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+        const target = host || port
+          ? `${host || 'localhost'}:${port || '3001'}`
+          : (location.host || 'localhost:3001');
+        const ws = new WebSocket(`${scheme}://${target}`);
+
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'requestInit' }));
+        ws.onmessage = ({ data }) => {
+          try {
+            handleMessage(JSON.parse(data));
+          } catch (error) {
+            console.error('Ending overlay parse error:', error);
+          }
+        };
+        ws.onclose = () => setTimeout(connect, 2000);
+        ws.onerror = (error) => console.error('Ending overlay WS error:', error);
+      }
+
+      connect();
+    })();
+  </script>
+</body>
+</html>

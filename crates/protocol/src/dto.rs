@@ -74,6 +74,25 @@ impl AutoOverlayDto {
     }
 }
 
+/// Section key for the stream ending overlay text.
+pub const ENDING_OVERLAY_SECTION: &str = "endingOverlay";
+
+/// Text payload for the `endingOverlay` page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EndingOverlayDto {
+    /// Configured ending text.
+    pub text: String,
+}
+
+impl EndingOverlayDto {
+    /// Creates an ending-overlay payload.
+    #[must_use]
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into() }
+    }
+}
+
 /// The scoreboard payload shared by five message types.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

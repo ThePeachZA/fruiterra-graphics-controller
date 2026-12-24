@@ -12,8 +12,8 @@ use std::path::PathBuf;
 
 use fgc_core::AppState;
 use fgc_protocol::{
-    AssetCatalog, Message, Projector, SectionCache, TimerActionDto, auto_overlay, show,
-    timer_action, timer_tick,
+    AssetCatalog, Message, Projector, SectionCache, TimerActionDto, auto_overlay, ending_overlay,
+    show, timer_action, timer_tick,
 };
 use serde_json::Value;
 
@@ -177,6 +177,24 @@ fn auto_overlay_message() {
     .expect("autoOverlay JSON");
 
     assert_fixture("auto_overlay.json", &actual);
+}
+
+#[test]
+fn ending_overlay_message() {
+    let actual =
+        serde_json::to_value(ending_overlay("Thanks for watching!")).expect("endingOverlay JSON");
+
+    assert_fixture("ending_overlay.json", &actual);
+}
+
+#[test]
+fn ending_overlay_allows_empty_text() {
+    let actual = serde_json::to_value(ending_overlay("")).expect("empty endingOverlay JSON");
+
+    assert_eq!(
+        actual,
+        serde_json::json!({ "type": "endingOverlay", "data": { "text": "" } })
+    );
 }
 
 #[test]

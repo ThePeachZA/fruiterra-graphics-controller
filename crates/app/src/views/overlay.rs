@@ -59,6 +59,7 @@ pub fn OverlayView() -> Element {
         |path| path.display().to_string(),
     );
     let team_colors = settings.display.team_colors_enabled;
+    let ending_text = settings.display.ending_text;
 
     let running = matches!(&status, ServerStatus::Running { .. });
     let tone = status_tone(&status);
@@ -271,6 +272,26 @@ pub fn OverlayView() -> Element {
                 }
             }
             AutoOverlayController {}
+            Panel {
+                title: "Stream ending".to_owned(),
+                description: "Set the text shown by the ending overlay.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--ending".to_owned(),
+                Field {
+                    label: "Ending text".to_owned(),
+                    hint: Some("Shown by ending.html and the tenth auto-overlay scene (key 0). Leave empty for a blank screen.".to_owned()),
+                    textarea {
+                        class: "fgc-native-textarea",
+                        value: "{ending_text}",
+                        aria_label: "Ending text",
+                        oninput: move |event: FormEvent| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                state.settings.display.ending_text = value;
+                            });
+                        }
+                    }
+                }
+            }
             }
             OverlayUrls {}
             } else {
@@ -423,10 +444,15 @@ fn AutoOverlayController() -> Element {
                             let Some(number) = key.parse::<u8>().ok() else {
                                 return;
                             };
-                            let Some(file) = SCENE_OVERLAY_FILES.get(usize::from(number.saturating_sub(1))) else {
+                            let index = if number == 0 {
+                                SCENE_OVERLAY_FILES.len() - 1
+                            } else {
+                                usize::from(number - 1)
+                            };
+                            let Some(file) = SCENE_OVERLAY_FILES.get(index) else {
                                 return;
                             };
-                            if number == 0 || !hotkey_included.iter().any(|item| item == file) {
+                            if !hotkey_included.iter().any(|item| item == file) {
                                 return;
                             }
                             event.prevent_default();
@@ -471,7 +497,7 @@ fn AutoOverlayController() -> Element {
                                             }
                                             span { "Include" }
                                         }
-                                        span { class: "fgc-auto-scene__key", aria_hidden: "true", "{index + 1}" }
+                                        span { class: "fgc-auto-scene__key", aria_hidden: "true", "{(index + 1) % 10}" }
                                     }
                                     p { class: "fgc-auto-scene__file", "{file}" }
                                     label { class: "fgc-auto-scene__active",
@@ -496,7 +522,7 @@ fn AutoOverlayController() -> Element {
                     Disclosure {
                         title: "Keyboard shortcuts".to_owned(),
                         hint: Some("while this controller has focus".to_owned()),
-                        p { class: "fgc-note", "Press 1–9 to activate that numbered overlay when it is included." }
+                        p { class: "fgc-note", "Press 1–9 or 0 (tenth scene) to activate that numbered overlay when it is included." }
                         p { class: "fgc-note", "Use Left and Right arrow keys to cycle through the included overlays." }
                     }
                     p { class: "fgc-note",

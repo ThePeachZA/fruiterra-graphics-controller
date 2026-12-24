@@ -1314,6 +1314,9 @@ pub struct DisplaySettings {
     /// Watermark logo asset.
     #[serde(default)]
     pub watermark_logo: Option<AssetId>,
+    /// Text shown by the stream ending overlay.
+    #[serde(default = "default_ending_text")]
+    pub ending_text: String,
 }
 
 impl Default for DisplaySettings {
@@ -1326,6 +1329,7 @@ impl Default for DisplaySettings {
             theme_tokens: None,
             tournament_logo: None,
             watermark_logo: None,
+            ending_text: default_ending_text(),
         }
     }
 }
@@ -1487,6 +1491,10 @@ fn default_aux_color() -> String {
     "#090909".to_owned()
 }
 
+fn default_ending_text() -> String {
+    "Thanks for watching!".to_owned()
+}
+
 fn default_tiebreakers() -> Vec<Tiebreaker> {
     vec![
         Tiebreaker::Wins,
@@ -1604,6 +1612,26 @@ mod tests {
         assert!(abbreviated.team_abbreviations);
         let json = serde_json::to_string(&abbreviated).expect("serialise display settings");
         assert!(json.contains("\"teamAbbreviations\":true"), "{json}");
+    }
+
+    #[test]
+    fn ending_text_defaults_and_round_trips() {
+        assert_eq!(
+            DisplaySettings::default().ending_text,
+            "Thanks for watching!"
+        );
+
+        let legacy: DisplaySettings = serde_json::from_str("{}").expect("legacy display settings");
+        assert_eq!(legacy.ending_text, "Thanks for watching!");
+
+        let custom: DisplaySettings = serde_json::from_str(r#"{"endingText":"See you next time"}"#)
+            .expect("custom ending text");
+        assert_eq!(custom.ending_text, "See you next time");
+        let json = serde_json::to_string(&custom).expect("serialise display settings");
+        assert!(
+            json.contains("\"endingText\":\"See you next time\""),
+            "{json}"
+        );
     }
 
     #[test]

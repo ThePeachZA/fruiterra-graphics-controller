@@ -5,7 +5,7 @@
 
 use fgc_server::embedded_overlay;
 
-const SCENES: [&str; 9] = [
+const SCENES: [&str; 10] = [
     "game-overlay.html",
     "map-select.html",
     "hero-bans.html",
@@ -15,6 +15,7 @@ const SCENES: [&str; 9] = [
     "row-casters.html",
     "row-hosts.html",
     "row-interviews.html",
+    "ending.html",
 ];
 
 #[test]

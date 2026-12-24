@@ -7,9 +7,9 @@ use fgc_core::{
 
 use crate::{
     AUTO_OVERLAY_SECTION, AssetCatalog, AssetUrlResolver, AutoOverlayDto, CasterDto, CastersDto,
-    HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto, MapPoolMapDto, Message, PlayerDto,
-    ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto, TimerPayload,
-    TimerSettingsDto, TimerTickDto,
+    ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto,
+    MapPoolMapDto, Message, PlayerDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto,
+    TimerActionDto, TimerPayload, TimerSettingsDto, TimerTickDto,
 };
 
 /// Message types that carry the identical scoreboard payload.
@@ -678,6 +678,12 @@ pub fn show(visible: bool) -> ShowMessage {
 #[must_use]
 pub fn auto_overlay(included: Vec<String>, active: Option<String>) -> Message<AutoOverlayDto> {
     Message::new(AUTO_OVERLAY_SECTION, AutoOverlayDto::new(included, active))
+}
+
+/// Builds an `endingOverlay` message carrying the configured ending text.
+#[must_use]
+pub fn ending_overlay(text: &str) -> Message<EndingOverlayDto> {
+    Message::new(ENDING_OVERLAY_SECTION, EndingOverlayDto::new(text))
 }
 
 impl<'a> Projector<'a> {
