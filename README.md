@@ -66,8 +66,8 @@ on Tokio.
 
 ## Overlays
 
-All nine match overlays plus the standalone timer and ending overlays are served
-from the overlay server and embedded in the executable.
+All nine match overlays plus the standalone timer, ending, schedule and downtime
+overlays are served from the overlay server and embedded in the executable.
 
 | Overlay | URL |
 |---|---|
@@ -83,6 +83,8 @@ from the overlay server and embedded in the executable.
 | Timer (standalone) | `/overlays/timer.html` |
 | Ending (standalone) | `/overlays/ending.html` |
 | Schedule (standalone) | `/overlays/schedule.html` |
+| Starting (standalone) | `/overlays/starting.html` |
+| Intermission (standalone) | `/overlays/intermission.html` |
 
 The ending overlay shows the centred text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
@@ -92,6 +94,12 @@ The schedule overlay shows up to five upcoming matches set in **Schedule**. Each
 row shows time (and optional date), home and away teams, `VS` when no score is
 entered, a score such as `0-0` when entered, and a winner mark for completed
 matches.
+
+The Starting and Intermission downtime overlays each have their own panel under
+**Overlay → Setup**: editable title, switches to show the existing match timer,
+the schedule, and rotating images or 16:9 videos (every 15 seconds) from a local
+folder path or an http(s) URL. A local folder is served only by this machine's
+overlay server; a remote OBS machine needs an http(s) URL.
 
 The game overlay puts the team logo on the outer end of each bar and the ban
 block next to the score. Match Controller → Config → Overlay appearance has a

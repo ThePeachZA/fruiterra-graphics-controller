@@ -346,7 +346,9 @@ into the same `IntervieweeDto` used by the overlays.
       "theme": "nightBroadcast",
       "tournamentLogo": null,
       "watermarkLogo": null,
-      "endingText": "Thanks for watching!"
+      "endingText": "Thanks for watching!",
+      "schedule": { "showDate": false, "matches": [] },
+      "downtime": { "starting": { ... }, "intermission": { ... } }
     },
     "timer": {
       "mode": "countup",
@@ -369,6 +371,7 @@ into the same `IntervieweeDto` used by the overlays.
 - `settings.display.theme` is `nightBroadcast` or `light` and defaults to `nightBroadcast`, so an older state file keeps the dark theme.
 - `settings.display.endingText` defaults to `"Thanks for watching!"`, so an older state file keeps that text for `ending.html`. It is editable in **Overlay → Setup → Stream ending** and can be empty.
 - `settings.display.schedule` stores the standalone schedule overlay: `showDate` (default `false`) and up to five `matches`. Each match holds `time`, `date`, `home`, `away`, optional `homeScore`/`awayScore`, `completed` and `winner` (`none`/`home`/`away`). Older state files load an empty schedule.
+- `settings.display.downtime` stores separate `starting` and `intermission` screens. Each holds `title` (defaults `Starting Soon` and `Be Right Back`), `showTimer` (`true`), `showSchedule` (`true`), `showAdverts` (`false`) and `advert_source` (`advertSource`, default `""`: a local folder path or an http(s) URL). Older state files load the defaults.
 - `settings.display.themeTokens` holds the imported theme overrides as a map of CSS custom property names to values. It is omitted when empty. The values are layered over the selected preset's tokens.
 - A talent assignment is `{ "talentId": "…uuid…", "role": "caster" }`. The role belongs to the assignment, not the person, so the same talent can have a different role in another match. Accepted role slugs are `caster`, `host`, `analyst`, `interviewer` and `other`.
 

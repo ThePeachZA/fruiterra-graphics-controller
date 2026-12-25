@@ -2020,3 +2020,20 @@ Font size scales down from 128px to fit long text inside 1920×1080.
 "'Thanks for watching!' (Recommended)". A single display setting and one message
 section keep the operator edit simple, work before a match is loaded, and avoid
 adding widgets the ending overlay does not need.
+
+### D35 - Schedule and downtime overlays reuse shared match data
+
+**Decision.** IMP-035 adds a standalone `schedule.html` with up to five operator
+rows (`time`, optional `date`, home/away, `VS` or numeric score, completed
+winner) edited in a **Schedule** tab and broadcast through `scheduleOverlay` even
+with no match loaded. IMP-036 adds standalone `starting.html` and
+`intermission.html` screens with separate title, timer, schedule and advert
+switches plus separate advert source boxes. Both reuse the existing `matchTimer`
+and `scheduleOverlay` frames via `init`, receive their own configuration through
+`downtimeOverlay`, and rotate images or 16:9 videos every 15 seconds.
+
+**Reason.** The owner chose a dedicated Schedule tab, one date switch for all
+rows, separate advert boxes per downtime screen, and reuse of the existing timer.
+Keeping local adverts behind `/media/{slot}/{file}` with canonical-path and
+extension checks lets the operator point at a folder without copying files, while
+http(s) URLs cover remote OBS machines.

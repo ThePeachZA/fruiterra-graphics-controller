@@ -39,6 +39,10 @@ On connect the server sends:
   the overlay server starts, even with no match loaded.
 - `endingOverlay` holds the ending text, described in §3.7. It is also present
   as soon as the overlay server starts, even with no match loaded.
+- `scheduleOverlay` holds the upcoming match list, described in §3.8.
+- `downtimeOverlay` holds both downtime screen configurations, described in §3.9.
+  All three are present as soon as the overlay server starts, even with no
+  match loaded.
 - When the app's auto-overlay controller is active, `autoOverlay` holds the
   session-only scene selection described in §3.6.
 - `requestInit` triggers the same message again at any time.
@@ -59,6 +63,8 @@ On connect the server sends:
 | `timer.html` | `data.matchTimer` (if the timer has run) and `data.theme` |
 | `ending.html` | `data.endingOverlay` and `data.theme` |
 | `schedule.html` | `data.scheduleOverlay` and `data.theme` |
+| `starting.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay` and `data.theme` |
+| `intermission.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay` and `data.theme` |
 
 If any of those keys is missing on connect, the corresponding overlay renders blank until the next live broadcast. Our `init` is therefore built from current state and always includes every key the current match can populate.
 
@@ -334,6 +340,43 @@ Upcoming-match rows for `schedule.html`. Projected even when no match is loaded.
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.
+
+### 3.9 `downtimeOverlay`
+
+Configuration for `starting.html` and `intermission.html`. Projected even when no
+match is loaded. Both screens reuse the existing `matchTimer` and
+`scheduleOverlay` messages for their optional timer and schedule blocks.
+
+```jsonc
+{
+  "type": "downtimeOverlay",
+  "data": {
+    "starting": {
+      "title": "Starting Soon",
+      "showTimer": true,
+      "showSchedule": true,
+      "showAdverts": false,
+      "adverts": []
+    },
+    "intermission": {
+      "title": "Be Right Back",
+      "showTimer": true,
+      "showSchedule": true,
+      "showAdverts": false,
+      "adverts": []
+    }
+  }
+}
+```
+
+- `adverts` holds either one http(s) URL from the operator's source box, or sorted
+  URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
+  a local folder served at `/media/{starting|intermission}/{file}` by the local
+  overlay server. The overlays rotate adverts every 15 seconds.
+- Local folders are reachable only on the machine running the app; remote OBS
+  machines need an http(s) URL.
+- The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast
+  live on every edit.
 
 ---
 

@@ -1,6 +1,6 @@
 # Overlays in OBS
 
-The app serves nine plain HTML match overlays plus standalone timer, ending and schedule overlays.
+The app serves nine plain HTML match overlays plus standalone timer, ending, schedule, starting and intermission overlays.
 Each one is a separate OBS Browser Source at **1920×1080** with a transparent
 background.
 
@@ -39,6 +39,16 @@ It shows up to five matches set under the **Schedule** tab: time, optional date
 scores are entered, and a numeric score line with the winner highlighted once
 the match is marked completed. With no matches configured, the source stays
 blank. It is not part of the auto-overlay scene switcher; add it as its own
+Browser Source.
+
+The Starting and Intermission downtime overlays are plain sources too:
+`<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
+its own panel under **Overlay → Setup** with an editable title, switches to show
+the existing match timer, the schedule, and rotating images or 16:9 videos every
+15 seconds. Adverts come from a local folder path or an http(s) URL entered in
+that screen's **Advert folder or URL** box; a local folder is served only by the
+machine running the app, so a remote OBS machine needs an http(s) URL. These two
+sources are not part of the auto-overlay scene switcher; add each as its own
 Browser Source.
 
 ## Change the theme
