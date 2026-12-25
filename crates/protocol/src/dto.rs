@@ -93,6 +93,47 @@ impl EndingOverlayDto {
     }
 }
 
+/// Section key for the standalone schedule overlay.
+pub const SCHEDULE_OVERLAY_SECTION: &str = "scheduleOverlay";
+
+/// One rendered match row in the schedule overlay.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleOverlayMatchDto {
+    /// Match start time.
+    pub time: String,
+    /// Optional match date.
+    pub date: String,
+    /// Home team name.
+    pub home: String,
+    /// Away team name.
+    pub away: String,
+    /// `VS` when no score is set, otherwise the score line such as `0-0`.
+    pub score_text: String,
+    /// Marked winner: `home`, `away` or `none`.
+    pub winner: String,
+    /// Whether the match is completed.
+    pub completed: bool,
+}
+
+/// Payload for the `scheduleOverlay` page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleOverlayDto {
+    /// Whether dates are shown beside match times.
+    pub show_date: bool,
+    /// Visible match rows, at most five.
+    pub matches: Vec<ScheduleOverlayMatchDto>,
+}
+
+impl ScheduleOverlayDto {
+    /// Creates a schedule-overlay payload.
+    #[must_use]
+    pub fn new(show_date: bool, matches: Vec<ScheduleOverlayMatchDto>) -> Self {
+        Self { show_date, matches }
+    }
+}
+
 /// The scoreboard payload shared by five message types.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

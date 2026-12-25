@@ -1,0 +1,26 @@
+{
+  "type": "scheduleOverlay",
+  "data": {
+    "showDate": true,
+    "matches": [
+      {
+        "time": "19:00",
+        "date": "Dec 24",
+        "home": "Alpha",
+        "away": "Beta",
+        "scoreText": "VS",
+        "winner": "none",
+        "completed": false
+      },
+      {
+        "time": "20:30",
+        "date": "Dec 24",
+        "home": "Gamma",
+        "away": "Delta",
+        "scoreText": "2-1",
+        "winner": "home",
+        "completed": true
+      }
+    ]
+  }
+}

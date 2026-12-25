@@ -1,0 +1,44 @@
+.fgc-schedule-view__panel {
+    gap: var(--fgc-space-4);
+}
+
+.fgc-schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-4);
+}
+
+.fgc-schedule-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-3);
+    padding: var(--fgc-space-4);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-md);
+    background: var(--fgc-surface-muted);
+}
+
+.fgc-schedule-row__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fgc-space-3);
+    flex-wrap: wrap;
+}
+
+.fgc-schedule-row__title {
+    color: var(--fgc-text);
+    font-size: var(--fgc-text-sm);
+    font-weight: 700;
+}
+
+.fgc-schedule-row__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--fgc-space-3);
+    align-items: end;
+}
+
+.fgc-schedule-row__grid--score {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}

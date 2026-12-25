@@ -361,6 +361,7 @@ pub fn fixture_state() -> AppState {
                 tournament_logo: Some(AssetId::from_raw("asset-logo-t")),
                 watermark_logo: None,
                 ending_text: "Thanks for watching!".to_owned(),
+                schedule: fgc_core::ScheduleSettings::default(),
             },
             timer: TimerSettings {
                 mode: fgc_core::TimerMode::CountUp,

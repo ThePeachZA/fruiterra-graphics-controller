@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920">
+  <link rel="icon" href="data:,">
+  <title>Schedule Overlay</title>
+  <style>
+    /* Critical document guard: contain overscanned FX/lattice layers during load so transient scrollbars never appear. */
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    @font-face {
+      font-family: 'FGC Display Light';
+      font-weight: 300;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-300.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display';
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-400.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display Medium';
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-500.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display SemiBold';
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-600.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'FGC Display Black';
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+      src: url('/assets/fonts/archivo-900.woff2') format('woff2');
+    }
+
+    /* === NIGHT BROADCAST TOKENS ===
+       Shared design tokens for the Fruiterra overlay refresh. Each overlay
+       inlines this block, exactly as it inlines its own font faces. */
+    :root {
+      --fgc-canvas: transparent;
+
+      --fgc-surface: #0b0d12;
+      --fgc-surface-raised: #11151d;
+      --fgc-surface-inverse: #eef2f8;
+      --fgc-surface-muted: #151922;
+
+      --fgc-line: #2a3140;
+      --fgc-line-strong: #3a4356;
+      --fgc-line-on-inverse: #0b0d12;
+
+      --fgc-text: #eef2f8;
+      --fgc-text-muted: #8d99ad;
+      --fgc-text-faint: #6b7688;
+      --fgc-text-inverse: #0b0d12;
+
+      --fgc-accent: #ff7a1a;
+      --fgc-accent-strong: #ff9346;
+      --fgc-accent-soft: rgb(255 122 26 / 16%);
+      --fgc-on-accent: #0b0d12;
+
+      --fgc-success: #3ecf8e;
+      --fgc-warning: #f5b84b;
+      --fgc-danger: #ef5b5b;
+
+      --fgc-space-1: 4px;
+      --fgc-space-2: 8px;
+      --fgc-space-3: 12px;
+      --fgc-space-4: 16px;
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
+      --fgc-margin: 43px;
+
+      --fgc-duration-micro: 120ms;
+      --fgc-duration-state: 240ms;
+      --fgc-duration-reveal: 480ms;
+      --fgc-duration-scene: 900ms;
+      --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .fgc-schedule {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      width: 100%;
+      height: 100%;
+      padding: 64px 96px;
+      color: var(--fgc-text);
+      font-family: 'FGC Display', Arial, sans-serif;
+    }
+
+    .fgc-schedule__title {
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
+      font-size: 56px;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .fgc-schedule__list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: min(100%, 1360px);
+    }
+
+    .fgc-schedule__row {
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: 180px 1fr 180px 1fr;
+      align-items: center;
+      gap: 24px;
+      min-height: 104px;
+      padding: 16px 32px;
+      border: 1px solid var(--fgc-line-strong);
+      border-radius: var(--fgc-radius-lg);
+      background: var(--fgc-surface);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .fgc-schedule__row--completed {
+      border-color: var(--fgc-line);
+      background: var(--fgc-surface-muted);
+    }
+
+    .fgc-schedule__when {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fgc-schedule__time {
+      color: var(--fgc-accent);
+      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
+      font-size: 40px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .fgc-schedule__date {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .fgc-schedule__date--hidden {
+      display: none;
+    }
+
+    .fgc-schedule__team {
+      color: var(--fgc-text);
+      font-family: 'FGC Display SemiBold', 'Apotek Semibold', Arial, sans-serif;
+      font-size: 38px;
+      line-height: 1.1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fgc-schedule__team--away {
+      text-align: right;
+    }
+
+    .fgc-schedule__team--winner {
+      color: var(--fgc-accent);
+      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
+    }
+
+    .fgc-schedule__score {
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
+      font-size: 40px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .fgc-schedule__score--vs {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display SemiBold', 'Apotek Semibold', Arial, sans-serif;
+      font-size: 34px;
+    }
+
+    .fgc-schedule__final {
+      display: block;
+      margin-top: 6px;
+      color: var(--fgc-text-faint);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      text-align: center;
+    }
+
+    .fgc-schedule__final--hidden {
+      display: none;
+    }
+
+    .fgc-schedule--hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="fgc-schedule" id="schedule-root">
+    <div class="fgc-schedule__title" id="schedule-title">Upcoming matches</div>
+    <div class="fgc-schedule__list" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const query = new URLSearchParams(location.search);
+      const root = document.getElementById('schedule-root');
+      const title = document.getElementById('schedule-title');
+      const list = document.getElementById('schedule-list');
+      let lastShowDate = false;
+
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = String(text);
+        return node;
+      }
+
+      function renderSchedule(data) {
+        if (!data || typeof data !== 'object') return;
+        lastShowDate = data.showDate === true;
+        const rows = Array.isArray(data.matches) ? data.matches.slice(0, 5) : [];
+        list.replaceChildren();
+
+        title.classList.toggle('fgc-schedule--hidden', rows.length === 0);
+
+        rows.forEach((entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          const row = element('div', 'fgc-schedule__row');
+          if (entry.completed === true) row.classList.add('fgc-schedule__row--completed');
+          row.setAttribute('role', 'listitem');
+
+          const when = element('div', 'fgc-schedule__when');
+          when.appendChild(element('div', 'fgc-schedule__time', entry.time || ''));
+          const date = element(
+            'div',
+            lastShowDate ? 'fgc-schedule__date' : 'fgc-schedule__date fgc-schedule__date--hidden',
+            entry.date || ''
+          );
+          when.appendChild(date);
+          row.appendChild(when);
+
+          const homeWins = entry.winner === 'home';
+          const awayWins = entry.winner === 'away';
+          row.appendChild(
+            element(
+              'div',
+              homeWins ? 'fgc-schedule__team fgc-schedule__team--winner' : 'fgc-schedule__team',
+              entry.home || ''
+            )
+          );
+
+          const scoreBox = element('div', 'fgc-schedule__score');
+          const vs = entry.scoreText === 'VS' || !entry.scoreText;
+          if (vs) scoreBox.classList.add('fgc-schedule__score--vs');
+          scoreBox.appendChild(element('span', '', vs ? 'VS' : entry.scoreText));
+          scoreBox.appendChild(
+            element(
+              'span',
+              entry.completed === true ? 'fgc-schedule__final' : 'fgc-schedule__final fgc-schedule__final--hidden',
+              'FINAL'
+            )
+          );
+          row.appendChild(scoreBox);
+
+          row.appendChild(
+            element(
+              'div',
+              awayWins
+                ? 'fgc-schedule__team fgc-schedule__team--away fgc-schedule__team--winner'
+                : 'fgc-schedule__team fgc-schedule__team--away',
+              entry.away || ''
+            )
+          );
+
+          list.appendChild(row);
+        });
+      }
+
+      // === OVERLAY THEME ===
+      // The app sends the active theme as a `theme` message. Its  `tokens` are
+      // the complete set of CSS custom properties to override, so a property
+      // applied by an earlier theme and missing from this set is removed again.
+      // That is what restores the stylesheet defaults when the theme changes.
+      let appliedThemeTokens = [];
+
+      function applyTheme(payload) {
+        const tokens =
+          payload && typeof payload === 'object' && payload.tokens && typeof payload.tokens === 'object'
+            ? payload.tokens
+            : {};
+        const root = document.documentElement;
+        appliedThemeTokens.forEach((name) => {
+          if (!Object.prototype.hasOwnProperty.call(tokens, name)) root.style.removeProperty(name);
+        });
+        appliedThemeTokens = Object.keys(tokens);
+        appliedThemeTokens.forEach((name) => {
+          root.style.setProperty(name, String(tokens[name]));
+        });
+      }
+
+      function handleMessage(message) {
+        if (!message || typeof message !== 'object') return;
+
+        if (message.type === 'theme') {
+          applyTheme(message.data);
+          return;
+        }
+        if (message.type === 'init' && message.data && message.data.theme) {
+          applyTheme(message.data.theme);
+        }
+        if (message.type === 'init' && message.data && message.data.scheduleOverlay) {
+          renderSchedule(message.data.scheduleOverlay);
+          return;
+        }
+        if (message.type === 'scheduleOverlay') {
+          renderSchedule(message.data);
+          return;
+        }
+        if (message.type === 'show' && typeof message.visible === 'boolean') {
+          root.classList.toggle('fgc-schedule--hidden', !message.visible);
+        }
+      }
+
+      function connect() {
+        const host = query.get('host');
+        const port = query.get('port');
+        const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+        const target = host || port
+          ? `${host || 'localhost'}:${port || '3001'}`
+          : (location.host || 'localhost:3001');
+        const ws = new WebSocket(`${scheme}://${target}`);
+
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'requestInit' }));
+        ws.onmessage = ({ data }) => {
+          try {
+            handleMessage(JSON.parse(data));
+          } catch (error) {
+            console.error('Schedule overlay parse error:', error);
+          }
+        };
+        ws.onclose = () => setTimeout(connect, 2000);
+        ws.onerror = (error) => console.error('Schedule overlay WS error:', error);
+      }
+
+      connect();
+    })();
+  </script>
+</body>
+</html>

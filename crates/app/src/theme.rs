@@ -10,6 +10,8 @@
 pub enum Destination {
     /// Overlay server controls and OBS Browser Source URLs.
     Overlay,
+    /// Upcoming matches shown by the schedule overlay.
+    Schedule,
     /// Application and overlay settings.
     Settings,
     /// Talent library.
@@ -26,9 +28,10 @@ pub enum Destination {
 
 impl Destination {
     /// Every destination in navigation order.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::MatchController,
         Self::Overlay,
+        Self::Schedule,
         Self::Teams,
         Self::Talent,
         Self::Assets,
@@ -41,6 +44,7 @@ impl Destination {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Overlay => "Overlay",
+            Self::Schedule => "Schedule",
             Self::Settings => "Settings",
             Self::Talent => "Talent",
             Self::Teams => "Teams",
@@ -55,6 +59,7 @@ impl Destination {
     pub const fn blurb(self) -> &'static str {
         match self {
             Self::Overlay => "Server, scenes, theme, and Browser Source URLs.",
+            Self::Schedule => "Upcoming matches shown on the schedule overlay.",
             Self::Settings => "Network, access, control, and project.",
             Self::Talent => "Casters, panel members, and interviewers.",
             Self::Teams => "Teams, colours, logos, and rosters.",
@@ -72,7 +77,7 @@ impl Destination {
     #[allow(dead_code)]
     pub const fn milestone(self) -> &'static str {
         match self {
-            Self::Overlay | Self::Settings => "M4",
+            Self::Overlay | Self::Schedule | Self::Settings => "M4",
             Self::Assets => "M5",
             Self::Talent | Self::Teams => "M6",
             Self::MatchController => "M7",
@@ -87,6 +92,7 @@ impl Destination {
         matches!(
             self,
             Self::Overlay
+                | Self::Schedule
                 | Self::Settings
                 | Self::Talent
                 | Self::Teams
@@ -104,16 +110,16 @@ mod tests {
     #[test]
     fn every_destination_has_a_unique_label() {
         let mut labels: Vec<&str> = Destination::ALL.iter().map(|item| item.label()).collect();
-        assert_eq!(labels.len(), 7);
+        assert_eq!(labels.len(), 8);
         labels.sort_unstable();
         labels.dedup();
-        assert_eq!(labels.len(), 7);
+        assert_eq!(labels.len(), 8);
     }
 
     #[test]
     fn navigation_starts_with_the_match_and_ends_with_settings() {
         assert_eq!(Destination::ALL[0], Destination::MatchController);
-        assert_eq!(Destination::ALL[6], Destination::Settings);
+        assert_eq!(Destination::ALL[7], Destination::Settings);
     }
 
     #[test]
@@ -128,6 +134,7 @@ mod tests {
             vec![
                 Destination::MatchController,
                 Destination::Overlay,
+                Destination::Schedule,
                 Destination::Teams,
                 Destination::Talent,
                 Destination::Assets,

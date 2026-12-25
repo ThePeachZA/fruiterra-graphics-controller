@@ -1317,6 +1317,9 @@ pub struct DisplaySettings {
     /// Text shown by the stream ending overlay.
     #[serde(default = "default_ending_text")]
     pub ending_text: String,
+    /// Upcoming matches shown by the schedule overlay.
+    #[serde(default)]
+    pub schedule: ScheduleSettings,
 }
 
 impl Default for DisplaySettings {
@@ -1330,9 +1333,80 @@ impl Default for DisplaySettings {
             tournament_logo: None,
             watermark_logo: None,
             ending_text: default_ending_text(),
+            schedule: ScheduleSettings::default(),
         }
     }
 }
+
+/// Winner marker for a completed schedule match.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ScheduleWinner {
+    /// No winner marked.
+    #[default]
+    None,
+    /// Home team won.
+    Home,
+    /// Away team won.
+    Away,
+}
+
+impl ScheduleWinner {
+    /// Wire value used by the schedule overlay.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Home => "home",
+            Self::Away => "away",
+        }
+    }
+}
+
+/// One visible row in the schedule overlay, capped at five rows.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleMatch {
+    /// Match start time, shown verbatim.
+    #[serde(default)]
+    pub time: String,
+    /// Optional match date, shown when `show_date` is enabled.
+    #[serde(default)]
+    pub date: String,
+    /// Home team name.
+    #[serde(default)]
+    pub home: String,
+    /// Away team name.
+    #[serde(default)]
+    pub away: String,
+    /// Home score, when a score has been entered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_score: Option<u32>,
+    /// Away score, when a score has been entered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away_score: Option<u32>,
+    /// Whether the match has finished.
+    #[serde(default)]
+    pub completed: bool,
+    /// Marked winner of a completed match.
+    #[serde(default)]
+    pub winner: ScheduleWinner,
+}
+
+/// Configuration for the standalone schedule overlay.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleSettings {
+    /// Whether dates are shown beside match times.
+    #[serde(default)]
+    pub show_date: bool,
+    /// Up to five visible matches.
+    #[serde(default)]
+    pub matches: Vec<ScheduleMatch>,
+}
+
+/// Largest number of matches the schedule overlay displays.
+pub const MAX_SCHEDULE_MATCHES: usize = 5;
 
 /// Timer settings.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1632,6 +1706,28 @@ mod tests {
             json.contains("\"endingText\":\"See you next time\""),
             "{json}"
         );
+    }
+
+    #[test]
+    fn schedule_settings_default_empty_and_round_trip() {
+        let default = DisplaySettings::default().schedule;
+        assert!(!default.show_date);
+        assert!(default.matches.is_empty());
+
+        let legacy: DisplaySettings = serde_json::from_str("{}").expect("legacy display settings");
+        assert!(legacy.schedule.matches.is_empty());
+
+        let custom: DisplaySettings = serde_json::from_str(
+            r#"{"schedule":{"showDate":true,"matches":[{"time":"19:00","date":"Dec 24","home":"Alpha","away":"Beta","homeScore":2,"awayScore":1,"completed":true,"winner":"home"}]}}"#,
+        )
+        .expect("custom schedule");
+        let json = serde_json::to_string(&custom).expect("serialise display settings");
+        assert!(json.contains("\"showDate\":true"), "{json}");
+        assert_eq!(custom.schedule.matches.len(), 1);
+        assert_eq!(custom.schedule.matches[0].winner, ScheduleWinner::Home);
+        let round_trip: DisplaySettings =
+            serde_json::from_str(&json).expect("round-trip display settings");
+        assert_eq!(round_trip.schedule, custom.schedule);
     }
 
     #[test]

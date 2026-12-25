@@ -2,8 +2,8 @@
 
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{
-    Check, CircleAlert, CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay, Pause, Play,
-    RefreshCw, Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
+    CalendarDays, Check, CircleAlert, CircleArrowUp, Clock, Gamepad2, Images, Mic, MonitorPlay,
+    Pause, Play, RefreshCw, Settings2, SlidersHorizontal, Square, Trophy, UsersRound,
 };
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use fgc_core::{TimerAlignment, TimerMode};
@@ -42,6 +42,7 @@ const ASSETS_CSS: Asset = asset!("/assets/assets.css");
 const TEAMS_CSS: Asset = asset!("/assets/teams.css");
 const MATCH_CONTROLLER_CSS: Asset = asset!("/assets/match-controller.css");
 const TOURNAMENT_CSS: Asset = asset!("/assets/tournament.css");
+const SCHEDULE_CSS: Asset = asset!("/assets/schedule.css");
 const PLACEHOLDER_CSS: Asset = asset!("/assets/placeholder.css");
 // These vendored CSS modules are not injected into the desktop document on
 // demand. Without explicit links, dialogs are unpositioned and inputs fall
@@ -131,6 +132,7 @@ pub fn App() -> Element {
         document::Link { rel: "stylesheet", href: TEAMS_CSS }
         document::Link { rel: "stylesheet", href: MATCH_CONTROLLER_CSS }
         document::Link { rel: "stylesheet", href: TOURNAMENT_CSS }
+        document::Link { rel: "stylesheet", href: SCHEDULE_CSS }
         document::Link { rel: "stylesheet", href: PLACEHOLDER_CSS }
         document::Link { rel: "stylesheet", href: DIALOG_CSS }
         document::Link { rel: "stylesheet", href: INPUT_CSS }
@@ -237,6 +239,7 @@ fn nav_icon(destination: Destination) -> Element {
     match destination {
         Destination::MatchController => rsx! { Gamepad2 { class, size } },
         Destination::Overlay => rsx! { MonitorPlay { class, size } },
+        Destination::Schedule => rsx! { CalendarDays { class, size } },
         Destination::Teams => rsx! { UsersRound { class, size } },
         Destination::Talent => rsx! { Mic { class, size } },
         Destination::Assets => rsx! { Images { class, size } },

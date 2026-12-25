@@ -5683,7 +5683,7 @@ mod tests {
     #[test]
     fn blob_paths_are_not_required_for_served_projection() {
         // Served projection must not touch the filesystem; an empty catalogue
-        // is enough to prove the helper is pure. The theme and ending frames
+        // is enough to prove the helper is pure. The theme, ending and schedule frames
         // are the only sections projected without a match, so they are expected here.
         let state = AppState::default();
         let catalog = AssetCatalog::default();
@@ -5694,7 +5694,7 @@ mod tests {
             AssetMode::Served,
             None,
         );
-        assert_eq!(outbound.len(), 2);
+        assert_eq!(outbound.len(), 3);
         match &outbound[0] {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "theme");
@@ -5708,6 +5708,14 @@ mod tests {
                 assert_eq!(data["text"], "Thanks for watching!");
             }
             other => panic!("expected the endingOverlay frame, got {other:?}"),
+        }
+        match &outbound[2] {
+            Outbound::Message { kind, data } => {
+                assert_eq!(kind, "scheduleOverlay");
+                assert_eq!(data["showDate"], false);
+                assert_eq!(data["matches"].as_array().map(Vec::len), Some(0));
+            }
+            other => panic!("expected the scheduleOverlay frame, got {other:?}"),
         }
     }
 

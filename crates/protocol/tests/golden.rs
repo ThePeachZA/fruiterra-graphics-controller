@@ -10,10 +10,10 @@ mod support;
 use std::fs;
 use std::path::PathBuf;
 
-use fgc_core::AppState;
+use fgc_core::{AppState, ScheduleMatch, ScheduleSettings, ScheduleWinner};
 use fgc_protocol::{
     AssetCatalog, Message, Projector, SectionCache, TimerActionDto, auto_overlay, ending_overlay,
-    show, timer_action, timer_tick,
+    schedule_overlay, show, timer_action, timer_tick,
 };
 use serde_json::Value;
 
@@ -195,6 +195,38 @@ fn ending_overlay_allows_empty_text() {
         actual,
         serde_json::json!({ "type": "endingOverlay", "data": { "text": "" } })
     );
+}
+
+#[test]
+fn schedule_overlay_message() {
+    let settings = ScheduleSettings {
+        show_date: true,
+        matches: vec![
+            ScheduleMatch {
+                time: "19:00".to_owned(),
+                date: "Dec 24".to_owned(),
+                home: "Alpha".to_owned(),
+                away: "Beta".to_owned(),
+                home_score: None,
+                away_score: None,
+                completed: false,
+                winner: ScheduleWinner::None,
+            },
+            ScheduleMatch {
+                time: "20:30".to_owned(),
+                date: "Dec 24".to_owned(),
+                home: "Gamma".to_owned(),
+                away: "Delta".to_owned(),
+                home_score: Some(2),
+                away_score: Some(1),
+                completed: true,
+                winner: ScheduleWinner::Home,
+            },
+        ],
+    };
+    let actual = serde_json::to_value(schedule_overlay(&settings)).expect("scheduleOverlay JSON");
+
+    assert_fixture("schedule_overlay.json", &actual);
 }
 
 #[test]

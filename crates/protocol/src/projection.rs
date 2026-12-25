@@ -1,15 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fgc_core::{
-    AppState, AssetCategory, AssetId, Match, Scoring, Team, TeamId, TeamSide, TimerSettings,
-    team_record as core_team_record,
+    AppState, AssetCategory, AssetId, MAX_SCHEDULE_MATCHES, Match, ScheduleSettings, Scoring, Team,
+    TeamId, TeamSide, TimerSettings, team_record as core_team_record,
 };
 
 use crate::{
     AUTO_OVERLAY_SECTION, AssetCatalog, AssetUrlResolver, AutoOverlayDto, CasterDto, CastersDto,
     ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto,
-    MapPoolMapDto, Message, PlayerDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto,
-    TimerActionDto, TimerPayload, TimerSettingsDto, TimerTickDto,
+    MapPoolMapDto, Message, PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto,
+    ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto,
+    TimerPayload, TimerSettingsDto, TimerTickDto,
 };
 
 /// Message types that carry the identical scoreboard payload.
@@ -684,6 +685,35 @@ pub fn auto_overlay(included: Vec<String>, active: Option<String>) -> Message<Au
 #[must_use]
 pub fn ending_overlay(text: &str) -> Message<EndingOverlayDto> {
     Message::new(ENDING_OVERLAY_SECTION, EndingOverlayDto::new(text))
+}
+
+/// Builds a `scheduleOverlay` message carrying up to five configured matches.
+#[must_use]
+pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayDto> {
+    let matches = settings
+        .matches
+        .iter()
+        .take(MAX_SCHEDULE_MATCHES)
+        .map(|entry| {
+            let score_text = match (entry.home_score, entry.away_score) {
+                (Some(home), Some(away)) => format!("{home}-{away}"),
+                _ => "VS".to_owned(),
+            };
+            ScheduleOverlayMatchDto {
+                time: entry.time.clone(),
+                date: entry.date.clone(),
+                home: entry.home.clone(),
+                away: entry.away.clone(),
+                score_text,
+                winner: entry.winner.as_str().to_owned(),
+                completed: entry.completed,
+            }
+        })
+        .collect();
+    Message::new(
+        SCHEDULE_OVERLAY_SECTION,
+        ScheduleOverlayDto::new(settings.show_date, matches),
+    )
 }
 
 impl<'a> Projector<'a> {

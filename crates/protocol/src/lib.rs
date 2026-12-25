@@ -18,13 +18,14 @@ pub use catalog::AssetCatalog;
 pub use dto::{
     AUTO_OVERLAY_SECTION, AutoOverlayDto, CasterDto, CastersDto, ENDING_OVERLAY_SECTION,
     EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto, MapPoolMapDto, Message,
-    PlayerDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto, TimerActionKind,
+    PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto, ScheduleOverlayMatchDto,
+    ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto, TimerActionKind,
     TimerPayload, TimerSettingsDto, TimerTickDto,
 };
 pub use error::ProtocolError;
 pub use projection::{
-    DEFAULT_WATERMARK_NAME, Projector, SCOREBOARD_TYPES, auto_overlay, ending_overlay, scores,
-    show, timer_action, timer_tick,
+    DEFAULT_WATERMARK_NAME, Projector, SCOREBOARD_TYPES, auto_overlay, ending_overlay,
+    schedule_overlay, scores, show, timer_action, timer_tick,
 };
 pub use theme::{
     LIGHT_THEME_TOKENS, THEME_MESSAGE, ThemeDto, ThemeError, effective_tokens, parse_theme_json,

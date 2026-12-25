@@ -14,7 +14,7 @@ use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
     AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, ending_overlay,
-    theme_message,
+    schedule_overlay, theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -668,7 +668,7 @@ pub fn base_url_for_host(host: Ipv4Addr, port: u16) -> String {
 }
 
 /// The overlay files served by the embedded router, in display order.
-pub const OVERLAY_FILES: [&str; 12] = [
+pub const OVERLAY_FILES: [&str; 13] = [
     "background.html",
     "game-overlay.html",
     "map-select.html",
@@ -681,6 +681,7 @@ pub const OVERLAY_FILES: [&str; 12] = [
     "row-interviews.html",
     "timer.html",
     "ending.html",
+    "schedule.html",
 ];
 
 /// Mutually exclusive scenes hosted by the auto overlay.
@@ -770,6 +771,10 @@ pub fn project_outbound(
     push(
         &mut outbound,
         Outbound::from_message(&ending_overlay(&state.settings.display.ending_text)),
+    );
+    push(
+        &mut outbound,
+        Outbound::from_message(&schedule_overlay(&state.settings.display.schedule)),
     );
 
     let Some(match_state) = state.current_match.as_ref() else {

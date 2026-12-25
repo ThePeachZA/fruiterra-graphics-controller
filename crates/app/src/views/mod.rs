@@ -8,6 +8,7 @@ pub mod assets;
 pub mod match_controller;
 pub mod overlay;
 pub mod placeholder;
+pub mod schedule;
 pub mod settings;
 pub mod talent;
 pub mod teams;
@@ -22,6 +23,7 @@ use crate::theme::Destination;
 pub fn DestinationView(destination: Destination) -> Element {
     match destination {
         Destination::Overlay => rsx! { overlay::OverlayView {} },
+        Destination::Schedule => rsx! { schedule::ScheduleView {} },
         Destination::Settings => rsx! { settings::SettingsView {} },
         Destination::Talent => rsx! { talent::TalentView {} },
         Destination::Teams => rsx! { teams::TeamsView {} },
