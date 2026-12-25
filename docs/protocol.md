@@ -58,6 +58,7 @@ On connect the server sends:
 | `row-interviews.html` | `data.casters.castersData` and `data.casters.interviewee` |
 | `timer.html` | `data.matchTimer` (if the timer has run) and `data.theme` |
 | `ending.html` | `data.endingOverlay` and `data.theme` |
+| `schedule.html` | `data.scheduleOverlay` and `data.theme` |
 
 If any of those keys is missing on connect, the corresponding overlay renders blank until the next live broadcast. Our `init` is therefore built from current state and always includes every key the current match can populate.
 
@@ -311,6 +312,28 @@ no match is loaded.
   `settings.display.endingText`. It can be empty for a blank ending screen.
 - The key is also present in `init` as `data.endingOverlay` and is re-broadcast
   live on every edit.
+
+### 3.8 `scheduleOverlay`
+
+Upcoming-match rows for `schedule.html`. Projected even when no match is loaded.
+
+```jsonc
+{
+  "type": "scheduleOverlay",
+  "data": {
+    "showDate": true,
+    "matches": [
+      { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "scoreText": "VS", "winner": "none", "completed": false },
+      { "time": "20:30", "date": "Dec 24", "home": "Gamma", "away": "Delta", "scoreText": "2-1", "winner": "home", "completed": true }
+    ]
+  }
+}
+```
+
+- `matches` contains at most five rows.
+- `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
+- `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
+- The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.
 
 ---
 

@@ -1,6 +1,6 @@
 # Overlays in OBS
 
-The app serves nine plain HTML match overlays plus standalone timer and ending overlays.
+The app serves nine plain HTML match overlays plus standalone timer, ending and schedule overlays.
 Each one is a separate OBS Browser Source at **1920×1080** with a transparent
 background.
 
@@ -32,6 +32,14 @@ shows the centred text set under **Overlay → Setup → Stream ending** (defaul
 `Thanks for watching!`) in the active theme; clear the text for a blank ending
 screen. Edits reach the source live. It is also the tenth scene in the
 **Auto-overlay scenes** switcher, on key `0`.
+
+The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
+It shows up to five matches set under the **Schedule** tab: time, optional date
+(shown with the **Show dates** switch), home and away teams, `VS` until both
+scores are entered, and a numeric score line with the winner highlighted once
+the match is marked completed. With no matches configured, the source stays
+blank. It is not part of the auto-overlay scene switcher; add it as its own
+Browser Source.
 
 ## Change the theme
 

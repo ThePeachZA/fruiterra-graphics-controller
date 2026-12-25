@@ -368,6 +368,7 @@ into the same `IntervieweeDto` used by the overlays.
 - `settings.display.teamAbbreviations` defaults to `false`, so existing broadcasts keep the full team name. When `true`, the game overlay shows the team's short tag instead.
 - `settings.display.theme` is `nightBroadcast` or `light` and defaults to `nightBroadcast`, so an older state file keeps the dark theme.
 - `settings.display.endingText` defaults to `"Thanks for watching!"`, so an older state file keeps that text for `ending.html`. It is editable in **Overlay → Setup → Stream ending** and can be empty.
+- `settings.display.schedule` stores the standalone schedule overlay: `showDate` (default `false`) and up to five `matches`. Each match holds `time`, `date`, `home`, `away`, optional `homeScore`/`awayScore`, `completed` and `winner` (`none`/`home`/`away`). Older state files load an empty schedule.
 - `settings.display.themeTokens` holds the imported theme overrides as a map of CSS custom property names to values. It is omitted when empty. The values are layered over the selected preset's tokens.
 - A talent assignment is `{ "talentId": "…uuid…", "role": "caster" }`. The role belongs to the assignment, not the person, so the same talent can have a different role in another match. Accepted role slugs are `caster`, `host`, `analyst`, `interviewer` and `other`.
 

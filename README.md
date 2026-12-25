@@ -82,10 +82,16 @@ from the overlay server and embedded in the executable.
 | Interview row | `/overlays/row-interviews.html` |
 | Timer (standalone) | `/overlays/timer.html` |
 | Ending (standalone) | `/overlays/ending.html` |
+| Schedule (standalone) | `/overlays/schedule.html` |
 
 The ending overlay shows the centred text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
 auto-overlay switcher on key `0`.
+
+The schedule overlay shows up to five upcoming matches set in **Schedule**. Each
+row shows time (and optional date), home and away teams, `VS` when no score is
+entered, a score such as `0-0` when entered, and a winner mark for completed
+matches.
 
 The game overlay puts the team logo on the outer end of each bar and the ban
 block next to the score. Match Controller → Config → Overlay appearance has a
