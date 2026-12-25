@@ -28,7 +28,7 @@ mod routes;
 mod runtime;
 mod ws;
 
-pub use config::{AssetMode, ServerConfig};
+pub use config::{AssetMode, MediaRoots, ServerConfig};
 pub use control::{
     CONTROL_PATH, ControlAction, ControlBridge, ControlMapOutcome, ControlMatchSide,
     ControlMatchStatus, ControlOptionalTeam, ControlRequest, ControlTeamSide,

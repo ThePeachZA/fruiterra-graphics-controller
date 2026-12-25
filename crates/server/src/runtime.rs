@@ -18,7 +18,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tracing::{error, warn};
 
-use crate::config::ServerConfig;
+use crate::config::{MediaRoots, ServerConfig};
 use crate::control::{ControlAction, ControlBridge, ControlGuard};
 use crate::error::ServerError;
 use crate::handle::Outbound;
@@ -70,6 +70,8 @@ pub(crate) struct SharedState {
     control: RwLock<Option<Arc<ControlBridge>>>,
     /// JSON snapshot used only by the authenticated remote control page.
     remote_data: RwLock<Option<String>>,
+    /// Local advert folders for the two downtime screens.
+    pub(crate) media_roots: RwLock<MediaRoots>,
     /// Replay and rate-limit state for the control endpoint.
     control_guard: ControlGuard,
     /// Lifecycle marker.
@@ -91,6 +93,7 @@ impl SharedState {
             shutdown: CancellationToken::new(),
             control: RwLock::new(None),
             remote_data: RwLock::new(None),
+            media_roots: RwLock::new(config.media_roots),
             control_guard: ControlGuard::default(),
             status: Mutex::new(Lifecycle::Starting),
         }
@@ -165,6 +168,28 @@ impl SharedState {
             Err(poisoned) => poisoned.into_inner(),
         };
         *data = Some(body);
+    }
+
+    /// Replaces the local advert folders served by `/media/{slot}/{file}`.
+    pub(crate) fn set_media_roots(&self, roots: MediaRoots) {
+        let mut current = match self.media_roots.write() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        *current = roots;
+    }
+
+    /// Returns the configured advert folder for one fixed slot.
+    pub(crate) fn media_root(&self, slot: &str) -> Option<PathBuf> {
+        let current = match self.media_roots.read() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        match slot {
+            "starting" => current.starting.clone(),
+            "intermission" => current.intermission.clone(),
+            _ => None,
+        }
     }
 
     /// Returns the latest remote control snapshot, when one has been pushed.

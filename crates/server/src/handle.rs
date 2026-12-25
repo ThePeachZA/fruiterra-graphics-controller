@@ -11,7 +11,7 @@ use serde::Serialize;
 use tokio::sync::{mpsc, oneshot};
 use tracing::warn;
 
-use crate::config::ServerConfig;
+use crate::config::{MediaRoots, ServerConfig};
 use crate::control::ControlAction;
 use crate::error::ServerError;
 use crate::runtime::{self, Command, SharedState};
@@ -135,6 +135,18 @@ impl ServerHandle {
         remote_enabled: bool,
     ) {
         self.shared.set_control(token, actions, remote_enabled);
+    }
+
+    /// Replaces the local advert folders served by `/media/{slot}/{file}`.
+    pub fn set_media_roots(
+        &self,
+        starting: Option<std::path::PathBuf>,
+        intermission: Option<std::path::PathBuf>,
+    ) {
+        self.shared.set_media_roots(MediaRoots {
+            starting,
+            intermission,
+        });
     }
 
     /// Replaces the JSON snapshot served to the remote control page.

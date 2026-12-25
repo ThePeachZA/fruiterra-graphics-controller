@@ -5,7 +5,7 @@ mod common;
 use std::fs;
 
 use common::{start, wait_for_running};
-use fgc_server::{ServerConfig, bundled_assets};
+use fgc_server::{MediaRoots, ServerConfig, bundled_assets};
 use reqwest::StatusCode;
 use sha2::{Digest, Sha256};
 
@@ -400,6 +400,90 @@ async fn responses_carry_permissive_cors_headers() {
             .get(reqwest::header::ACCESS_CONTROL_ALLOW_ORIGIN)
             .and_then(|value| value.to_str().ok()),
         Some("*")
+    );
+
+    handle.stop().await.expect("stop");
+}
+
+#[tokio::test]
+async fn serves_local_advert_folders_with_no_store_and_rejects_escapes() {
+    let starting = tempfile::tempdir().expect("starting tempdir");
+    let intermission = tempfile::tempdir().expect("intermission tempdir");
+    let payload = b"sponsor banner bytes";
+    fs::write(starting.path().join("sponsor 1.png"), payload).expect("advert");
+    fs::write(intermission.path().join("break.png"), b"break bytes").expect("advert");
+
+    let config = ServerConfig::new(0).with_media_roots(MediaRoots {
+        starting: Some(starting.path().to_path_buf()),
+        intermission: Some(intermission.path().to_path_buf()),
+    });
+    let (handle, base_url) = start(config);
+    let client = client();
+
+    let response = client
+        .get(format!("{base_url}/media/starting/sponsor%201.png"))
+        .send()
+        .await
+        .expect("advert request");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response
+            .headers()
+            .get(reqwest::header::CACHE_CONTROL)
+            .and_then(|value| value.to_str().ok()),
+        Some("no-store")
+    );
+    assert_eq!(
+        response.bytes().await.expect("advert bytes").as_ref(),
+        payload
+    );
+
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/intermission/break.png"))
+            .send()
+            .await
+            .expect("other slot advert")
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/starting/..%2Fbreak.png"))
+            .send()
+            .await
+            .expect("traversal attempt")
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/starting/..png"))
+            .send()
+            .await
+            .expect("dot filename")
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/starting/script.html"))
+            .send()
+            .await
+            .expect("disallowed extension")
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+
+    handle.set_media_roots(None, None);
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/starting/sponsor%201.png"))
+            .send()
+            .await
+            .expect("cleared root")
+            .status(),
+        StatusCode::NOT_FOUND
     );
 
     handle.stop().await.expect("stop");

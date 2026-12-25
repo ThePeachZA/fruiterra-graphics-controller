@@ -10,10 +10,10 @@ mod support;
 use std::fs;
 use std::path::PathBuf;
 
-use fgc_core::{AppState, ScheduleMatch, ScheduleSettings, ScheduleWinner};
+use fgc_core::{AppState, DowntimeSettings, ScheduleMatch, ScheduleSettings, ScheduleWinner};
 use fgc_protocol::{
-    AssetCatalog, Message, Projector, SectionCache, TimerActionDto, auto_overlay, ending_overlay,
-    schedule_overlay, show, timer_action, timer_tick,
+    AssetCatalog, Message, Projector, SectionCache, TimerActionDto, auto_overlay, downtime_overlay,
+    ending_overlay, schedule_overlay, show, timer_action, timer_tick,
 };
 use serde_json::Value;
 
@@ -227,6 +227,19 @@ fn schedule_overlay_message() {
     let actual = serde_json::to_value(schedule_overlay(&settings)).expect("scheduleOverlay JSON");
 
     assert_fixture("schedule_overlay.json", &actual);
+}
+
+#[test]
+fn downtime_overlay_message() {
+    let settings = DowntimeSettings::default();
+    let actual = serde_json::to_value(downtime_overlay(
+        &settings,
+        vec!["http://localhost:3001/media/starting/banner.png".to_owned()],
+        Vec::new(),
+    ))
+    .expect("downtimeOverlay JSON");
+
+    assert_fixture("downtime_overlay.json", &actual);
 }
 
 #[test]

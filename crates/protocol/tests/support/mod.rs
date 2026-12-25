@@ -362,6 +362,7 @@ pub fn fixture_state() -> AppState {
                 watermark_logo: None,
                 ending_text: "Thanks for watching!".to_owned(),
                 schedule: fgc_core::ScheduleSettings::default(),
+                downtime: fgc_core::DowntimeSettings::default(),
             },
             timer: TimerSettings {
                 mode: fgc_core::TimerMode::CountUp,

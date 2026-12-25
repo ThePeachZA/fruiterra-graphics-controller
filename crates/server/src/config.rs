@@ -17,6 +17,15 @@ pub enum AssetMode {
     DataUrl,
 }
 
+/// Local advert folders exposed through `/media/{slot}/{file}`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MediaRoots {
+    /// Folder supplying Starting adverts.
+    pub starting: Option<PathBuf>,
+    /// Folder supplying Intermission adverts.
+    pub intermission: Option<PathBuf>,
+}
+
 /// Configuration for one overlay server instance.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServerConfig {
@@ -30,6 +39,8 @@ pub struct ServerConfig {
     pub overlay_override_dir: Option<PathBuf>,
     /// Optional root of the content-addressed user blob store.
     pub blob_dir: Option<PathBuf>,
+    /// Local advert folders for the downtime overlays.
+    pub media_roots: MediaRoots,
     /// Broadcast ring-buffer capacity. Small values make lag recovery testable.
     pub broadcast_capacity: usize,
 }
@@ -42,6 +53,7 @@ impl Default for ServerConfig {
             asset_mode: AssetMode::Served,
             overlay_override_dir: None,
             blob_dir: None,
+            media_roots: MediaRoots::default(),
             broadcast_capacity: 256,
         }
     }
@@ -82,6 +94,13 @@ impl ServerConfig {
     #[must_use]
     pub fn with_blob_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.blob_dir = Some(dir.into());
+        self
+    }
+
+    /// Sets the local advert folders for the downtime overlays.
+    #[must_use]
+    pub fn with_media_roots(mut self, roots: MediaRoots) -> Self {
+        self.media_roots = roots;
         self
     }
 

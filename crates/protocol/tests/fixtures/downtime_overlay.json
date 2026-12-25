@@ -1,0 +1,21 @@
+{
+  "type": "downtimeOverlay",
+  "data": {
+    "starting": {
+      "title": "Starting Soon",
+      "showTimer": true,
+      "showSchedule": true,
+      "showAdverts": false,
+      "adverts": [
+        "http://localhost:3001/media/starting/banner.png"
+      ]
+    },
+    "intermission": {
+      "title": "Be Right Back",
+      "showTimer": true,
+      "showSchedule": true,
+      "showAdverts": false,
+      "adverts": []
+    }
+  }
+}

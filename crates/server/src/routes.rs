@@ -11,7 +11,7 @@ use std::sync::atomic::Ordering;
 
 use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -39,6 +39,7 @@ pub(crate) fn router(shared: Arc<SharedState>) -> Router {
         .route("/overlays/{file}", get(overlay))
         .route("/assets/fonts/{name}", get(font))
         .route("/assets/{file}", get(asset))
+        .route("/media/{slot}/{file}", get(media))
         .layer(CorsLayer::permissive())
         .with_state(Arc::clone(&shared));
     let control = Router::new()
@@ -165,6 +166,68 @@ async fn load_asset(shared: &SharedState, hash: &str, ext: &str) -> Option<Vec<u
     }
 }
 
+/// Extensions served by the downtime advert route.
+const ADVERT_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm"];
+
+/// Validates one filename inside a configured advert folder.
+fn valid_media_filename(file: &str) -> bool {
+    let Some((name, ext)) = file.rsplit_once('.') else {
+        return false;
+    };
+    if name.is_empty()
+        || name.starts_with('.')
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains("..")
+    {
+        return false;
+    }
+    ADVERT_EXTENSIONS
+        .iter()
+        .any(|allowed| ext.eq_ignore_ascii_case(allowed))
+}
+
+async fn media(
+    State(shared): State<Arc<SharedState>>,
+    Path((slot, file)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(root) = shared.media_root(&slot) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !valid_media_filename(&file) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+
+    let Ok(root_canonical) = tokio::fs::canonicalize(&root).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let path = root_canonical.join(&file);
+    let Ok(path_canonical) = tokio::fs::canonicalize(&path).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !path_canonical.starts_with(&root_canonical)
+        || !tokio::fs::metadata(&path_canonical)
+            .await
+            .is_ok_and(|meta| meta.is_file())
+    {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+
+    let Ok(bytes) = tokio::fs::read(&path_canonical).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let content_type = mime_guess::from_path(&path_canonical)
+        .first_or_octet_stream()
+        .to_string();
+    let etag = format!("\"{slot}:{file}\"");
+    let mut response = file_response(bytes, &content_type, &etag, &headers);
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_STORE));
+    response
+}
+
 fn text_response(body: impl Into<Vec<u8>>, content_type: &str, cache_control: &str) -> Response {
     let body = body.into();
     Response::builder()
@@ -258,4 +321,22 @@ fn not_modified_response(etag: &str) -> Response {
         .header(header::ETAG, etag)
         .body(Body::empty())
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_media_filename;
+
+    #[test]
+    fn advert_filenames_allow_media_extensions_only() {
+        assert!(valid_media_filename("sponsor.PNG"));
+        assert!(valid_media_filename("ad-01.mp4"));
+        assert!(valid_media_filename("clip.webm"));
+        assert!(!valid_media_filename("../secret.png"));
+        assert!(!valid_media_filename("a/b.png"));
+        assert!(!valid_media_filename("a\\b.png"));
+        assert!(!valid_media_filename("..png"));
+        assert!(!valid_media_filename("no_extension"));
+        assert!(!valid_media_filename("script.html"));
+    }
 }

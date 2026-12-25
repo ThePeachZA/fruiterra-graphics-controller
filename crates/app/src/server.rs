@@ -13,8 +13,8 @@ use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
-    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, ending_overlay,
-    schedule_overlay, theme_message,
+    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, downtime_overlay,
+    ending_overlay, schedule_overlay, theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -424,6 +424,11 @@ impl ServerController {
             return;
         };
 
+        let downtime = &state.settings.display.downtime;
+        handle.set_media_roots(
+            advert_directory(&downtime.starting.advert_source),
+            advert_directory(&downtime.intermission.advert_source),
+        );
         let blob_dir = self.blob_dir.cloned();
         let outbound = project_outbound(
             state,
@@ -668,7 +673,7 @@ pub fn base_url_for_host(host: Ipv4Addr, port: u16) -> String {
 }
 
 /// The overlay files served by the embedded router, in display order.
-pub const OVERLAY_FILES: [&str; 13] = [
+pub const OVERLAY_FILES: [&str; 15] = [
     "background.html",
     "game-overlay.html",
     "map-select.html",
@@ -682,6 +687,8 @@ pub const OVERLAY_FILES: [&str; 13] = [
     "timer.html",
     "ending.html",
     "schedule.html",
+    "starting.html",
+    "intermission.html",
 ];
 
 /// Mutually exclusive scenes hosted by the auto overlay.
@@ -747,6 +754,65 @@ pub fn overlay_url_with_background(base_url: &str, file: &str, opaque: bool) -> 
     format!("{url}?bg={mode}")
 }
 
+/// Returns the local folder supplying adverts for one downtime slot.
+#[must_use]
+pub fn advert_directory(source: &str) -> Option<PathBuf> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() || trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return None;
+    }
+    let path = PathBuf::from(trimmed);
+    path.is_dir().then_some(path)
+}
+
+/// Resolves one advert source into URLs usable by the downtime overlays.
+#[must_use]
+pub fn resolve_adverts(source: &str, slot: &str, base_url: &str) -> Vec<String> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return vec![trimmed.to_owned()];
+    }
+    let Ok(entries) = std::fs::read_dir(trimmed) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().to_str()?.to_owned();
+            let ext = name.rsplit_once('.').map(|(_, ext)| ext)?;
+            if ADVERT_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()) {
+                Some(name)
+            } else {
+                None
+            }
+        })
+        .collect();
+    names.sort();
+    names.dedup();
+    let base = base_url.trim_end_matches('/');
+    names
+        .into_iter()
+        .map(|name| format!("{base}/media/{slot}/{}", encode_uri_component(&name)))
+        .collect()
+}
+
+const ADVERT_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm"];
+
+fn encode_uri_component(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.as_bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            encoded.push(char::from(*byte));
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
 /// Projects every overlay section into broadcast frames.
 ///
 /// Served mode is pure. Data-URL mode reads bytes through the same loader used
@@ -775,6 +841,19 @@ pub fn project_outbound(
     push(
         &mut outbound,
         Outbound::from_message(&schedule_overlay(&state.settings.display.schedule)),
+    );
+    let downtime = &state.settings.display.downtime;
+    push(
+        &mut outbound,
+        Outbound::from_message(&downtime_overlay(
+            downtime,
+            resolve_adverts(&downtime.starting.advert_source, "starting", base_url),
+            resolve_adverts(
+                &downtime.intermission.advert_source,
+                "intermission",
+                base_url,
+            ),
+        )),
     );
 
     let Some(match_state) = state.current_match.as_ref() else {

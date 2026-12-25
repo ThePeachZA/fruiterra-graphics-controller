@@ -45,7 +45,7 @@ use fgc_protocol::{AssetCatalog, auto_overlay, data_url_for, parse_theme_json};
 use fgc_server::{
     AssetMode, ControlAction, ControlMapOutcome, ControlMatchSide, ControlMatchStatus,
     ControlOptionalTeam, ControlTeamSide, ControlTimerAlignment, ControlTimerCommand,
-    ControlTimerMode, Outbound, ServerConfig,
+    ControlTimerMode, MediaRoots, Outbound, ServerConfig,
 };
 use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
@@ -53,7 +53,8 @@ use tracing::{debug, info, warn};
 use crate::assets_io::format_bytes;
 use crate::remote_access;
 use crate::server::{
-    SCENE_OVERLAY_FILES, ServerController, project_outbound, remote_data_json, server_config,
+    SCENE_OVERLAY_FILES, ServerController, advert_directory, project_outbound, remote_data_json,
+    server_config,
 };
 use crate::tailscale::{ServeState, TailscaleState, TailscaleStatus};
 use crate::updates::detect::{self, InstallKind};
@@ -4785,6 +4786,12 @@ impl AppStore {
         if let Some(root) = &blob_root {
             config = config.with_blob_dir(root);
         }
+        config = config.with_media_roots(MediaRoots {
+            starting: advert_directory(&state.settings.display.downtime.starting.advert_source),
+            intermission: advert_directory(
+                &state.settings.display.downtime.intermission.advert_source,
+            ),
+        });
 
         let base_url = self.current_base_url();
         let mut outbound = project_outbound(
@@ -5683,8 +5690,8 @@ mod tests {
     #[test]
     fn blob_paths_are_not_required_for_served_projection() {
         // Served projection must not touch the filesystem; an empty catalogue
-        // is enough to prove the helper is pure. The theme, ending and schedule frames
-        // are the only sections projected without a match, so they are expected here.
+        // is enough to prove the helper is pure. The theme, ending, schedule and
+        // downtime frames are the only sections projected without a match.
         let state = AppState::default();
         let catalog = AssetCatalog::default();
         let outbound = project_outbound(
@@ -5694,7 +5701,7 @@ mod tests {
             AssetMode::Served,
             None,
         );
-        assert_eq!(outbound.len(), 3);
+        assert_eq!(outbound.len(), 4);
         match &outbound[0] {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "theme");
@@ -5716,6 +5723,14 @@ mod tests {
                 assert_eq!(data["matches"].as_array().map(Vec::len), Some(0));
             }
             other => panic!("expected the scheduleOverlay frame, got {other:?}"),
+        }
+        match &outbound[3] {
+            Outbound::Message { kind, data } => {
+                assert_eq!(kind, "downtimeOverlay");
+                assert_eq!(data["starting"]["title"], "Starting Soon");
+                assert_eq!(data["intermission"]["title"], "Be Right Back");
+            }
+            other => panic!("expected the downtimeOverlay frame, got {other:?}"),
         }
     }
 

@@ -1320,6 +1320,9 @@ pub struct DisplaySettings {
     /// Upcoming matches shown by the schedule overlay.
     #[serde(default)]
     pub schedule: ScheduleSettings,
+    /// Starting soon and intermission downtime screens.
+    #[serde(default)]
+    pub downtime: DowntimeSettings,
 }
 
 impl Default for DisplaySettings {
@@ -1334,6 +1337,7 @@ impl Default for DisplaySettings {
             watermark_logo: None,
             ending_text: default_ending_text(),
             schedule: ScheduleSettings::default(),
+            downtime: DowntimeSettings::default(),
         }
     }
 }
@@ -1407,6 +1411,76 @@ pub struct ScheduleSettings {
 
 /// Largest number of matches the schedule overlay displays.
 pub const MAX_SCHEDULE_MATCHES: usize = 5;
+
+/// Seconds each 16:9 advert stays on screen before rotating to the next one.
+pub const ADVERT_ROTATION_SECS: u64 = 15;
+
+/// Configuration for one downtime screen (`starting.html` or `intermission.html`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DowntimeScreen {
+    /// Heading shown above the optional blocks.
+    #[serde(default = "default_downtime_title")]
+    pub title: String,
+    /// Whether the existing `matchTimer` countdown is shown.
+    #[serde(default = "default_true")]
+    pub show_timer: bool,
+    /// Whether the `scheduleOverlay` match rows are shown.
+    #[serde(default = "default_true")]
+    pub show_schedule: bool,
+    /// Whether the 16:9 advert slot is shown.
+    #[serde(default)]
+    pub show_adverts: bool,
+    /// Local folder path or http(s) URL supplying advert images/videos.
+    #[serde(default)]
+    pub advert_source: String,
+}
+
+impl DowntimeScreen {
+    /// Creates a screen with the given default heading and all optional blocks on.
+    fn with_title(title: &str) -> Self {
+        Self {
+            title: title.to_owned(),
+            show_timer: true,
+            show_schedule: true,
+            show_adverts: false,
+            advert_source: String::new(),
+        }
+    }
+}
+
+/// Configuration for the two standalone downtime screens.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DowntimeSettings {
+    /// Configuration for `starting.html`.
+    #[serde(default = "default_starting_screen")]
+    pub starting: DowntimeScreen,
+    /// Configuration for `intermission.html`.
+    #[serde(default = "default_intermission_screen")]
+    pub intermission: DowntimeScreen,
+}
+
+impl Default for DowntimeSettings {
+    fn default() -> Self {
+        Self {
+            starting: default_starting_screen(),
+            intermission: default_intermission_screen(),
+        }
+    }
+}
+
+fn default_downtime_title() -> String {
+    "Starting Soon".to_owned()
+}
+
+fn default_starting_screen() -> DowntimeScreen {
+    DowntimeScreen::with_title("Starting Soon")
+}
+
+fn default_intermission_screen() -> DowntimeScreen {
+    DowntimeScreen::with_title("Be Right Back")
+}
 
 /// Timer settings.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1728,6 +1802,29 @@ mod tests {
         let round_trip: DisplaySettings =
             serde_json::from_str(&json).expect("round-trip display settings");
         assert_eq!(round_trip.schedule, custom.schedule);
+    }
+
+    #[test]
+    fn downtime_settings_default_and_round_trip() {
+        let default = DisplaySettings::default().downtime;
+        assert_eq!(default.starting.title, "Starting Soon");
+        assert_eq!(default.intermission.title, "Be Right Back");
+        assert!(default.starting.show_timer);
+        assert!(default.starting.show_schedule);
+        assert!(!default.starting.show_adverts);
+        assert_eq!(ADVERT_ROTATION_SECS, 15);
+
+        let legacy: DisplaySettings = serde_json::from_str("{}").expect("legacy display settings");
+        assert_eq!(legacy.downtime, default);
+
+        let custom: DisplaySettings = serde_json::from_str(
+            r#"{"downtime":{"starting":{"title":"Warmup","showTimer":false,"showSchedule":false,"showAdverts":true,"advertSource":"C:/ads"},"intermission":{"title":"Break","showTimer":false,"showSchedule":true,"showAdverts":false,"advertSource":""}}}"#,
+        )
+        .expect("custom downtime");
+        let json = serde_json::to_string(&custom).expect("serialise display settings");
+        let round_trip: DisplaySettings =
+            serde_json::from_str(&json).expect("round-trip display settings");
+        assert_eq!(round_trip.downtime, custom.downtime);
     }
 
     #[test]

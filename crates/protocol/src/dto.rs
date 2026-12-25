@@ -134,6 +134,46 @@ impl ScheduleOverlayDto {
     }
 }
 
+/// Section key for the standalone starting and intermission downtime overlays.
+pub const DOWNTIME_OVERLAY_SECTION: &str = "downtimeOverlay";
+
+/// Configuration for one downtime screen, including its resolved advert URLs.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DowntimeScreenDto {
+    /// Heading shown above the optional blocks.
+    pub title: String,
+    /// Whether the `matchTimer` countdown block is shown.
+    pub show_timer: bool,
+    /// Whether the `scheduleOverlay` block is shown.
+    pub show_schedule: bool,
+    /// Whether the advert media block is shown.
+    pub show_adverts: bool,
+    /// Resolved advert URLs, rotated every 15 seconds when `show_adverts` is on.
+    pub adverts: Vec<String>,
+}
+
+/// Payload for the `downtimeOverlay` page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DowntimeOverlayDto {
+    /// Configuration for `starting.html`.
+    pub starting: DowntimeScreenDto,
+    /// Configuration for `intermission.html`.
+    pub intermission: DowntimeScreenDto,
+}
+
+impl DowntimeOverlayDto {
+    /// Creates a downtime-overlay payload.
+    #[must_use]
+    pub fn new(starting: DowntimeScreenDto, intermission: DowntimeScreenDto) -> Self {
+        Self {
+            starting,
+            intermission,
+        }
+    }
+}
+
 /// The scoreboard payload shared by five message types.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

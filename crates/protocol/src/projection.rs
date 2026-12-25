@@ -1,16 +1,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fgc_core::{
-    AppState, AssetCategory, AssetId, MAX_SCHEDULE_MATCHES, Match, ScheduleSettings, Scoring, Team,
-    TeamId, TeamSide, TimerSettings, team_record as core_team_record,
+    AppState, AssetCategory, AssetId, DowntimeScreen, DowntimeSettings, MAX_SCHEDULE_MATCHES,
+    Match, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
+    team_record as core_team_record,
 };
 
 use crate::{
     AUTO_OVERLAY_SECTION, AssetCatalog, AssetUrlResolver, AutoOverlayDto, CasterDto, CastersDto,
-    ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto,
-    MapPoolMapDto, Message, PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto,
-    ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto,
-    TimerPayload, TimerSettingsDto, TimerTickDto,
+    DOWNTIME_OVERLAY_SECTION, DowntimeOverlayDto, DowntimeScreenDto, ENDING_OVERLAY_SECTION,
+    EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto, MapPoolMapDto, Message,
+    PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto, ScheduleOverlayMatchDto,
+    ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto, TimerPayload,
+    TimerSettingsDto, TimerTickDto,
 };
 
 /// Message types that carry the identical scoreboard payload.
@@ -713,6 +715,32 @@ pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayD
     Message::new(
         SCHEDULE_OVERLAY_SECTION,
         ScheduleOverlayDto::new(settings.show_date, matches),
+    )
+}
+
+fn downtime_screen_dto(screen: &DowntimeScreen, adverts: Vec<String>) -> DowntimeScreenDto {
+    DowntimeScreenDto {
+        title: screen.title.clone(),
+        show_timer: screen.show_timer,
+        show_schedule: screen.show_schedule,
+        show_adverts: screen.show_adverts,
+        adverts,
+    }
+}
+
+/// Builds a `downtimeOverlay` message for the starting and intermission screens.
+#[must_use]
+pub fn downtime_overlay(
+    settings: &DowntimeSettings,
+    starting_adverts: Vec<String>,
+    intermission_adverts: Vec<String>,
+) -> Message<DowntimeOverlayDto> {
+    Message::new(
+        DOWNTIME_OVERLAY_SECTION,
+        DowntimeOverlayDto::new(
+            downtime_screen_dto(&settings.starting, starting_adverts),
+            downtime_screen_dto(&settings.intermission, intermission_adverts),
+        ),
     )
 }
 

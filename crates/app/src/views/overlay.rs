@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_core::{AssetCategory, AssetId, ThemePreset};
+use fgc_core::{AssetCategory, AssetId, DowntimeScreen, ThemePreset};
 use fgc_server::{AssetMode, ServerStatus};
 
 use crate::assets_io::{open_browser, open_overlays_folder};
@@ -60,6 +60,8 @@ pub fn OverlayView() -> Element {
     );
     let team_colors = settings.display.team_colors_enabled;
     let ending_text = settings.display.ending_text;
+    let starting_screen = settings.display.downtime.starting.clone();
+    let intermission_screen = settings.display.downtime.intermission.clone();
 
     let running = matches!(&status, ServerStatus::Running { .. });
     let tone = status_tone(&status);
@@ -291,6 +293,18 @@ pub fn OverlayView() -> Element {
                         }
                     }
                 }
+            }
+            DowntimeScreenPanel {
+                slot: "starting",
+                title: "Starting screen".to_owned(),
+                description: "Shown by starting.html before the broadcast begins.".to_owned(),
+                screen: starting_screen,
+            }
+            DowntimeScreenPanel {
+                slot: "intermission",
+                title: "Intermission screen".to_owned(),
+                description: "Shown by intermission.html during a break.".to_owned(),
+                screen: intermission_screen,
             }
             }
             OverlayUrls {}
@@ -714,4 +728,119 @@ pub(crate) fn copy_to_clipboard(text: &str) {
         }})();"
     );
     let _ = document::eval(&script);
+}
+
+#[component]
+fn DowntimeScreenPanel(
+    slot: &'static str,
+    title: String,
+    description: String,
+    screen: DowntimeScreen,
+) -> Element {
+    let store = use_context::<AppStore>();
+    let advert_hint = match slot {
+        "starting" => "Folder path or http(s) URL for starting adverts",
+        _ => "Folder path or http(s) URL for intermission adverts",
+    };
+
+    rsx! {
+        Panel {
+            title: title.clone(),
+            description,
+            class: "fgc-overlay__panel fgc-overlay__panel--downtime".to_owned(),
+            Field { label: "Title".to_owned(),
+                Input {
+                    r#type: "text",
+                    value: "{screen.title}",
+                    aria_label: "{title} title",
+                    oninput: move |event: FormEvent| {
+                        let value = event.value();
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.title = value;
+                        });
+                    },
+                }
+            }
+            ToggleRow {
+                title: "Show countdown timer".to_owned(),
+                hint: Some("Reuse the existing match timer on this screen.".to_owned()),
+                Switch {
+                    checked: screen.show_timer,
+                    aria_label: "{title} show countdown timer",
+                    on_checked_change: move |checked| {
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.show_timer = checked;
+                        });
+                    },
+                }
+            }
+            ToggleRow {
+                title: "Show schedule".to_owned(),
+                hint: Some("Show the upcoming matches from the Schedule tab.".to_owned()),
+                Switch {
+                    checked: screen.show_schedule,
+                    aria_label: "{title} show schedule",
+                    on_checked_change: move |checked| {
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.show_schedule = checked;
+                        });
+                    },
+                }
+            }
+            ToggleRow {
+                title: "Show adverts".to_owned(),
+                hint: Some("Rotate images and 16:9 videos every 15 seconds.".to_owned()),
+                Switch {
+                    checked: screen.show_adverts,
+                    aria_label: "{title} show adverts",
+                    on_checked_change: move |checked| {
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.show_adverts = checked;
+                        });
+                    },
+                }
+            }
+            Field {
+                label: "Advert folder or URL".to_owned(),
+                hint: Some(advert_hint.to_owned()),
+                Input {
+                    r#type: "text",
+                    value: "{screen.advert_source}",
+                    aria_label: "{title} advert folder or URL",
+                    placeholder: "C:\\Adverts or https://example.com/ad.png",
+                    oninput: move |event: FormEvent| {
+                        let value = event.value();
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.advert_source = value;
+                        });
+                    },
+                }
+            }
+        }
+    }
 }

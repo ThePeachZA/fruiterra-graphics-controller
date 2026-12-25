@@ -11,7 +11,7 @@ struct OverlaySpec {
     message_types: &'static [&'static str],
 }
 
-const OVERLAYS: [OverlaySpec; 11] = [
+const OVERLAYS: [OverlaySpec; 13] = [
     OverlaySpec {
         file: "game-overlay.html",
         message_types: &[
@@ -89,6 +89,28 @@ const OVERLAYS: [OverlaySpec; 11] = [
     OverlaySpec {
         file: "schedule.html",
         message_types: &["'init'", "'scheduleOverlay'", "'show'", "'theme'"],
+    },
+    OverlaySpec {
+        file: "starting.html",
+        message_types: &[
+            "'init'",
+            "'theme'",
+            "'show'",
+            "'downtimeOverlay'",
+            "'matchTimer'",
+            "'scheduleOverlay'",
+        ],
+    },
+    OverlaySpec {
+        file: "intermission.html",
+        message_types: &[
+            "'init'",
+            "'theme'",
+            "'show'",
+            "'downtimeOverlay'",
+            "'matchTimer'",
+            "'scheduleOverlay'",
+        ],
     },
 ];
 
@@ -1985,18 +2007,20 @@ const TYPE_SCALE: [(&str, &str); 5] = [
 
 /// Every bundled overlay page, including the ones the shared spec does not
 /// cover.
-const ALL_OVERLAYS: [&str; 14] = [
+const ALL_OVERLAYS: [&str; 16] = [
     "auto.html",
     "background.html",
     "ending.html",
     "game-overlay.html",
     "hero-bans.html",
+    "intermission.html",
     "map-pool.html",
     "map-select.html",
     "row-casters.html",
     "row-hosts.html",
     "row-interviews.html",
     "schedule.html",
+    "starting.html",
     "team-roster-away.html",
     "team-roster-home.html",
     "timer.html",
