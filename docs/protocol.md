@@ -321,7 +321,8 @@ no match is loaded.
 
 ### 3.8 `scheduleOverlay`
 
-Upcoming-match rows for `schedule.html`. Projected even when no match is loaded.
+Upcoming-match rows for `schedule.html`, and the schedule block of
+`starting.html` and `intermission.html`. Projected even when no match is loaded.
 
 ```jsonc
 {
@@ -329,14 +330,25 @@ Upcoming-match rows for `schedule.html`. Projected even when no match is loaded.
   "data": {
     "showDate": true,
     "matches": [
-      { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "scoreText": "VS", "winner": "none", "completed": false },
-      { "time": "20:30", "date": "Dec 24", "home": "Gamma", "away": "Delta", "scoreText": "2-1", "winner": "home", "completed": true }
+      { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "homeLogo": "http://127.0.0.1:3001/assets/<hash>.png", "homeColor": "#ff0000", "stage": "Upper Final", "scoreText": "VS", "winner": "none", "completed": false },
+      { "time": "20:30", "date": "Dec 24", "home": "Gamma", "away": "Delta", "awayLogo": "http://127.0.0.1:3001/assets/<hash>.png", "awayColor": "#00ff00", "scoreText": "2-1", "winner": "home", "completed": true }
     ]
   }
 }
 ```
 
 - `matches` contains at most five rows.
+- Rows are drawn dynamically in priority order: the current match in Match
+  Controller, then saved matches, then upcoming tournament bracket and group
+  fixtures. Hand-entered rows from the Schedule tab are the fallback when no
+  match or tournament row exists.
+- `home`, `away`, `homeLogo`, `awayLogo`, `homeColor` and `awayColor` resolve from
+  the stored team library whenever a team is attached to the row; a manual row
+  can attach stored teams through `homeTeamId` / `awayTeamId` while still keeping
+  custom name overrides. Optional fields are omitted when unset.
+- `stage` carries the match title or the tournament round/group name when known.
+- `time` and `date` come from the match's scheduled date/time (`YYYY-MM-DDTHH:MM`
+  is split into `HH:MM` and a short date such as `Dec 24`), or from a manual row.
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.

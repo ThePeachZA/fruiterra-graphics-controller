@@ -90,16 +90,22 @@ The ending overlay shows the centred text set under **Overlay → Setup → Stre
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
 auto-overlay switcher on key `0`.
 
-The schedule overlay shows up to five upcoming matches set in **Schedule**. Each
-row shows time (and optional date), home and away teams, `VS` when no score is
-entered, a score such as `0-0` when entered, and a winner mark for completed
-matches.
+The schedule overlay shows up to five upcoming matches from Match Controller
+(current match first, then saved matches), then tournament fixtures; the rows
+set in **Schedule** are the fallback when no match or tournament data exists.
+Each row shows time (and optional date), stored team names and logos, the stage
+or round when known, `VS` when no score is entered, a score such as `0-0` when
+entered, and a winner mark for completed matches.
 
 The Starting and Intermission downtime overlays each have their own panel under
 **Overlay → Setup**: editable title, switches to show the existing match timer,
 the schedule, and rotating images or 16:9 videos (every 15 seconds) from a local
 folder path or an http(s) URL. A local folder is served only by this machine's
 overlay server; a remote OBS machine needs an http(s) URL.
+
+The ending, schedule, Starting and Intermission overlays respect the **Opaque
+background** switch alongside the match overlays: opaque paints the theme plate
+under the hexagon lattice, and transparent shows the lattice alone.
 
 The game overlay puts the team logo on the outer end of each bar and the ban
 block next to the score. Match Controller → Config → Overlay appearance has a

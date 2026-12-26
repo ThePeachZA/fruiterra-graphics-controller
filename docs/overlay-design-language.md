@@ -479,11 +479,14 @@ The static lattice stays, so the composition still holds and the operator does
 not get an empty overlay. OBS may not honour the OS preference in every build,
 which is why the explicit `?fx=off` variant exists.
 
-### 8.5 Scope on 2026-11-23
+### 8.5 Scope on 2026-11-23 (extended for the downtime overlays)
 
-The block currently ships in eight overlays: `hero-bans.html`, `map-pool.html`,
+The block shipped in eight overlays: `hero-bans.html`, `map-pool.html`,
 `map-select.html`, `row-casters.html`, `row-hosts.html`, `row-interviews.html`,
-`team-roster-home.html` and `team-roster-away.html`.
+`team-roster-home.html` and `team-roster-away.html`. It now also ships in
+`ending.html`, `schedule.html`, `starting.html` and `intermission.html`, so twelve
+carriers share the byte-identical block and `BACKGROUND_MODE_FILES` lists fourteen
+URLs (the twelve carriers, `background.html` and `auto.html`).
 
 It does **not** ship in `timer.html` or `game-overlay.html`. The owner stated on
 2026-11-23 that there should be no background overlay attached to either of
@@ -501,7 +504,7 @@ The owner then pointed out that only `background.html` had an opaque background
 and asked for a toggle that turns transparency on or off, "including removing
 the hexagons". A75 implemented that literally. The owner later clarified that
 opaque mode should still show the hexagons, so A77 supersedes A75 and A76 on
-this rule. Each of the eight carriers now has a second sibling inside the
+this rule. Each carrier now has a second sibling inside the
 canonical block:
 
 ```css
@@ -536,8 +539,11 @@ not rewrite `data-fx`.
 
 The app's Overlays view has a session-only `Background` switch in a `ToggleRow`.
 It uses `overlay_url_with_background()` to append `?bg=opaque` or
-`?bg=transparent` to the ten URLs in `BACKGROUND_MODE_FILES`: the eight carriers,
-the standalone background and the auto host. Timer and game overlay are not in
+`?bg=transparent` to the URLs in `BACKGROUND_MODE_FILES`: originally the ten URLs
+of eight carriers, the standalone background and the auto host, now the fourteen
+URLs of twelve carriers, the standalone background and the auto host (including
+`ending.html`, `schedule.html`, `starting.html` and `intermission.html`). Timer
+and game overlay are not in
 that list. Changing the switch also broadcasts a cached `background` section,
 `{"type":"background","data":{"opaque":true}}` or its `false` form. Every
 modes-aware overlay registers a handler inside its canonical block, or an

@@ -34,12 +34,15 @@ screen. Edits reach the source live. It is also the tenth scene in the
 **Auto-overlay scenes** switcher, on key `0`.
 
 The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
-It shows up to five matches set under the **Schedule** tab: time, optional date
-(shown with the **Show dates** switch), home and away teams, `VS` until both
-scores are entered, and a numeric score line with the winner highlighted once
-the match is marked completed. With no matches configured, the source stays
-blank. It is not part of the auto-overlay scene switcher; add it as its own
-Browser Source.
+It shows up to five matches: the current match in Match Controller first, then
+saved matches, then tournament bracket and group fixtures. When none of those
+exist, it uses the rows set under the **Schedule** tab. Each row shows time,
+optional date (shown with the **Show dates** switch), home and away team names
+and logos from the stored team library, a stage or round label when available,
+`VS` until both scores are entered, and a numeric score line with the winner
+highlighted once the match is marked completed. With no matches from any source,
+the source stays blank. It is not part of the auto-overlay scene switcher; add it
+as its own Browser Source.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
@@ -50,6 +53,11 @@ that screen's **Advert folder or URL** box; a local folder is served only by the
 machine running the app, so a remote OBS machine needs an http(s) URL. These two
 sources are not part of the auto-overlay scene switcher; add each as its own
 Browser Source.
+
+The ending, schedule, Starting and Intermission overlays follow the same
+**Opaque background** switch as the match overlays: opaque adds the theme plate
+under the hexagon lattice, transparent shows the lattice alone, and the change
+reaches connected sources without an OBS refresh.
 
 ## Change the theme
 

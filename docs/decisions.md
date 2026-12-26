@@ -2037,3 +2037,30 @@ rows, separate advert boxes per downtime screen, and reuse of the existing timer
 Keeping local adverts behind `/media/{slot}/{file}` with canonical-path and
 extension checks lets the operator point at a folder without copying files, while
 http(s) URLs cover remote OBS machines.
+
+### D36 - Downtime overlays join the FX and dynamic schedule contract
+
+**Decision.** The four overlays added in IMP-034/035/036 now carry the canonical
+hexagon FX block and respond to the **Opaque background** switch, taking the list
+of background-mode sources from ten to fourteen URLs. They are reworked in the
+Night Broadcast esports design language: pointy-top hexagon identity marks,
+outer-edge team colour washes, raised dark info plates, neutral ink over art,
+tabular numerals, uppercase broadcast meta and transform/opacity-only reveals.
+
+`schedule_overlay_for_state` replaces the manual-only projection for the live
+`scheduleOverlay` frame. Rows are chosen in the owner's priority order: current
+match, saved matches, tournament bracket and group fixtures, then manual Schedule
+tab rows as fallback. Stored team data supplies names, logo URLs and colours;
+`ScheduleMatch` gains optional `homeTeamId`/`awayTeamId` so manual rows can also
+use the team library while retaining custom name overrides. New optional
+`scheduleOverlay` DTO fields (`homeLogo`, `awayLogo`, `homeColor`, `awayColor`,
+`stage`) are omitted when unset, preserving the wire shape for custom overlays.
+The **Schedule** destination moves directly beneath **Match Controller** in the
+sidebar without changing the sidebar's alignment tokens.
+
+**Reason.** The owner asked for the new screens to respect the opaque toggle, to
+look like the existing esports design language, to pull the schedule dynamically
+from the match controller and tournament, to pull team names and logos from
+stored data, and to put Schedule underneath Match Controller. Projecting the
+dynamic rows in the app keeps the protocol layer pure and lets every schedule
+consumer (standalone, Starting Soon and Be Right Back) share one source of truth.
