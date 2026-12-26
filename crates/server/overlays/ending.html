@@ -92,6 +92,10 @@
       --fgc-duration-reveal: 480ms;
       --fgc-duration-scene: 900ms;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --fgc-plate-dark: #0b0d12;
+      --fgc-ink-on-art: #eef2f8;
+      --fgc-hexagon: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     }
 
     html,
@@ -103,37 +107,231 @@
       background: transparent;
     }
 
+    @keyframes fgcEndingReveal {
+      from { opacity: 0; transform: translate3d(0, 24px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
     .fgc-ending {
       position: relative;
+      z-index: 1;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-sizing: border-box;
       width: 100%;
       height: 100%;
       padding: 0 96px;
+      color: var(--fgc-ink-on-art);
+      font-family: 'FGC Display', Arial, sans-serif;
+    }
+
+    /* A soft full-frame scrim keeps the display type legible in transparent
+       mode without drawing a box around it. */
+    .fgc-ending__scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        62% 70% at 50% 50%,
+        rgb(11 13 18 / 76%) 0%,
+        rgb(11 13 18 / 46%) 58%,
+        rgb(11 13 18 / 0%) 100%
+      );
+    }
+
+    .fgc-ending__stack {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--fgc-space-4);
+      width: 100%;
+      max-width: 1680px;
+      text-align: center;
+      animation: fgcEndingReveal 0.8s var(--fgc-ease-out) both;
+    }
+
+    .fgc-ending__mark {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px;
+      height: 82px;
+      background: var(--fgc-plate-dark);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .fgc-ending__mark-inner {
+      width: 36px;
+      height: 41px;
+      border: 2px solid var(--fgc-accent);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .fgc-ending__meta {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.28em;
+      line-height: 1.2;
+      text-transform: uppercase;
     }
 
     .fgc-ending__text {
       max-width: 100%;
-      color: var(--fgc-text);
+      color: var(--fgc-ink-on-art);
       font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-      font-size: 128px;
-      line-height: 1.1;
+      font-size: 132px;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
       text-align: center;
+      text-shadow: 0 4px 24px rgb(0 0 0 / 65%);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .fgc-ending__rule {
+      width: 128px;
+      height: 3px;
+      background: var(--fgc-accent);
     }
 
     .fgc-ending--hidden {
       display: none !important;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fgc-ending__stack {
+        animation: none;
+      }
+    }
   </style>
+  <!-- === FGC CANONICAL FX START === -->
+  <style>
+    :root {
+      --fgc-hex-mask: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100L0 84L0 50L28 34L56 50L56 84L28 100' fill='none' stroke='%23ffffff' stroke-width='1'/%3E%3C/svg%3E");
+    }
+
+    /* The mask repeats every 180x322 px, so exactly one tile of travel lands
+       on an identical frame. Keeping the colour uniform is part of that seam:
+       a non-repeating gradient would move even though the lattice re-aligned. */
+    @keyframes fgcCanonicalFxDrift {
+      from { transform: translate3d(0, -322px, 0); }
+      to { transform: translate3d(180px, 0, 0); }
+    }
+
+    /* The FX siblings come first; the existing roots stay above them without
+       changing their geometry, colours or layout. */
+    .overlay {
+      z-index: 1;
+    }
+
+    /* Opaque mode is one plain plate taken from the theme. The lattice stays
+       on top of it, so both modes carry the hexagon display. */
+    .fgc-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: none;
+      background-color: var(--fgc-surface);
+    }
+
+    .fgc-fx {
+      position: absolute;
+      /* More than one tile on every side, including the travel at both ends. */
+      inset: -360px;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--fgc-line-strong);
+      opacity: 0.16;
+      -webkit-mask-image: var(--fgc-hex-mask);
+      mask-image: var(--fgc-hex-mask);
+      -webkit-mask-size: 180px 322px;
+      mask-size: 180px 322px;
+      -webkit-mask-repeat: repeat;
+      mask-repeat: repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      transform: translate3d(0, -322px, 0);
+      animation: fgcCanonicalFxDrift 72s linear infinite;
+      /* Only this compositor drift changes every frame; the mask never repaints. */
+      will-change: transform;
+    }
+
+    html[data-fx="off"] .fgc-fx {
+      display: none;
+    }
+
+    html[data-bg="opaque"] .fgc-bg {
+      display: block;
+    }
+
+
+    /* Reduced motion freezes the drift but keeps the static lattice. */
+    @media (prefers-reduced-motion: reduce) {
+      .fgc-fx {
+        animation: none;
+      }
+    }
+  </style>
+  <script>
+    (() => {
+      const query = new URLSearchParams(location.search);
+      const root = document.documentElement;
+
+      const requestedFx = query.get('fx');
+      if (requestedFx === 'on' || requestedFx === 'off') {
+        root.dataset.fx = requestedFx;
+      } else if (root.dataset.fx !== 'off') {
+        root.dataset.fx = 'on';
+      }
+
+      // Opaque is the default; transparent turns it back on. The short aliases
+      // read naturally in a Browser Source URL. A document-level data-bg
+      // attribute lets a host page override that default.
+      const requestedBg = query.get('bg');
+      const bgMode =
+        requestedBg === 'off' ? 'opaque' :
+        requestedBg === 'on' ? 'transparent' :
+        requestedBg;
+      if (bgMode === 'opaque' || bgMode === 'transparent') {
+        root.dataset.bg = bgMode;
+      } else if (root.dataset.bg !== 'opaque' && root.dataset.bg !== 'transparent') {
+        root.dataset.bg = 'opaque';
+      }
+
+      // A cached section message lets the app switch every connected source
+      // without an OBS refresh. It also arrives inside the keyed init frame
+      // when a source refreshes, so the URL is only the starting state.
+      window.fgcUpdateBackground = (data) => {
+        const payload = data && typeof data === 'object' ? (data.data || data) : null;
+        const section = payload && payload.background && typeof payload.background === 'object'
+          ? payload.background
+          : null;
+        const candidate = section || payload;
+        const opaque = candidate && typeof candidate.opaque === 'boolean' ? candidate.opaque : null;
+        if (opaque !== null) {
+          root.dataset.bg = opaque ? 'opaque' : 'transparent';
+        }
+      };
+    })();
+  </script>
+  <!-- === FGC CANONICAL FX END === -->
 </head>
 <body>
+  <div class="fgc-bg" aria-hidden="true"></div>
+  <div class="fgc-fx" aria-hidden="true"></div>
   <div class="fgc-ending" id="ending-root">
-    <div class="fgc-ending__text" id="ending-text"></div>
+    <div class="fgc-ending__scrim" aria-hidden="true"></div>
+    <div class="fgc-ending__stack" id="ending-stack">
+      <div class="fgc-ending__mark" aria-hidden="true"><div class="fgc-ending__mark-inner"></div></div>
+      <div class="fgc-ending__meta">Fruiterra broadcast</div>
+      <div class="fgc-ending__text" id="ending-text"></div>
+      <div class="fgc-ending__rule" aria-hidden="true"></div>
+    </div>
   </div>
 
   <script>
@@ -142,13 +340,14 @@
 
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('ending-root');
+      const stack = document.getElementById('ending-stack');
       const value = document.getElementById('ending-text');
 
       function renderEnding(data) {
         if (!data || typeof data !== 'object') return;
         const text = typeof data.text === 'string' ? data.text : '';
         value.textContent = text;
-        let size = 128;
+        let size = 132;
         value.style.fontSize = `${size}px`;
         while (
           size > 28 &&
@@ -156,6 +355,11 @@
         ) {
           size -= 4;
           value.style.fontSize = `${size}px`;
+        }
+        if (text.trim()) {
+          stack.style.opacity = '1';
+        } else {
+          stack.style.opacity = '0';
         }
       }
 
@@ -181,26 +385,27 @@
         });
       }
 
-      function handleMessage(message) {
-        if (!message || typeof message !== 'object') return;
+      function handleMessage(data) {
+        if (!data || typeof data !== 'object') return;
+        if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
 
-        if (message.type === 'theme') {
-          applyTheme(message.data);
+        if (data.type === 'theme') {
+          applyTheme(data.data);
           return;
         }
-        if (message.type === 'init' && message.data && message.data.theme) {
-          applyTheme(message.data.theme);
+        if (data.type === 'init' && data.data && data.data.theme) {
+          applyTheme(data.data.theme);
         }
-        if (message.type === 'init' && message.data && message.data.endingOverlay) {
-          renderEnding(message.data.endingOverlay);
+        if (data.type === 'init' && data.data && data.data.endingOverlay) {
+          renderEnding(data.data.endingOverlay);
           return;
         }
-        if (message.type === 'endingOverlay') {
-          renderEnding(message.data);
+        if (data.type === 'endingOverlay') {
+          renderEnding(data.data);
           return;
         }
-        if (message.type === 'show' && typeof message.visible === 'boolean') {
-          root.classList.toggle('fgc-ending--hidden', !message.visible);
+        if (data.type === 'show' && typeof data.visible === 'boolean') {
+          root.classList.toggle('fgc-ending--hidden', !data.visible);
         }
       }
 

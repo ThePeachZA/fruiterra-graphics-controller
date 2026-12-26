@@ -169,7 +169,7 @@ pub fn App() -> Element {
     }
 }
 
-/// Sidebar with the seven original destinations.
+/// Sidebar with the eight destinations.
 #[component]
 fn Sidebar(
     destination: Destination,

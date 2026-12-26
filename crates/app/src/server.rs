@@ -14,7 +14,7 @@ use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
     AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, downtime_overlay,
-    ending_overlay, schedule_overlay, theme_message,
+    ending_overlay, schedule_overlay_for_state, theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -720,15 +720,19 @@ pub fn overlay_source_files() -> impl Iterator<Item = &'static str> {
 ///
 /// The timer and game overlay deliberately have no background treatment, so
 /// their URLs stay clean. The auto page forwards the mode to its scene frames.
-pub const BACKGROUND_MODE_FILES: [&str; 10] = [
+pub const BACKGROUND_MODE_FILES: [&str; 14] = [
     AUTO_OVERLAY_FILE,
     "background.html",
+    "ending.html",
     "hero-bans.html",
+    "intermission.html",
     "map-pool.html",
     "map-select.html",
     "row-casters.html",
     "row-hosts.html",
     "row-interviews.html",
+    "schedule.html",
+    "starting.html",
     "team-roster-away.html",
     "team-roster-home.html",
 ];
@@ -741,9 +745,9 @@ pub fn overlay_url(base_url: &str, file: &str) -> String {
 
 /// Builds a Browser Source URL with the chosen background mode.
 ///
-/// Opaque mode paints a theme-coloured plate and removes the lattice;
-/// transparent mode keeps the lattice. Files without a background treatment
-/// are left unchanged.
+/// Opaque mode paints a theme-coloured plate under the hexagon lattice;
+/// transparent mode shows the lattice without the plate. Files without a
+/// background treatment are left unchanged.
 #[must_use]
 pub fn overlay_url_with_background(base_url: &str, file: &str, opaque: bool) -> String {
     let url = overlay_url(base_url, file);
@@ -827,9 +831,19 @@ pub fn project_outbound(
     blob_root: Option<&Path>,
 ) -> Vec<Outbound> {
     let mut outbound = Vec::with_capacity(8);
+    let resolver: Box<dyn fgc_protocol::AssetUrlResolver> = match mode {
+        AssetMode::Served => Box::new(ServedAssetResolver::new(base_url)),
+        AssetMode::DataUrl => {
+            let blob_root = blob_root.map(Path::to_path_buf);
+            Box::new(DataUrlResolver::new(move |asset: &Asset| {
+                load_asset_bytes(asset, blob_root.as_deref())
+            }))
+        }
+    };
 
-    // The theme is a display setting rather than match data, so it is
-    // projected even when no match is loaded.
+    // Display settings and the schedule are projected even when no match is
+    // loaded. The schedule pulls from current/saved matches and tournament
+    // fixtures first, with hand-entered rows as the fallback.
     push(
         &mut outbound,
         Outbound::from_message(&theme_message(&state.settings.display)),
@@ -840,7 +854,11 @@ pub fn project_outbound(
     );
     push(
         &mut outbound,
-        Outbound::from_message(&schedule_overlay(&state.settings.display.schedule)),
+        Outbound::from_message(&schedule_overlay_for_state(
+            state,
+            catalog,
+            resolver.as_ref(),
+        )),
     );
     let downtime = &state.settings.display.downtime;
     push(
@@ -859,28 +877,11 @@ pub fn project_outbound(
     let Some(match_state) = state.current_match.as_ref() else {
         return outbound;
     };
-
-    match mode {
-        AssetMode::Served => {
-            let resolver = ServedAssetResolver::new(base_url);
-            collect(
-                &mut outbound,
-                &Projector::new(state, catalog, &resolver),
-                match_state,
-            );
-        }
-        AssetMode::DataUrl => {
-            let blob_root = blob_root.map(Path::to_path_buf);
-            let resolver = DataUrlResolver::new(move |asset: &Asset| {
-                load_asset_bytes(asset, blob_root.as_deref())
-            });
-            collect(
-                &mut outbound,
-                &Projector::new(state, catalog, &resolver),
-                match_state,
-            );
-        }
-    }
+    collect(
+        &mut outbound,
+        &Projector::new(state, catalog, resolver.as_ref()),
+        match_state,
+    );
     outbound
 }
 
@@ -1003,6 +1004,21 @@ mod tests {
             overlay_url_with_background("http://127.0.0.1:3001/", "auto.html", true),
             "http://127.0.0.1:3001/overlays/auto.html?bg=opaque"
         );
+        for file in [
+            "ending.html",
+            "intermission.html",
+            "schedule.html",
+            "starting.html",
+        ] {
+            assert_eq!(
+                overlay_url_with_background("http://127.0.0.1:3001/", file, true),
+                format!("http://127.0.0.1:3001/overlays/{file}?bg=opaque")
+            );
+            assert_eq!(
+                overlay_url_with_background("http://127.0.0.1:3001/", file, false),
+                format!("http://127.0.0.1:3001/overlays/{file}?bg=transparent")
+            );
+        }
         assert_eq!(
             overlay_url_with_background("http://127.0.0.1:3001/", "game-overlay.html", true),
             "http://127.0.0.1:3001/overlays/game-overlay.html"

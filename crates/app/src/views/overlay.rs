@@ -786,7 +786,7 @@ fn DowntimeScreenPanel(
             }
             ToggleRow {
                 title: "Show schedule".to_owned(),
-                hint: Some("Show the upcoming matches from the Schedule tab.".to_owned()),
+                hint: Some("Show matches from the match controller, saved matches, Schedule tab, or tournament.".to_owned()),
                 Switch {
                     checked: screen.show_schedule,
                     aria_label: "{title} show schedule",

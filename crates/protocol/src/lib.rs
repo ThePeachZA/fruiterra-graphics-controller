@@ -26,7 +26,8 @@ pub use dto::{
 pub use error::ProtocolError;
 pub use projection::{
     DEFAULT_WATERMARK_NAME, Projector, SCOREBOARD_TYPES, auto_overlay, downtime_overlay,
-    ending_overlay, schedule_overlay, scores, show, timer_action, timer_tick,
+    ending_overlay, schedule_overlay, schedule_overlay_for_state, scores, show, timer_action,
+    timer_tick,
 };
 pub use theme::{
     LIGHT_THEME_TOKENS, THEME_MESSAGE, ThemeDto, ThemeError, effective_tokens, parse_theme_json,

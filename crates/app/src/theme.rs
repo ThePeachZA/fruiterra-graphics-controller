@@ -1,8 +1,9 @@
 //! Navigation metadata and the visual theme identifiers.
 //!
-//! The seven destinations mirror the original application. The order follows
-//! real room workflow: run the match, check OBS, then maintain the people and
-//! images that feed the overlays. Settings and tournament admin come last.
+//! The eight destinations mirror the original application. The order follows
+//! real room workflow: run the match, check the schedule, check OBS, then
+//! maintain the people and images that feed the overlays. Settings and
+//! tournament admin come last.
 //! Keeping labels and ordering here means the shell cannot drift apart.
 
 /// One top-level destination in the application shell.
@@ -30,8 +31,8 @@ impl Destination {
     /// Every destination in navigation order.
     pub const ALL: [Self; 8] = [
         Self::MatchController,
-        Self::Overlay,
         Self::Schedule,
+        Self::Overlay,
         Self::Teams,
         Self::Talent,
         Self::Assets,
@@ -119,6 +120,7 @@ mod tests {
     #[test]
     fn navigation_starts_with_the_match_and_ends_with_settings() {
         assert_eq!(Destination::ALL[0], Destination::MatchController);
+        assert_eq!(Destination::ALL[1], Destination::Schedule);
         assert_eq!(Destination::ALL[7], Destination::Settings);
     }
 
@@ -133,8 +135,8 @@ mod tests {
             implemented,
             vec![
                 Destination::MatchController,
-                Destination::Overlay,
                 Destination::Schedule,
+                Destination::Overlay,
                 Destination::Teams,
                 Destination::Talent,
                 Destination::Assets,

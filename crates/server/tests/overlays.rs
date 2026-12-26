@@ -2052,11 +2052,15 @@ fn every_overlay_has_an_early_document_overflow_guard() {
 fn every_overlay_carries_the_same_fx_block() {
     const START: &str = "<!-- === FGC CANONICAL FX START === -->";
     const END: &str = "<!-- === FGC CANONICAL FX END === -->";
-    const FILES: [&str; 8] = [
+    const FILES: [&str; 12] = [
+        "ending.html",
         "hero-bans.html",
+        "intermission.html",
         "map-pool.html",
         "map-select.html",
         "row-casters.html",
+        "schedule.html",
+        "starting.html",
         "team-roster-home.html",
         "team-roster-away.html",
         "row-hosts.html",

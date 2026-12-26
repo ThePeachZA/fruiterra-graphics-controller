@@ -15,6 +15,10 @@ use crate::{
     TimerSettingsDto, TimerTickDto,
 };
 
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
 /// Message types that carry the identical scoreboard payload.
 pub const SCOREBOARD_TYPES: [&str; 5] = [
     "scoreboard",
@@ -701,20 +705,320 @@ pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayD
                 (Some(home), Some(away)) => format!("{home}-{away}"),
                 _ => "VS".to_owned(),
             };
-            ScheduleOverlayMatchDto {
-                time: entry.time.clone(),
-                date: entry.date.clone(),
-                home: entry.home.clone(),
-                away: entry.away.clone(),
+            ScheduleOverlayMatchDto::new(
+                entry.time.clone(),
+                entry.date.clone(),
+                entry.home.clone(),
+                entry.away.clone(),
                 score_text,
-                winner: entry.winner.as_str().to_owned(),
-                completed: entry.completed,
-            }
+                entry.winner.as_str(),
+                entry.completed,
+            )
         })
         .collect();
     Message::new(
         SCHEDULE_OVERLAY_SECTION,
         ScheduleOverlayDto::new(settings.show_date, matches),
+    )
+}
+
+#[derive(Clone, Debug, Default)]
+struct ScheduleTeam {
+    name: String,
+    logo: Option<String>,
+    color: Option<String>,
+}
+
+struct ScheduleContext<'a> {
+    state: &'a AppState,
+    catalog: &'a AssetCatalog,
+    resolver: &'a dyn AssetUrlResolver,
+}
+
+impl ScheduleContext<'_> {
+    fn team(&self, id: Option<&TeamId>) -> ScheduleTeam {
+        let Some(team) = id.and_then(|id| self.state.teams.iter().find(|team| &team.id == id))
+        else {
+            return ScheduleTeam::default();
+        };
+        ScheduleTeam {
+            name: team.name.clone(),
+            logo: team
+                .logo
+                .as_ref()
+                .and_then(|id| self.catalog.get(id))
+                .and_then(|asset| self.resolver.url(asset)),
+            color: (!team.color.trim().is_empty()).then(|| team.color.clone()),
+        }
+    }
+}
+
+struct FixtureOutcome {
+    home_score: u16,
+    away_score: u16,
+    winner_id: Option<TeamId>,
+    completed: bool,
+}
+
+/// Splits a `datetime-local` string into display time and short date.
+fn split_scheduled_at(value: &str) -> (String, String) {
+    let Some((date, time)) = value.split_once('T') else {
+        return (value.trim().to_owned(), String::new());
+    };
+    let short_date = date
+        .split_once('-')
+        .and_then(|(year, rest)| rest.split_once('-').map(|(month, day)| (year, month, day)))
+        .and_then(|(_, month, day)| {
+            let month = month.parse::<usize>().ok()?;
+            let day = day.parse::<u8>().ok()?;
+            MONTHS
+                .get(month.checked_sub(1)?)
+                .map(|name| format!("{name} {day}"))
+        })
+        .unwrap_or_else(|| date.to_owned());
+    (time.chars().take(5).collect(), short_date)
+}
+
+fn match_schedule_row(
+    match_state: &Match,
+    ctx: &ScheduleContext<'_>,
+) -> Option<ScheduleOverlayMatchDto> {
+    let home = ctx.team(match_state.team_a.as_ref());
+    let away = ctx.team(match_state.team_b.as_ref());
+    if home.name.is_empty() && away.name.is_empty() {
+        return None;
+    }
+    let (time, date) = match_state
+        .scheduled_at
+        .as_deref()
+        .map(split_scheduled_at)
+        .unwrap_or_default();
+    let (home_score, away_score) = scores(match_state);
+    let completed = match_state.status == fgc_core::MatchStatus::Post;
+    let show_score = completed
+        || match match_state.scoring {
+            Scoring::Manual { .. } => true,
+            Scoring::Derived => home_score > 0 || away_score > 0,
+        };
+    let winner = if completed {
+        match home_score.cmp(&away_score) {
+            std::cmp::Ordering::Greater => "home",
+            std::cmp::Ordering::Less => "away",
+            std::cmp::Ordering::Equal => "none",
+        }
+    } else {
+        "none"
+    };
+    Some(ScheduleOverlayMatchDto {
+        time,
+        date,
+        home: home.name,
+        away: away.name,
+        home_logo: home.logo,
+        away_logo: away.logo,
+        home_color: home.color,
+        away_color: away.color,
+        stage: (!match_state.title.trim().is_empty()).then(|| match_state.title.clone()),
+        score_text: if show_score {
+            format!("{home_score}-{away_score}")
+        } else {
+            "VS".to_owned()
+        },
+        winner: winner.to_owned(),
+        completed,
+    })
+}
+
+fn fixture_schedule_row(
+    time: &str,
+    date: &str,
+    stage: &str,
+    home_id: Option<&TeamId>,
+    away_id: Option<&TeamId>,
+    outcome: &FixtureOutcome,
+    ctx: &ScheduleContext<'_>,
+) -> Option<ScheduleOverlayMatchDto> {
+    let home = ctx.team(home_id);
+    let away = ctx.team(away_id);
+    if home.name.is_empty() && away.name.is_empty() {
+        return None;
+    }
+    let winner_id = outcome.winner_id.as_ref();
+    let winner = if !outcome.completed {
+        "none"
+    } else if winner_id == home_id && home_id.is_some() {
+        "home"
+    } else if winner_id == away_id && away_id.is_some() {
+        "away"
+    } else {
+        match outcome.home_score.cmp(&outcome.away_score) {
+            std::cmp::Ordering::Greater => "home",
+            std::cmp::Ordering::Less => "away",
+            std::cmp::Ordering::Equal => "none",
+        }
+    };
+    Some(ScheduleOverlayMatchDto {
+        time: time.to_owned(),
+        date: date.to_owned(),
+        home: home.name,
+        away: away.name,
+        home_logo: home.logo,
+        away_logo: away.logo,
+        home_color: home.color,
+        away_color: away.color,
+        stage: (!stage.trim().is_empty()).then(|| stage.to_owned()),
+        score_text: if outcome.completed {
+            format!("{}-{}", outcome.home_score, outcome.away_score)
+        } else {
+            "VS".to_owned()
+        },
+        winner: winner.to_owned(),
+        completed: outcome.completed,
+    })
+}
+
+/// Builds the live `scheduleOverlay` message.
+///
+/// Saved and current matches come first; when none are configured, upcoming
+/// tournament bracket and group fixtures fill the rows. Hand-entered rows from
+/// the Schedule tab are the fallback when no match or tournament data exists.
+/// Team names, logos and colours always resolve from stored team data when a
+/// team is attached to the row.
+#[must_use]
+pub fn schedule_overlay_for_state(
+    state: &AppState,
+    catalog: &AssetCatalog,
+    resolver: &dyn AssetUrlResolver,
+) -> Message<ScheduleOverlayDto> {
+    let mut rows: Vec<ScheduleOverlayMatchDto> = Vec::new();
+    let current_id = state.current_match.as_ref().map(|item| &item.id);
+    let ctx = ScheduleContext {
+        state,
+        catalog,
+        resolver,
+    };
+
+    if let Some(current) = state.current_match.as_ref()
+        && let Some(row) = match_schedule_row(current, &ctx)
+    {
+        rows.push(row);
+    }
+    for item in &state.matches {
+        if rows.len() >= MAX_SCHEDULE_MATCHES {
+            break;
+        }
+        if current_id == Some(&item.id) {
+            continue;
+        }
+        if let Some(row) = match_schedule_row(item, &ctx) {
+            rows.push(row);
+        }
+    }
+    for tournament in &state.tournaments {
+        if rows.len() >= MAX_SCHEDULE_MATCHES {
+            break;
+        }
+        for round in tournament
+            .winners
+            .iter()
+            .chain(&tournament.losers)
+            .chain(&tournament.grand_final)
+        {
+            for fixture in &round.matches {
+                if rows.len() >= MAX_SCHEDULE_MATCHES {
+                    break;
+                }
+                let outcome = FixtureOutcome {
+                    home_score: fixture.score1,
+                    away_score: fixture.score2,
+                    winner_id: fixture.winner.clone(),
+                    completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
+                };
+                if let Some(row) = fixture_schedule_row(
+                    "",
+                    "",
+                    &round.name,
+                    fixture.slot1.as_ref(),
+                    fixture.slot2.as_ref(),
+                    &outcome,
+                    &ctx,
+                ) {
+                    rows.push(row);
+                }
+            }
+        }
+        for fixture in &tournament.group_matches {
+            if rows.len() >= MAX_SCHEDULE_MATCHES {
+                break;
+            }
+            let group = tournament
+                .groups
+                .iter()
+                .find(|group| group.id == fixture.group)
+                .map_or_else(String::new, |group| group.name.clone());
+            let outcome = FixtureOutcome {
+                home_score: fixture.score1,
+                away_score: fixture.score2,
+                winner_id: fixture.winner.clone(),
+                completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
+            };
+            if let Some(row) = fixture_schedule_row(
+                "",
+                "",
+                &group,
+                fixture.team1.as_ref(),
+                fixture.team2.as_ref(),
+                &outcome,
+                &ctx,
+            ) {
+                rows.push(row);
+            }
+        }
+    }
+
+    if rows.is_empty() {
+        for entry in state
+            .settings
+            .display
+            .schedule
+            .matches
+            .iter()
+            .take(MAX_SCHEDULE_MATCHES)
+        {
+            let home = ctx.team(entry.home_team_id.as_ref());
+            let away = ctx.team(entry.away_team_id.as_ref());
+            let score_text = match (entry.home_score, entry.away_score) {
+                (Some(home_score), Some(away_score)) => format!("{home_score}-{away_score}"),
+                _ => "VS".to_owned(),
+            };
+            rows.push(ScheduleOverlayMatchDto {
+                time: entry.time.clone(),
+                date: entry.date.clone(),
+                home: if home.name.is_empty() {
+                    entry.home.clone()
+                } else {
+                    home.name
+                },
+                away: if away.name.is_empty() {
+                    entry.away.clone()
+                } else {
+                    away.name
+                },
+                home_logo: home.logo,
+                away_logo: away.logo,
+                home_color: home.color,
+                away_color: away.color,
+                stage: None,
+                score_text,
+                winner: entry.winner.as_str().to_owned(),
+                completed: entry.completed,
+            });
+        }
+    }
+
+    Message::new(
+        SCHEDULE_OVERLAY_SECTION,
+        ScheduleOverlayDto::new(state.settings.display.schedule.show_date, rows),
     )
 }
 

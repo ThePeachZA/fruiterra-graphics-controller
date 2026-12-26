@@ -108,12 +108,56 @@ pub struct ScheduleOverlayMatchDto {
     pub home: String,
     /// Away team name.
     pub away: String,
+    /// Home team logo URL, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_logo: Option<String>,
+    /// Away team logo URL, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away_logo: Option<String>,
+    /// Home team colour, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_color: Option<String>,
+    /// Away team colour, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away_color: Option<String>,
+    /// Stage, round or match label, when available from the match controller or tournament.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
     /// `VS` when no score is set, otherwise the score line such as `0-0`.
     pub score_text: String,
     /// Marked winner: `home`, `away` or `none`.
     pub winner: String,
     /// Whether the match is completed.
     pub completed: bool,
+}
+
+impl ScheduleOverlayMatchDto {
+    /// Creates a manual schedule row without stored-team metadata.
+    #[must_use]
+    pub fn new(
+        time: impl Into<String>,
+        date: impl Into<String>,
+        home: impl Into<String>,
+        away: impl Into<String>,
+        score_text: impl Into<String>,
+        winner: impl Into<String>,
+        completed: bool,
+    ) -> Self {
+        Self {
+            time: time.into(),
+            date: date.into(),
+            home: home.into(),
+            away: away.into(),
+            home_logo: None,
+            away_logo: None,
+            home_color: None,
+            away_color: None,
+            stage: None,
+            score_text: score_text.into(),
+            winner: winner.into(),
+            completed,
+        }
+    }
 }
 
 /// Payload for the `scheduleOverlay` page.

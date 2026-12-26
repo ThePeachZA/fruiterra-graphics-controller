@@ -1,7 +1,7 @@
 //! Schedule destination: upcoming matches for the standalone schedule overlay.
 
 use dioxus::prelude::*;
-use fgc_core::{MAX_SCHEDULE_MATCHES, ScheduleMatch, ScheduleWinner};
+use fgc_core::{MAX_SCHEDULE_MATCHES, ScheduleMatch, ScheduleWinner, Team, TeamId};
 
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::input::Input;
@@ -13,7 +13,11 @@ use crate::state::AppStore;
 #[component]
 pub fn ScheduleView() -> Element {
     let store = use_context::<AppStore>();
-    let settings = store.state().read().settings.display.schedule.clone();
+    let state = store.state();
+    let snapshot = state.read();
+    let settings = snapshot.settings.display.schedule.clone();
+    let teams = snapshot.teams.clone();
+    drop(snapshot);
     let show_date = settings.show_date;
     let matches = settings.matches.clone();
     let can_add = matches.len() < MAX_SCHEDULE_MATCHES;
@@ -22,7 +26,7 @@ pub fn ScheduleView() -> Element {
         div { class: "fgc-view fgc-stack fgc-schedule-view",
             Panel {
                 title: "Schedule overlay".to_owned(),
-                description: "Up to five upcoming matches. Empty rows are fine to leave unused.".to_owned(),
+                description: "Up to five matches. Saved matches and the current match take priority, then tournament fixtures; these rows are the fallback when no match or tournament data exists.".to_owned(),
                 class: "fgc-schedule-view__panel".to_owned(),
                 ToggleRow {
                     title: "Show dates".to_owned(),
@@ -40,7 +44,7 @@ pub fn ScheduleView() -> Element {
                         p { class: "fgc-note", "No matches yet. Add one to show it on schedule.html." }
                     }
                     for (index, entry) in matches.iter().cloned().enumerate() {
-                        ScheduleRow { key: "{index}", index, total: matches.len(), show_date, entry }
+                        ScheduleRow { key: "{index}", index, total: matches.len(), show_date, entry, teams: teams.clone() }
                     }
                 }
                 div { class: "fgc-actions",
@@ -65,7 +69,13 @@ pub fn ScheduleView() -> Element {
 }
 
 #[component]
-fn ScheduleRow(index: usize, total: usize, show_date: bool, entry: ScheduleMatch) -> Element {
+fn ScheduleRow(
+    index: usize,
+    total: usize,
+    show_date: bool,
+    entry: ScheduleMatch,
+    teams: Vec<Team>,
+) -> Element {
     let store = use_context::<AppStore>();
     let has_score = entry.home_score.is_some() || entry.away_score.is_some();
     let home_score = entry
@@ -76,6 +86,14 @@ fn ScheduleRow(index: usize, total: usize, show_date: bool, entry: ScheduleMatch
         .away_score
         .map(|value| value.to_string())
         .unwrap_or_default();
+    let home_team_id = entry
+        .home_team_id
+        .as_ref()
+        .map_or_else(String::new, |id| id.as_str().to_owned());
+    let away_team_id = entry
+        .away_team_id
+        .as_ref()
+        .map_or_else(String::new, |id| id.as_str().to_owned());
     let completed = entry.completed;
     let winner = entry.winner;
 
@@ -163,7 +181,45 @@ fn ScheduleRow(index: usize, total: usize, show_date: bool, entry: ScheduleMatch
                         }
                     }
                 }
-                Field { label: "Home team".to_owned(),
+                Field { label: "Home team from library".to_owned(),
+                    select {
+                        class: "fgc-native-select",
+                        aria_label: "Home team from library",
+                        value: "{home_team_id}",
+                        onchange: move |event| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                if let Some(item) = state.settings.display.schedule.matches.get_mut(index) {
+                                    item.home_team_id = (!value.is_empty()).then(|| TeamId::from(value));
+                                }
+                            });
+                        },
+                        option { value: "", selected: home_team_id.is_empty(), "Custom name" }
+                        for team in teams.iter() {
+                            option { value: "{team.id}", selected: home_team_id == team.id.as_str(), "{team.name}" }
+                        }
+                    }
+                }
+                Field { label: "Away team from library".to_owned(),
+                    select {
+                        class: "fgc-native-select",
+                        aria_label: "Away team from library",
+                        value: "{away_team_id}",
+                        onchange: move |event| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                if let Some(item) = state.settings.display.schedule.matches.get_mut(index) {
+                                    item.away_team_id = (!value.is_empty()).then(|| TeamId::from(value));
+                                }
+                            });
+                        },
+                        option { value: "", selected: away_team_id.is_empty(), "Custom name" }
+                        for team in teams.iter() {
+                            option { value: "{team.id}", selected: away_team_id == team.id.as_str(), "{team.name}" }
+                        }
+                    }
+                }
+                Field { label: "Home team (custom name)".to_owned(),
                     Input {
                         r#type: "text",
                         value: "{entry.home}",
@@ -178,7 +234,7 @@ fn ScheduleRow(index: usize, total: usize, show_date: bool, entry: ScheduleMatch
                         },
                     }
                 }
-                Field { label: "Away team".to_owned(),
+                Field { label: "Away team (custom name)".to_owned(),
                     Input {
                         r#type: "text",
                         value: "{entry.away}",

@@ -1377,10 +1377,16 @@ pub struct ScheduleMatch {
     /// Optional match date, shown when `show_date` is enabled.
     #[serde(default)]
     pub date: String,
-    /// Home team name.
+    /// Stored home team, when the row uses a team from the library.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_team_id: Option<TeamId>,
+    /// Stored away team, when the row uses a team from the library.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away_team_id: Option<TeamId>,
+    /// Home team name override.
     #[serde(default)]
     pub home: String,
-    /// Away team name.
+    /// Away team name override.
     #[serde(default)]
     pub away: String,
     /// Home score, when a score has been entered.
