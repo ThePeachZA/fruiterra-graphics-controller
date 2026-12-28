@@ -472,12 +472,13 @@
       animation: fgcAdvertOut 240ms var(--fgc-ease-out) both;
     }
 
-    /* The Aperture's fitted left card, centred in the frame. */
+    /* The Aperture's fitted left card, top-aligned with the right column. */
     .fgc-downtime__apframe {
       position: absolute;
       inset: 0;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      padding-top: 158px;
       padding-left: var(--fgc-margin);
       z-index: 1;
       pointer-events: none;
@@ -495,6 +496,7 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
+      gap: var(--fgc-space-4);
       padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
     }
 
@@ -505,6 +507,9 @@
     }
 
     .fgc-downtime__band {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex: 0 0 200px;
       height: 200px;
       background: var(--fgc-surface);
@@ -514,7 +519,7 @@
 
     .fgc-downtime__apcard .fgc-downtime__branding {
       height: auto;
-      padding: var(--fgc-space-4) 0 0;
+      padding: 0;
     }
 
     /* The Aperture's right column: heading and schedule list only. */
@@ -764,7 +769,7 @@
       object-fit: contain;
     }
 
-    /* The countdown overlay: a card in the Spine, the band in the Aperture. */
+    /* The countdown: a card in the Spine, inside the band in the Aperture. */
     .fgc-downtime__clock {
       position: absolute;
       display: flex;
@@ -788,10 +793,8 @@
     }
 
     html[data-layout="aperture"] .fgc-downtime__clock {
-      left: var(--fgc-margin);
-      top: 581px;
-      width: 499px;
-      height: 200px;
+      position: static;
+      z-index: auto;
     }
 
     .fgc-downtime__clock--hidden {
@@ -1055,7 +1058,7 @@
             <div class="fgc-downtime__apbody">
               <div class="fgc-downtime__title" id="downtime-title-aperture"></div>
             </div>
-            <div class="fgc-downtime__band" aria-hidden="true"></div>
+            <div class="fgc-downtime__band"></div>
             <div class="fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
               <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
                 <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
@@ -1678,23 +1681,17 @@
 
       function syncApertureClock() {
         if (!clock || !apcard || !column) return;
-        if (document.documentElement.dataset.layout !== 'aperture') {
-          clock.style.removeProperty('left');
-          clock.style.removeProperty('top');
-          clock.style.removeProperty('width');
-          clock.style.removeProperty('height');
-          return;
-        }
+        clock.style.removeProperty('left');
+        clock.style.removeProperty('top');
+        clock.style.removeProperty('width');
+        clock.style.removeProperty('height');
         const band = apcard.querySelector('.fgc-downtime__band');
         if (!band) return;
-        const columnRect = column.getBoundingClientRect();
-        const bandRect = band.getBoundingClientRect();
-        if (!bandRect.width || !columnRect.width) return;
-        const scale = column.offsetWidth ? columnRect.width / column.offsetWidth : 1;
-        clock.style.left = `${(bandRect.left - columnRect.left) / scale}px`;
-        clock.style.top = `${(bandRect.top - columnRect.top) / scale}px`;
-        clock.style.width = `${bandRect.width / scale}px`;
-        clock.style.height = `${bandRect.height / scale}px`;
+        if (document.documentElement.dataset.layout === 'aperture') {
+          if (clock.parentNode !== band) band.appendChild(clock);
+        } else if (clock.parentNode !== column) {
+          column.appendChild(clock);
+        }
       }
 
       function renderScoreboard(data) {
