@@ -2513,3 +2513,328 @@ fn downtime_overlays_are_minimal_animated_and_reduced_motion_safe() {
         );
     }
 }
+
+/// The four screens that carry the Spine/Aperture composition switch.
+const DOWNTIME_SCREENS: [&str; 4] = [
+    "ending.html",
+    "schedule.html",
+    "starting.html",
+    "intermission.html",
+];
+
+/// Returns the name of every `@keyframes` block and its declaration list.
+fn keyframe_blocks(text: &str) -> Vec<(String, String)> {
+    let mut blocks = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("@keyframes ") {
+        let after = &rest[start + "@keyframes ".len()..];
+        let name_end = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+            .unwrap_or(after.len());
+        let name = after[..name_end].to_owned();
+        let body_start = match after[name_end..].find('{') {
+            Some(offset) => name_end + offset + 1,
+            None => break,
+        };
+        let body = &after[body_start..];
+        let mut depth = 1usize;
+        let mut end = body.len();
+        for (index, ch) in body.char_indices() {
+            match ch {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = index;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        blocks.push((name, body[..end].to_owned()));
+        rest = &body[end..];
+    }
+    blocks
+}
+
+/// Returns the property name of every declaration inside a keyframe block.
+fn keyframe_properties(text: &str) -> Vec<(String, String)> {
+    let mut properties = Vec::new();
+    for (name, body) in keyframe_blocks(text) {
+        let mut segment = String::new();
+        let mut depth = 0usize;
+        for ch in body.chars() {
+            match ch {
+                '{' => {
+                    depth += 1;
+                    segment.clear();
+                }
+                '}' => {
+                    if depth == 1 {
+                        for piece in segment.split(';') {
+                            if let Some((property, _)) = piece.split_once(':') {
+                                let property = property.trim();
+                                if !property.is_empty() {
+                                    properties.push((name.clone(), property.to_owned()));
+                                }
+                            }
+                        }
+                    }
+                    segment.clear();
+                    depth = depth.saturating_sub(1);
+                }
+                _ if depth == 1 => segment.push(ch),
+                _ => {}
+            }
+        }
+    }
+    properties
+}
+
+/// Returns the selector of every rule that clips its element.
+fn clipped_selectors(text: &str) -> Vec<String> {
+    let mut selectors = Vec::new();
+    let mut rest = text;
+    while let Some(index) = rest.find("clip-path") {
+        let head = &rest[..index];
+        let open = head.rfind('{').unwrap_or(0);
+        let close = head[..open].rfind('}').map(|i| i + 1).unwrap_or(0);
+        selectors.push(head[close..open].trim().to_owned());
+        rest = &rest[index + "clip-path".len()..];
+    }
+    selectors
+}
+
+#[test]
+fn the_downtime_overlays_only_ever_animate_transform_and_opacity() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        for (name, property) in keyframe_properties(&text) {
+            assert!(
+                property == "transform" || property == "opacity",
+                "{file} animates {property} in @{name}; only transform and opacity may move"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_downtime_overlays_keep_the_shape_budget() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        assert!(
+            !text.contains("border-radius"),
+            "{file} should keep every plate square-cornered"
+        );
+        for selector in clipped_selectors(&text) {
+            assert!(
+                selector.contains("mark") || selector.contains("iris"),
+                "{file} should only clip the identity mark or the aperture, not {selector}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_downtime_overlays_drop_the_ambient_decoration() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        for retired in [
+            "fgcEndingFloat",
+            "fgcEndingBreathe",
+            "fgcEndingCore",
+            "fgcSchedulePulse",
+            "fgcScheduleScan",
+            "fgcScheduleBob",
+            "fgcScheduleEdge",
+            "fgcDowntimeBars",
+            "fgcDowntimePulse",
+            "fgcDowntimeWash",
+            "fgcDowntimeFloat",
+        ] {
+            assert!(
+                !text.contains(retired),
+                "{file} should not carry {retired} any more"
+            );
+        }
+        assert!(
+            text.matches("infinite").count() <= 2,
+            "{file} should loop nothing but the lattice and the live dot"
+        );
+    }
+}
+
+#[test]
+fn the_downtime_overlays_resolve_the_composition_switch() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("get('layout')"),
+            "{file} should read the layout override from the address"
+        );
+        assert!(
+            text.contains("dataset.layout"),
+            "{file} should record the resolved composition"
+        );
+        assert!(
+            text.contains("spine") && text.contains("aperture"),
+            "{file} should offer both compositions"
+        );
+        for assignment in [
+            "layout = 'auto'",
+            "layout = \"auto\"",
+            "layout:'auto'",
+            "layout:\"auto\"",
+        ] {
+            assert!(
+                !text.contains(assignment),
+                "{file} should never record an unresolved composition"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_break_screen_pair_stays_byte_identical_apart_from_its_slot() {
+    let starting = overlay_text("starting.html");
+    let intermission = overlay_text("intermission.html");
+
+    let normalise = |text: &str, title: &str, slot: &str, error: &str| {
+        text.replace(&format!("<title>{title}</title>"), "<title></title>")
+            .replace(&format!("data-slot=\"{slot}\""), "data-slot=\"\"")
+            .replace(
+                &format!("console.error('{error}', error);"),
+                "console.error('', error);",
+            )
+    };
+
+    let starting_norm = normalise(
+        &starting,
+        "Starting Overlay",
+        "starting",
+        "Starting overlay WS error:",
+    );
+    let intermission_norm = normalise(
+        &intermission,
+        "Intermission Overlay",
+        "intermission",
+        "Intermission overlay WS error:",
+    );
+
+    assert_eq!(
+        starting_norm, intermission_norm,
+        "the break screen pair must stay byte-identical apart from <title>, data-slot and the console message"
+    );
+}
+
+/// Returns the part of the document that follows the first `:root { ... }` block,
+/// so a test can look at what an overlay actually paints rather than at the
+/// token declarations it starts with.
+fn after_first_root(text: &str) -> &str {
+    let start = text.find(":root {").unwrap_or(0);
+    let rest = &text[start..];
+    match rest.find('}') {
+        Some(end) => &rest[end + 1..],
+        None => rest,
+    }
+}
+
+/// Returns the body of the first CSS rule whose selector contains `selector`.
+fn rule_body<'a>(text: &'a str, selector: &str) -> Option<&'a str> {
+    let index = text.find(selector)?;
+    let open = index + text[index..].find('{')?;
+    let close = open + text[open..].find('}')?;
+    Some(&text[open..close])
+}
+
+#[test]
+fn the_downtime_overlays_keep_one_accent_job() {
+    // The identity mark is a shape, never a colour signal.
+    let marks = [
+        ("ending.html", ".ending__mark"),
+        ("schedule.html", ".fgc-schedule__mark"),
+        ("starting.html", ".fgc-downtime__mark"),
+        ("intermission.html", ".fgc-downtime__mark"),
+    ];
+    for (file, selector) in marks {
+        let text = overlay_text(file);
+        let mark = rule_body(&text, selector).expect("the identity mark rule");
+        assert!(
+            !mark.contains("--fgc-accent"),
+            "{file} must not colour the identity mark with the accent"
+        );
+        assert!(
+            mark.contains("--fgc-text"),
+            "{file} should draw the identity mark in the neutral text colour"
+        );
+    }
+
+    // The ending card has no live state to signal, so it carries no accent at all.
+    let ending_text = overlay_text("ending.html");
+    let ending = after_first_root(&ending_text);
+    assert!(
+        !ending.contains("--fgc-accent"),
+        "the ending card must not use the accent colour"
+    );
+
+    // The schedule board has exactly one accent job: the row times.
+    let schedule_text = overlay_text("schedule.html");
+    let schedule = after_first_root(&schedule_text);
+    assert_eq!(
+        schedule.matches("--fgc-accent").count(),
+        1,
+        "the schedule board should use the accent colour once"
+    );
+    let time_rule = rule_body(schedule, ".fgc-schedule__time").expect("the row time rule");
+    assert!(
+        time_rule.contains("--fgc-accent"),
+        "the schedule board's one accent should be the row time"
+    );
+}
+
+#[test]
+fn the_downtime_overlays_set_the_layout_on_the_document_element() {
+    // The composition is switched with html[data-layout], so the resolved layout
+    // has to land on the document element. Writing it onto an inner node leaves
+    // the requested layout unused and the screen stuck on its default shape.
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("html[data-layout=\"spine\"]")
+                && text.contains("html[data-layout=\"aperture\"]"),
+            "{file} must switch its composition with html[data-layout]"
+        );
+        let writes_to_the_document = text.contains("document.documentElement.dataset.layout")
+            || text.contains("html.dataset.layout")
+            || (text.contains("const root = document.documentElement;")
+                && text.contains("root.dataset.layout"));
+        assert!(
+            writes_to_the_document,
+            "{file} must write the resolved layout onto the document element"
+        );
+    }
+}
+
+#[test]
+fn the_downtime_overlays_share_one_identity_mark() {
+    // One hexagon, one scale: the mark must read the same on all four screens.
+    let marks = [
+        ("ending.html", ".ending__mark"),
+        ("schedule.html", ".fgc-schedule__mark"),
+        ("starting.html", ".fgc-downtime__mark"),
+        ("intermission.html", ".fgc-downtime__mark"),
+    ];
+    for (file, selector) in marks {
+        let text = overlay_text(file);
+        let mark = rule_body(&text, selector).expect("the identity mark rule");
+        assert!(
+            mark.contains("40px"),
+            "{file} should draw the identity mark 40px wide"
+        );
+        assert!(
+            mark.contains("45px"),
+            "{file} should draw the identity mark 45px tall"
+        );
+    }
+}

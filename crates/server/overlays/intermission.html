@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-layout="aperture">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1920">
@@ -77,85 +77,21 @@
       --fgc-warning: #f5b84b;
       --fgc-danger: #ef5b5b;
 
-      --fgc-space-1: 4px;
-      --fgc-space-2: 8px;
-      --fgc-space-3: 12px;
-      --fgc-space-4: 16px;
-      --fgc-radius-sm: 4px;
-      --fgc-radius-md: 6px;
-      --fgc-radius-lg: 10px;
-      --fgc-radius-pill: 999px;
       --fgc-margin: 43px;
-
-      --fgc-duration-micro: 120ms;
-      --fgc-duration-state: 240ms;
-      --fgc-duration-reveal: 480ms;
-      --fgc-duration-scene: 900ms;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-
-      --fgc-plate-dark: #0b0d12;
-      --fgc-ink-on-art: #eef2f8;
-      --fgc-hexagon: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     }
 
-    html,
-    body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-      background: transparent;
-    }
-
-    @keyframes fgcDowntimeIn {
-      from { opacity: 0; transform: translate3d(0, 14px, 0); }
-    }
-
-    @keyframes fgcDowntimeSlide {
-      from { opacity: 0; transform: translate3d(-14px, 0, 0); }
-    }
-
-    @keyframes fgcDowntimeSweep {
-      from { transform: translate3d(-84px, 0, 0); }
-      to { transform: translate3d(420px, 0, 0); }
-    }
-
-    @keyframes fgcDowntimePulse {
-      from { transform: scale(0.55); opacity: 0.3; }
-      to { transform: scale(1.35); opacity: 1; }
-    }
-
-    @keyframes fgcDowntimeWash {
-      from { opacity: 0.4; }
-      to { opacity: 0.95; }
-    }
-
-    @keyframes fgcDowntimeBars {
-      from { transform: scaleY(0.25); }
-      to { transform: scaleY(1); }
-    }
-
-    @keyframes fgcDowntimeTick {
-      from { transform: scale(1.035); }
-    }
-
-    @keyframes fgcDowntimeAdvertIn {
-      from { opacity: 0; transform: scale(0.985); }
-    }
-
-    @keyframes fgcDowntimeProgress {
-      from { transform: scaleX(0); }
-      to { transform: scaleX(1); }
+    .fgc-downtime,
+    .fgc-downtime * {
+      box-sizing: border-box;
     }
 
     .fgc-downtime {
-      box-sizing: border-box;
-      position: relative;
+      position: absolute;
+      inset: 0;
       z-index: 1;
-      width: 100%;
-      height: 100%;
-      padding: 0 72px;
-      color: var(--fgc-ink-on-art);
+      overflow: hidden;
+      color: var(--fgc-text);
       font-family: 'FGC Display', Arial, sans-serif;
     }
 
@@ -163,454 +99,279 @@
       display: none !important;
     }
 
-    .fgc-downtime__wash {
+    .fgc-downtime__iris {
+      display: none;
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 30%;
-      pointer-events: none;
-      animation: fgcDowntimeWash 6s ease-in-out infinite alternate;
-    }
-
-    .fgc-downtime__wash--home {
-      left: 0;
-      background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--edge-home-color, transparent) 20%, transparent),
-        transparent
-      );
-    }
-
-    .fgc-downtime__wash--away {
-      right: 0;
-      background: linear-gradient(
-        to left,
-        color-mix(in srgb, var(--edge-away-color, transparent) 20%, transparent),
-        transparent
-      );
-      animation-delay: 1.5s;
-    }
-
-    .fgc-downtime__frame {
-      position: relative;
+      top: 50%;
+      left: 50%;
       z-index: 1;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 24px;
+      width: 1650px;
+      height: 1856px;
+      color: var(--fgc-line-strong);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.58);
+    }
+
+    .fgc-downtime__iris svg {
+      display: block;
       width: 100%;
-      max-width: 1280px;
       height: 100%;
-      margin: 0 auto;
-      padding: 28px 0;
     }
 
-    .fgc-downtime__brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .fgc-downtime__stage {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
     }
 
-    .fgc-downtime__mark {
-      position: relative;
-      width: 22px;
-      height: 25px;
-      background: var(--fgc-plate-dark);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .fgc-downtime__mark::after {
+    /* The Spine: a full-height left plate with the media stage and band to its right. */
+    html[data-layout="spine"] .fgc-downtime::before {
       content: '';
       position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 8px;
-      height: 9px;
-      margin: -4.5px 0 0 -4px;
-      background: var(--fgc-accent);
-      clip-path: var(--fgc-hexagon);
-      animation: fgcDowntimePulse 2.2s ease-in-out infinite alternate;
+      left: var(--fgc-margin);
+      top: var(--fgc-margin);
+      width: 520px;
+      height: calc(100% - var(--fgc-margin) - var(--fgc-margin));
+      z-index: 0;
+      box-sizing: border-box;
+      background: var(--fgc-surface);
+      border-right: 1px solid var(--fgc-line-strong);
     }
 
-    .fgc-downtime__brand-name {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display SemiBold', 'Apotek Semibold', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.28em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    .fgc-downtime__main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 528px;
-      align-items: center;
-      gap: 48px;
-    }
-
-    .fgc-downtime__main--no-adverts {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .fgc-downtime__hero {
+    html[data-layout="spine"] .fgc-downtime__stage {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 18px;
-      min-width: 0;
     }
 
-    .fgc-downtime__title {
-      max-width: 100%;
-      color: var(--fgc-ink-on-art);
-      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-      font-size: 82px;
-      letter-spacing: 0.01em;
-      line-height: 0.98;
-      text-transform: uppercase;
-      text-wrap: balance;
-      overflow-wrap: anywhere;
+    html[data-layout="spine"] .fgc-downtime__identity {
+      margin: calc(var(--fgc-margin) + 36px) 0 0 calc(var(--fgc-margin) + 36px);
     }
 
-    .fgc-downtime__title--in {
-      animation: fgcDowntimeIn 0.6s var(--fgc-ease-out) both;
+    html[data-layout="spine"] .fgc-downtime__title {
+      width: 448px;
+      margin: 18px 0 0 calc(var(--fgc-margin) + 36px);
     }
 
-    .fgc-downtime__title--empty {
+    html[data-layout="spine"] .fgc-downtime__clock {
+      width: 448px;
+      margin: 18px 0 0 calc(var(--fgc-margin) + 36px);
+    }
+
+    .fgc-downtime__slot {
+      position: absolute;
+      left: 603px;
+      top: var(--fgc-margin);
+      width: 1274px;
+      aspect-ratio: 16 / 9;
+      z-index: 2;
+      overflow: hidden;
+      border: 1px solid var(--fgc-line-strong);
+      background: var(--fgc-surface-raised);
+    }
+
+    .fgc-downtime__slot--empty {
       display: none;
     }
 
-    .fgc-downtime__underline {
-      position: relative;
-      width: min(420px, 100%);
-      height: 2px;
-      overflow: hidden;
-      border-radius: 2px;
-      background: color-mix(in srgb, var(--fgc-ink-on-art) 22%, transparent);
-    }
-
-    .fgc-downtime__underline::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 84px;
-      height: 100%;
-      border-radius: 2px;
-      background: var(--fgc-accent);
-      animation: fgcDowntimeSweep 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-    }
-
-    .fgc-downtime__clock {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-    }
-
-    .fgc-downtime__clock--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__timer-label {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.24em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    .fgc-downtime__timer {
-      color: var(--fgc-accent);
-      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-      font-size: 58px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-      line-height: 1;
-    }
-
-    .fgc-downtime__timer--tick {
-      animation: fgcDowntimeTick 0.28s var(--fgc-ease-out);
-    }
-
-    .fgc-downtime__bars {
-      display: flex;
-      align-items: flex-end;
-      gap: 4px;
-      height: 26px;
-    }
-
-    .fgc-downtime__bars span {
-      display: block;
-      width: 4px;
-      height: 100%;
-      border-radius: 2px;
-      background: var(--fgc-accent);
-      transform-origin: bottom;
-      animation: fgcDowntimeBars 1.1s ease-in-out infinite alternate;
-    }
-
-    .fgc-downtime__bars span:nth-child(1) {
-      height: 42%;
-      animation-duration: 0.9s;
-    }
-
-    .fgc-downtime__bars span:nth-child(2) {
-      height: 76%;
-      animation-duration: 1.2s;
-      animation-delay: -0.35s;
-    }
-
-    .fgc-downtime__bars span:nth-child(3) {
-      height: 100%;
-      animation-duration: 0.85s;
-      animation-delay: -0.6s;
-    }
-
-    .fgc-downtime__bars span:nth-child(4) {
-      height: 66%;
-      animation-duration: 1.05s;
-      animation-delay: -0.2s;
-    }
-
-    .fgc-downtime__bars span:nth-child(5) {
-      height: 48%;
-      animation-duration: 1.3s;
-      animation-delay: -0.5s;
-    }
-
-    .fgc-downtime__adverts {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      border-radius: var(--fgc-radius-md);
-      background: color-mix(in srgb, var(--fgc-surface) 88%, transparent);
-      animation: fgcDowntimeIn 0.6s var(--fgc-ease-out) both;
-    }
-
-    .fgc-downtime__adverts--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__advert {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      animation: fgcDowntimeAdvertIn 0.42s var(--fgc-ease-out) both;
-    }
-
-    .fgc-downtime__progress {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 3px;
-      background: color-mix(in srgb, var(--fgc-ink-on-art) 14%, transparent);
-      pointer-events: none;
-    }
-
-    .fgc-downtime__progress-fill {
-      display: block;
-      width: 100%;
-      height: 100%;
-      background: var(--fgc-accent);
-      transform: scaleX(0);
-      transform-origin: left center;
-      animation-name: fgcDowntimeProgress;
-      animation-timing-function: linear;
-      animation-fill-mode: forwards;
-    }
-
-    .fgc-downtime__schedule {
+    .fgc-downtime__upnext {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 14px;
-      border-top: 1px solid var(--fgc-line);
+      width: 100%;
+      max-width: 1180px;
     }
 
-    .fgc-downtime__schedule--hidden {
+    html[data-layout="spine"] .fgc-downtime__upnext {
+      position: absolute;
+      left: 603px;
+      top: 809px;
+      width: 1274px;
+      max-width: none;
+      height: 248px;
+      border-top: 1px solid var(--fgc-line);
+      overflow: hidden;
+    }
+
+    .fgc-downtime__upnext--hidden {
       display: none !important;
     }
 
-    .fgc-downtime__schedule-label {
+    .fgc-downtime__upnext-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 27px;
+      height: 27px;
+      padding: 0 12px;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 10px;
-      letter-spacing: 0.26em;
+      font-size: 14px;
+      letter-spacing: 0.22em;
       line-height: 1;
       text-transform: uppercase;
     }
 
     .fgc-downtime__rows {
-      overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      border-radius: var(--fgc-radius-sm);
-      background: color-mix(in srgb, var(--fgc-surface) 72%, transparent);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
     .fgc-downtime__row {
-      box-sizing: border-box;
       position: relative;
       display: grid;
-      grid-template-columns: 58px minmax(0, 1fr) 60px minmax(0, 1fr) 100px;
+      grid-template-columns: 116px minmax(0, 1fr) 116px minmax(0, 1fr) 116px;
       align-items: center;
-      gap: 10px;
-      min-height: 44px;
-      padding: 4px 12px;
-      animation: fgcDowntimeSlide 0.45s var(--fgc-ease-out) both;
+      column-gap: 14px;
+      height: 44px;
+      padding: 0 12px;
     }
 
     .fgc-downtime__row + .fgc-downtime__row {
       border-top: 1px solid var(--fgc-line);
     }
 
+    .fgc-downtime__row--next {
+      background: var(--fgc-surface-muted);
+    }
+
     .fgc-downtime__row::before,
     .fgc-downtime__row::after {
       content: '';
       position: absolute;
-      top: 10px;
-      bottom: 10px;
-      width: 2px;
-      border-radius: 2px;
-      opacity: 0.7;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      background: transparent;
     }
 
     .fgc-downtime__row::before {
       left: 0;
-      background: var(--row-home-color, transparent);
+      background: var(--fgc-row-home, transparent);
     }
 
     .fgc-downtime__row::after {
       right: 0;
-      background: var(--row-away-color, transparent);
+      background: var(--fgc-row-away, transparent);
     }
 
-    .fgc-downtime__when {
+    .fgc-downtime__row-when {
       display: flex;
       flex-direction: column;
       gap: 2px;
       min-width: 0;
     }
 
-    .fgc-downtime__time {
+    .fgc-downtime__row-time {
       color: var(--fgc-accent);
-      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-      font-size: 13px;
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 22px;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       line-height: 1;
-    }
-
-    .fgc-downtime__date {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 9px;
-      letter-spacing: 0.1em;
-      line-height: 1;
-      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .fgc-downtime__date--hidden {
+    .fgc-downtime__row-date {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fgc-downtime__row-date--hidden {
       display: none;
     }
 
-    .fgc-downtime__team {
+    .fgc-downtime__row-team {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
     }
 
-    .fgc-downtime__team--away {
-      justify-content: flex-end;
-      text-align: right;
+    .fgc-downtime__row-team--away {
+      flex-direction: row-reverse;
+      justify-content: flex-start;
     }
 
-    .fgc-downtime__logo {
-      box-sizing: border-box;
-      flex: 0 0 auto;
+    .fgc-downtime__row-logo {
+      flex: 0 0 24px;
       display: flex;
       align-items: center;
       justify-content: center;
       width: 24px;
-      height: 28px;
-      background: var(--fgc-plate-dark);
-      clip-path: var(--fgc-hexagon);
+      height: 24px;
+      padding: 4px;
+      overflow: hidden;
+      border: 1px solid var(--fgc-line);
+      background: var(--fgc-surface-raised);
+      color: var(--fgc-text);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      text-transform: uppercase;
     }
 
-    .fgc-downtime__logo img {
+    .fgc-downtime__row-logo img {
       display: block;
-      width: 16px;
-      height: 16px;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
     }
 
-    .fgc-downtime__logo--placeholder {
-      color: var(--fgc-ink-on-art);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 9px;
-      letter-spacing: 0.04em;
-      line-height: 1;
-      text-align: center;
-    }
-
-    .fgc-downtime__name {
+    .fgc-downtime__row-name {
       min-width: 0;
-      color: var(--fgc-ink-on-art);
+      color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.1;
+      font-size: 24px;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      text-transform: uppercase;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .fgc-downtime__team--winner .fgc-downtime__name {
-      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-    }
-
-    .fgc-downtime__team--winner .fgc-downtime__logo {
-      background: var(--fgc-accent);
-      color: var(--fgc-on-accent);
-    }
-
-    .fgc-downtime__score {
+    .fgc-downtime__row-score {
       display: flex;
       align-items: center;
       justify-content: center;
+      justify-self: center;
+      min-width: 56px;
+      max-width: 100%;
+      padding: 3px 8px;
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 12px;
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 22px;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.04em;
       line-height: 1;
+      overflow: hidden;
+      white-space: nowrap;
     }
 
-    .fgc-downtime__score--final {
-      box-sizing: border-box;
-      min-width: 48px;
-      padding: 4px 6px;
-      border-radius: var(--fgc-radius-sm);
+    .fgc-downtime__row-score--final {
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
-      font-family: 'FGC Display Black', 'Apotek Black', Arial, sans-serif;
-      font-size: 14px;
-      letter-spacing: 0.02em;
     }
 
-    .fgc-downtime__stage {
+    .fgc-downtime__row-stage {
       min-width: 0;
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 9px;
-      letter-spacing: 0.14em;
-      line-height: 1.25;
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      line-height: 1.1;
       text-align: right;
       text-transform: uppercase;
       overflow: hidden;
@@ -618,22 +379,228 @@
       white-space: nowrap;
     }
 
-    .fgc-downtime__stage--empty {
-      visibility: hidden;
+    .fgc-downtime__identity {
+      display: flex;
+      align-items: center;
+    }
+
+    .fgc-downtime__mark {
+      display: block;
+      width: 40px;
+      height: 45px;
+      background: var(--fgc-text);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    }
+
+    .fgc-downtime__title {
+      max-width: 100%;
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 64px;
+      letter-spacing: 0.01em;
+      line-height: 0.95;
+      text-transform: uppercase;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .fgc-downtime__title--in {
+      animation: fgcTitleIn 320ms var(--fgc-ease-out) both;
+    }
+
+    .fgc-downtime__clock {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      padding: 18px 0;
+      border-top: 1px solid var(--fgc-line);
+      border-bottom: 1px solid var(--fgc-line);
+    }
+
+    .fgc-downtime__clock--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__clock-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.22em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .fgc-downtime__live {
+      display: block;
+      flex: 0 0 6px;
+      width: 6px;
+      height: 6px;
+      background: radial-gradient(circle at center, var(--fgc-accent) 0 48%, transparent 52%);
+      animation: fgcLiveBreathe 4s ease-in-out infinite alternate;
+    }
+
+    .fgc-downtime__clock-value {
+      color: var(--fgc-accent);
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 64px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .fgc-downtime__media {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .fgc-downtime__media--in {
+      animation: fgcAdvertIn 240ms var(--fgc-ease-out) both;
+    }
+
+    .fgc-downtime__media--out {
+      animation: fgcAdvertOut 240ms var(--fgc-ease-out) both;
+    }
+
+    /* The Aperture: one centred stack with the iris behind it. */
+    html[data-layout="aperture"] .fgc-downtime__slot {
+      display: none;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__iris {
+      display: block;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: var(--fgc-margin);
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__title {
+      width: 100%;
+      max-width: 1180px;
+      font-size: 76px;
+      text-align: center;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__clock {
+      max-width: 1180px;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__clock-label {
+      justify-content: center;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__clock-value {
+      text-align: center;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__upnext {
+      max-width: 1180px;
+    }
+
+    @keyframes fgcColumnIn {
+      from { transform: translate3d(-520px, 0, 0); }
+      to { transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes fgcSlotIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fgcBandIn {
+      from { opacity: 0; transform: translate3d(0, 24px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes fgcIrisOpen {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(0.58); }
+      to { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+    }
+
+    @keyframes fgcApertureIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fgcTitleIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes fgcRowIn {
+      from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes fgcLiveBreathe {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fgcAdvertIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fgcAdvertOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* Scene open. */
+    html[data-layout="spine"] .fgc-downtime--enter::before,
+    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__identity,
+    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__title,
+    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__clock {
+      animation: fgcColumnIn 460ms var(--fgc-ease-out) 120ms both;
+    }
+
+    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__slot {
+      animation: fgcSlotIn 380ms var(--fgc-ease-out) 300ms both;
+    }
+
+    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__upnext {
+      animation: fgcBandIn 380ms var(--fgc-ease-out) 380ms both;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__iris {
+      animation: fgcIrisOpen 620ms var(--fgc-ease-out) both;
+    }
+
+    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__stage {
+      animation: fgcApertureIn 480ms var(--fgc-ease-out) 120ms both;
+    }
+
+    .fgc-downtime__row--in {
+      animation: fgcRowIn 320ms var(--fgc-ease-out) both;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .fgc-downtime__wash,
-      .fgc-downtime__mark::after,
-      .fgc-downtime__title--in,
-      .fgc-downtime__underline::after,
-      .fgc-downtime__timer--tick,
-      .fgc-downtime__bars span,
-      .fgc-downtime__adverts,
-      .fgc-downtime__advert,
-      .fgc-downtime__progress-fill,
-      .fgc-downtime__row {
+      .fgc-downtime__live,
+      .fgc-downtime__iris {
         animation: none;
+      }
+
+      .fgc-downtime,
+      .fgc-downtime::before,
+      .fgc-downtime *,
+      .fgc-downtime *::before,
+      .fgc-downtime *::after {
+        animation: none !important;
+        transition: none !important;
       }
     }
   </style>
@@ -754,32 +721,30 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <div class="fgc-downtime" id="downtime-root" data-slot="intermission">
-    <div class="fgc-downtime__wash fgc-downtime__wash--home" aria-hidden="true"></div>
-    <div class="fgc-downtime__wash fgc-downtime__wash--away" aria-hidden="true"></div>
-    <div class="fgc-downtime__frame">
-      <div class="fgc-downtime__brand">
+    <div class="fgc-downtime__iris" aria-hidden="true">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <polygon points="50,0 100,25 100,75 50,100 0,75 0,25" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
+      </svg>
+    </div>
+    <div class="fgc-downtime__stage">
+      <div class="fgc-downtime__identity">
         <span class="fgc-downtime__mark" aria-hidden="true"></span>
-        <span class="fgc-downtime__brand-name">Fruiterra</span>
       </div>
-
-      <div class="fgc-downtime__main" id="downtime-main">
-        <div class="fgc-downtime__hero">
-          <div class="fgc-downtime__title" id="downtime-title">Be Right Back</div>
-          <div class="fgc-downtime__underline" aria-hidden="true"></div>
-          <div class="fgc-downtime__clock fgc-downtime__clock--hidden" id="downtime-timer-card">
-            <span class="fgc-downtime__timer-label" id="downtime-timer-label">Starting in</span>
-            <span class="fgc-downtime__timer" id="downtime-timer" role="timer" aria-live="off">00:00:00</span>
-          </div>
-          <div class="fgc-downtime__bars" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span>
-          </div>
+      <div class="fgc-downtime__title" id="downtime-title"></div>
+      <div class="fgc-downtime__clock fgc-downtime__clock--hidden" id="downtime-clock">
+        <div class="fgc-downtime__clock-label">
+          <span class="fgc-downtime__live" aria-hidden="true"></span>
+          <span id="downtime-clock-label">Starting in</span>
         </div>
-        <div class="fgc-downtime__adverts fgc-downtime__adverts--hidden" id="downtime-adverts"></div>
+        <div class="fgc-downtime__clock-value" id="downtime-clock-value" role="timer" aria-live="off">00:00</div>
       </div>
-
-      <div class="fgc-downtime__schedule fgc-downtime__schedule--hidden" id="downtime-schedule-card">
-        <div class="fgc-downtime__schedule-label">Up next</div>
-        <div class="fgc-downtime__rows" id="downtime-schedule" role="list" aria-label="Upcoming matches"></div>
+      <div class="fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
+      <div class="fgc-downtime__upnext fgc-downtime__upnext--hidden" id="downtime-upnext">
+        <div class="fgc-downtime__upnext-head">
+          <span>Up next</span>
+          <span id="downtime-upnext-count"></span>
+        </div>
+        <ul class="fgc-downtime__rows" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
       </div>
     </div>
   </div>
@@ -791,24 +756,41 @@
       const ROTATION_MS = 15000;
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('downtime-root');
-      const main = document.getElementById('downtime-main');
-      const adverts = document.getElementById('downtime-adverts');
       const title = document.getElementById('downtime-title');
-      const timerCard = document.getElementById('downtime-timer-card');
-      const timerLabel = document.getElementById('downtime-timer-label');
-      const timer = document.getElementById('downtime-timer');
-      const scheduleCard = document.getElementById('downtime-schedule-card');
-      const schedule = document.getElementById('downtime-schedule');
-      const slot = root.dataset.slot === 'intermission' ? 'intermission' : 'starting';
+      const clock = document.getElementById('downtime-clock');
+      const clockLabel = document.getElementById('downtime-clock-label');
+      const clockValue = document.getElementById('downtime-clock-value');
+      const mediaSlot = document.getElementById('downtime-slot');
+      const upnext = document.getElementById('downtime-upnext');
+      const upnextCount = document.getElementById('downtime-upnext-count');
+      const rowsEl = document.getElementById('downtime-rows');
+      const slotName = root.dataset.slot === 'intermission' ? 'intermission' : 'starting';
+      const DEFAULT_TITLE = slotName === 'intermission' ? 'Be Right Back' : 'Starting Soon';
+      const CLOCK_LABEL = slotName === 'intermission' ? 'Back in' : 'Starting in';
+      const urlLayout = normalizeLayout(query.get('layout'));
+
+      const screen = {
+        title: DEFAULT_TITLE,
+        showTimer: false,
+        showSchedule: false,
+        showAdverts: false,
+        adverts: [],
+        layoutField: '',
+      };
 
       let timerSettings = {};
       let lastTimerText = '';
       let scheduleData = null;
-      let showScheduleRequested = false;
-      let shownTitle = null;
+      let layoutReady = false;
       let advertList = [];
       let advertIndex = 0;
+      let advertSignature = null;
       let rotation = null;
+      let rowCache = new Map();
+
+      function normalizeLayout(value) {
+        return value === 'spine' || value === 'aperture' ? value : '';
+      }
 
       function element(tag, className, text) {
         const node = document.createElement(tag);
@@ -824,21 +806,24 @@
       }
 
       function safeAdvertUrl(url) {
-        return typeof url === 'string' && (/^https?:\/\//i.test(url) || /^\/media\//.test(url))
-          ? url
-          : '';
+        if (typeof url !== 'string') return '';
+        const trimmed = url.trim();
+        return /^https?:\/\//i.test(trimmed) || /^\/media\//.test(trimmed) ? trimmed : '';
       }
 
       function safeImageUrl(url) {
         if (typeof url !== 'string') return '';
-        if (/^https?:\/\//i.test(url) || /^\/(assets|media)\//.test(url) || /^data:image\//i.test(url)) {
-          return url;
+        const trimmed = url.trim();
+        if (/^(\/assets\/|\/media\/|data:image\/)/i.test(trimmed)) {
+          return trimmed;
         }
         return '';
       }
 
       function safeColor(value) {
-        return typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value.trim()) ? value.trim() : '';
+        return typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value.trim())
+          ? value.trim()
+          : '';
       }
 
       function initials(name) {
@@ -848,63 +833,233 @@
         return (words[0][0] + words[1][0]).toUpperCase();
       }
 
-      function makeLogo(url, name) {
-        const badge = element('div', 'fgc-downtime__logo');
-        const src = safeImageUrl(url);
-        if (src) {
-          const img = document.createElement('img');
-          img.src = src;
-          img.alt = '';
-          badge.appendChild(img);
-        } else {
-          badge.classList.add('fgc-downtime__logo--placeholder');
-          badge.textContent = initials(name);
-        }
-        return badge;
+      function resolveLayout() {
+        if (urlLayout) return urlLayout;
+        const forced = normalizeLayout(screen.layoutField);
+        if (forced) return forced;
+        const adverts = Array.isArray(screen.adverts) ? screen.adverts : [];
+        const hasAdverts = screen.showAdverts === true && adverts.length > 0;
+        return hasAdverts ? 'spine' : 'aperture';
       }
 
-      function showAdvert() {
-        if (!advertList.length) return;
-        const src = safeAdvertUrl(advertList[advertIndex % advertList.length]);
-        if (!src) return;
+      function playSceneOpen() {
+        root.classList.remove('fgc-downtime--enter');
+        void root.offsetWidth;
+        root.classList.add('fgc-downtime--enter');
+      }
+
+      function applyLayout(next) {
+        const layout = next === 'spine' || next === 'aperture' ? next : 'aperture';
+        if (layoutReady && document.documentElement.dataset.layout === layout) return;
+        layoutReady = true;
+        document.documentElement.dataset.layout = layout;
+        if (layout === 'aperture') stopRotation();
+        playSceneOpen();
+      }
+
+      function stopRotation() {
+        if (rotation) {
+          clearInterval(rotation);
+          rotation = null;
+        }
+      }
+
+      function makeMedia(src) {
         const lower = src.split('?')[0].toLowerCase();
         const isVideo = /\.(mp4|webm)$/.test(lower);
         const media = document.createElement(isVideo ? 'video' : 'img');
-        media.className = 'fgc-downtime__advert';
+        media.className = 'fgc-downtime__media';
         if (isVideo) {
           media.autoplay = true;
           media.muted = true;
           media.loop = true;
           media.playsInline = true;
+          media.setAttribute('playsinline', '');
+          media.setAttribute('muted', '');
+        } else {
+          media.alt = '';
         }
         media.src = src;
-        const progress = element('div', 'fgc-downtime__progress');
-        const fill = element('span', 'fgc-downtime__progress-fill');
-        fill.style.animationDuration = `${ROTATION_MS}ms`;
-        progress.appendChild(fill);
-        adverts.replaceChildren(media, progress);
+        return media;
       }
 
-      function renderAdverts(data) {
-        const list = Array.isArray(data.adverts) ? data.adverts : [];
-        const enabled = data.showAdverts === true;
-        const next = enabled ? list.map(safeAdvertUrl).filter(Boolean) : [];
-        if (rotation) {
-          clearInterval(rotation);
-          rotation = null;
+      function mountAdvert(src, crossfade) {
+        const media = makeMedia(src);
+        if (!crossfade) {
+          mediaSlot.replaceChildren(media);
+          return;
         }
-        advertList = next;
+        const previous = mediaSlot.querySelector('.fgc-downtime__media');
+        media.classList.add('fgc-downtime__media--in');
+        if (previous) {
+          previous.classList.remove('fgc-downtime__media--in');
+          previous.classList.add('fgc-downtime__media--out');
+          setTimeout(() => previous.remove(), 240);
+        }
+        mediaSlot.appendChild(media);
+      }
+
+      function renderAdverts() {
+        const raw = Array.isArray(screen.adverts) ? screen.adverts : [];
+        const list = document.documentElement.dataset.layout === 'spine' && screen.showAdverts === true
+          ? raw.map(safeAdvertUrl).filter(Boolean)
+          : [];
+        const signature = list.join('\n');
+        if (signature === advertSignature) return;
+        stopRotation();
+        advertSignature = signature;
+        advertList = list;
         advertIndex = 0;
-        adverts.classList.toggle('fgc-downtime__adverts--hidden', advertList.length === 0);
-        main.classList.toggle('fgc-downtime__main--no-adverts', advertList.length === 0);
-        if (advertList.length) {
-          showAdvert();
+        if (!list.length) {
+          mediaSlot.replaceChildren();
+          mediaSlot.classList.add('fgc-downtime__slot--empty');
+          return;
+        }
+        mediaSlot.classList.remove('fgc-downtime__slot--empty');
+        mountAdvert(list[0], false);
+        if (list.length >= 2) {
           rotation = setInterval(() => {
+            if (advertList.length < 2) return;
             advertIndex = (advertIndex + 1) % advertList.length;
-            showAdvert();
+            mountAdvert(advertList[advertIndex], true);
           }, ROTATION_MS);
+        }
+      }
+
+      function makeTeamRow(side) {
+        const team = element('div', `fgc-downtime__row-team fgc-downtime__row-team--${side}`);
+        team.appendChild(element('span', 'fgc-downtime__row-logo'));
+        team.appendChild(element('span', 'fgc-downtime__row-name'));
+        return team;
+      }
+
+      function createRow() {
+        const row = element('li', 'fgc-downtime__row');
+        row.setAttribute('role', 'listitem');
+
+        const when = element('div', 'fgc-downtime__row-when');
+        when.appendChild(element('span', 'fgc-downtime__row-time'));
+        when.appendChild(element('span', 'fgc-downtime__row-date fgc-downtime__row-date--hidden'));
+        row.appendChild(when);
+
+        row.appendChild(makeTeamRow('home'));
+        row.appendChild(element('span', 'fgc-downtime__row-score'));
+        row.appendChild(makeTeamRow('away'));
+        row.appendChild(element('span', 'fgc-downtime__row-stage'));
+        return row;
+      }
+
+      function fillBadge(badge, url, name) {
+        const src = safeImageUrl(url);
+        if (src) {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = '';
+          badge.replaceChildren(img);
         } else {
-          adverts.replaceChildren();
+          badge.textContent = initials(name);
+        }
+      }
+
+      function fillTeam(team, side, entry) {
+        const rawName = side === 'home' ? entry.home : entry.away;
+        const name = typeof rawName === 'string' ? rawName.trim() : '';
+        const logo = side === 'home' ? entry.homeLogo : entry.awayLogo;
+        fillBadge(team.querySelector('.fgc-downtime__row-logo'), logo, name);
+        team.querySelector('.fgc-downtime__row-name').textContent = name || 'TBD';
+      }
+
+      function fillRow(row, entry, showDate) {
+        const time = typeof entry.time === 'string' && entry.time.trim() ? entry.time.trim() : '--:--';
+        const date = typeof entry.date === 'string' ? entry.date.trim() : '';
+        row.querySelector('.fgc-downtime__row-time').textContent = time;
+        const dateEl = row.querySelector('.fgc-downtime__row-date');
+        dateEl.textContent = date;
+        dateEl.classList.toggle('fgc-downtime__row-date--hidden', !(showDate && date));
+
+        const homeColor = safeColor(entry.homeColor);
+        const awayColor = safeColor(entry.awayColor);
+        if (homeColor) row.style.setProperty('--fgc-row-home', homeColor);
+        else row.style.removeProperty('--fgc-row-home');
+        if (awayColor) row.style.setProperty('--fgc-row-away', awayColor);
+        else row.style.removeProperty('--fgc-row-away');
+
+        fillTeam(row.querySelector('.fgc-downtime__row-team--home'), 'home', entry);
+        fillTeam(row.querySelector('.fgc-downtime__row-team--away'), 'away', entry);
+
+        const completed = entry.completed === true;
+        const scoreText = typeof entry.scoreText === 'string' && entry.scoreText.trim()
+          ? entry.scoreText.trim()
+          : 'VS';
+        const scoreEl = row.querySelector('.fgc-downtime__row-score');
+        scoreEl.textContent = completed ? scoreText : 'VS';
+        scoreEl.classList.toggle('fgc-downtime__row-score--final', completed);
+
+        const stage = typeof entry.stage === 'string' ? entry.stage.trim() : '';
+        row.querySelector('.fgc-downtime__row-stage').textContent = stage;
+      }
+
+      function renderSchedule(data) {
+        scheduleData = data && typeof data === 'object' ? data : null;
+        renderScheduleRows();
+      }
+
+      function renderScheduleRows() {
+        const data = scheduleData;
+        const matches = data && Array.isArray(data.matches)
+          ? data.matches.filter((entry) => entry && typeof entry === 'object').slice(0, 5)
+          : [];
+        const showDate = Boolean(data && data.showDate === true);
+
+        const visible = screen.showSchedule === true && matches.length > 0;
+        upnext.classList.toggle('fgc-downtime__upnext--hidden', !visible);
+        upnextCount.textContent = matches.length
+          ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`
+          : '';
+
+        const nextCache = new Map();
+        const keyCounts = new Map();
+        let nextMarked = false;
+        matches.forEach((entry, index) => {
+          const time = typeof entry.time === 'string' ? entry.time : '';
+          const date = typeof entry.date === 'string' ? entry.date : '';
+          const home = typeof entry.home === 'string' ? entry.home : '';
+          const away = typeof entry.away === 'string' ? entry.away : '';
+          const baseKey = [time, date, home, away].join('|');
+          const occurrence = keyCounts.get(baseKey) || 0;
+          keyCounts.set(baseKey, occurrence + 1);
+          const key = occurrence > 0 ? `${baseKey}#${occurrence}` : baseKey;
+
+          let row = rowCache.get(key);
+          const isNew = !row;
+          if (!row) row = createRow();
+          fillRow(row, entry, showDate);
+          const isNext = !nextMarked && entry.completed !== true;
+          if (isNext) nextMarked = true;
+          row.classList.toggle('fgc-downtime__row--next', isNext);
+          if (isNew && visible) {
+            row.classList.add('fgc-downtime__row--in');
+            row.style.animationDelay = `${index * 55}ms`;
+            row.addEventListener(
+              'animationend',
+              () => {
+                row.classList.remove('fgc-downtime__row--in');
+                row.style.animationDelay = '';
+              },
+              { once: true }
+            );
+          }
+          nextCache.set(key, row);
+          if (rowsEl.children[index] !== row) {
+            rowsEl.insertBefore(row, rowsEl.children[index] || null);
+          }
+        });
+        rowCache.forEach((row, key) => {
+          if (!nextCache.has(key)) row.remove();
+        });
+        rowCache = nextCache;
+        while (rowsEl.children.length > matches.length) {
+          rowsEl.lastElementChild.remove();
         }
       }
 
@@ -930,103 +1085,28 @@
         const next = parts.map((part) => formatPart(part, pad)).join(':');
         if (next !== lastTimerText) {
           lastTimerText = next;
-          timer.textContent = next;
-          replayClass(timer, 'fgc-downtime__timer--tick');
+          clockValue.textContent = next;
         }
-      }
-
-      function renderSchedule(data) {
-        scheduleData = data && typeof data === 'object' ? data : null;
-        renderScheduleRows();
-      }
-
-      function renderScheduleRows() {
-        schedule.replaceChildren();
-        const data = scheduleData;
-        const rows = data && Array.isArray(data.matches) ? data.matches.slice(0, 5) : [];
-        const first = rows[0] || {};
-        root.style.setProperty('--edge-home-color', safeColor(first.homeColor));
-        root.style.setProperty('--edge-away-color', safeColor(first.awayColor));
-        scheduleCard.classList.toggle(
-          'fgc-downtime__schedule--hidden',
-          !(showScheduleRequested && rows.length > 0)
-        );
-
-        rows.forEach((entry, index) => {
-          if (!entry || typeof entry !== 'object') return;
-          const row = element('div', 'fgc-downtime__row');
-          row.setAttribute('role', 'listitem');
-          row.style.animationDelay = `${index * 55}ms`;
-          row.style.setProperty('--row-home-color', safeColor(entry.homeColor));
-          row.style.setProperty('--row-away-color', safeColor(entry.awayColor));
-
-          const when = element('div', 'fgc-downtime__when');
-          when.appendChild(element('span', 'fgc-downtime__time', entry.time || '--:--'));
-          when.appendChild(
-            element(
-              'span',
-              data.showDate === true ? 'fgc-downtime__date' : 'fgc-downtime__date fgc-downtime__date--hidden',
-              entry.date || ''
-            )
-          );
-          row.appendChild(when);
-
-          const home = element(
-            'div',
-            entry.winner === 'home'
-              ? 'fgc-downtime__team fgc-downtime__team--home fgc-downtime__team--winner'
-              : 'fgc-downtime__team fgc-downtime__team--home'
-          );
-          home.appendChild(makeLogo(entry.homeLogo, entry.home));
-          home.appendChild(element('span', 'fgc-downtime__name', entry.home || 'TBD'));
-          row.appendChild(home);
-
-          const vs = entry.scoreText === 'VS' || !entry.scoreText;
-          row.appendChild(
-            element(
-              'div',
-              vs ? 'fgc-downtime__score' : 'fgc-downtime__score fgc-downtime__score--final',
-              vs ? 'VS' : entry.scoreText
-            )
-          );
-
-          const away = element(
-            'div',
-            entry.winner === 'away'
-              ? 'fgc-downtime__team fgc-downtime__team--away fgc-downtime__team--winner'
-              : 'fgc-downtime__team fgc-downtime__team--away'
-          );
-          away.appendChild(element('span', 'fgc-downtime__name', entry.away || 'TBD'));
-          away.appendChild(makeLogo(entry.awayLogo, entry.away));
-          row.appendChild(away);
-
-          const stage = typeof entry.stage === 'string' ? entry.stage.trim() : '';
-          row.appendChild(
-            element(
-              'div',
-              stage ? 'fgc-downtime__stage' : 'fgc-downtime__stage fgc-downtime__stage--empty',
-              stage
-            )
-          );
-
-          schedule.appendChild(row);
-        });
       }
 
       function renderScreen(data) {
         if (!data || typeof data !== 'object') return;
-        const text = typeof data.title === 'string' && data.title.trim() ? data.title : '';
-        if (text !== shownTitle) {
-          shownTitle = text;
-          title.textContent = text;
-          title.classList.toggle('fgc-downtime__title--empty', !text);
-          if (text) replayClass(title, 'fgc-downtime__title--in');
-        }
-        timerLabel.textContent = slot === 'intermission' ? 'Back in' : 'Starting in';
-        timerCard.classList.toggle('fgc-downtime__clock--hidden', data.showTimer !== true);
-        showScheduleRequested = data.showSchedule === true;
+        const text = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : DEFAULT_TITLE;
+        const titleChanged = text !== screen.title;
+        screen.title = text;
+        screen.showTimer = data.showTimer === true;
+        screen.showSchedule = data.showSchedule === true;
+        screen.showAdverts = data.showAdverts === true;
+        screen.adverts = Array.isArray(data.adverts) ? data.adverts : [];
+        screen.layoutField = typeof data.layout === 'string' ? data.layout : '';
+
+        if (titleChanged) title.textContent = text;
+        clock.classList.toggle('fgc-downtime__clock--hidden', !screen.showTimer);
+        clockLabel.textContent = CLOCK_LABEL;
         renderScheduleRows();
-        renderAdverts(data);
+        applyLayout(resolveLayout());
+        if (titleChanged) replayClass(title, 'fgc-downtime__title--in');
+        renderAdverts();
       }
 
       // === OVERLAY THEME ===
@@ -1052,8 +1132,8 @@
       }
 
       function handleMessage(data) {
-        if (!data || typeof data !== 'object') return;
         if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
+        if (!data || typeof data !== 'object') return;
 
         if (data.type === 'theme') {
           applyTheme(data.data);
@@ -1068,14 +1148,14 @@
           if (data.data && data.data.scheduleOverlay) renderSchedule(data.data.scheduleOverlay);
           if (data.data && data.data.matchTimer) renderTimerValue(data.data.matchTimer);
           if (data.data && data.data.downtimeOverlay) {
-            const screen = data.data.downtimeOverlay[slot];
-            if (screen) renderScreen(screen);
+            const nextScreen = data.data.downtimeOverlay[slotName];
+            if (nextScreen) renderScreen(nextScreen);
           }
           return;
         }
         if (data.type === 'downtimeOverlay') {
-          const screen = data.data && data.data[slot];
-          if (screen) renderScreen(screen);
+          const nextScreen = data.data && data.data[slotName];
+          if (nextScreen) renderScreen(nextScreen);
           return;
         }
         if (data.type === 'scheduleOverlay') {
@@ -1098,7 +1178,7 @@
         const port = query.get('port');
         const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
         const target = host || port
-          ? `${host || 'localhost'}:${port || '3001'}`
+          ? `${host || location.hostname || 'localhost'}:${port || location.port || '3001'}`
           : (location.host || 'localhost:3001');
         const ws = new WebSocket(`${scheme}://${target}`);
 
@@ -1107,13 +1187,16 @@
           try {
             handleMessage(JSON.parse(data));
           } catch (error) {
-            console.error('Intermission overlay parse error:', error);
+            console.error('Downtime overlay parse error:', error);
           }
         };
         ws.onclose = () => setTimeout(connect, 2000);
         ws.onerror = (error) => console.error('Intermission overlay WS error:', error);
       }
 
+      title.textContent = DEFAULT_TITLE;
+      clockLabel.textContent = CLOCK_LABEL;
+      applyLayout(urlLayout || 'aperture');
       connect();
     })();
   </script>

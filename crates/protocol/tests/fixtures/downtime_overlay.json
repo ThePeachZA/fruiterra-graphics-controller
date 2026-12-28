@@ -3,6 +3,7 @@
   "data": {
     "starting": {
       "title": "Starting Soon",
+      "layout": "auto",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
@@ -12,6 +13,7 @@
     },
     "intermission": {
       "title": "Be Right Back",
+      "layout": "auto",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,

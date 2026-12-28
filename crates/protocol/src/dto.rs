@@ -1,6 +1,6 @@
 use fgc_core::{
-    MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide, TimerAlignment,
-    TimerSettings,
+    DowntimeLayout, MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide,
+    TimerAlignment, TimerSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -187,6 +187,8 @@ pub const DOWNTIME_OVERLAY_SECTION: &str = "downtimeOverlay";
 pub struct DowntimeScreenDto {
     /// Heading shown above the optional blocks.
     pub title: String,
+    /// Layout choice for this screen: `"auto"`, `"spine"` or `"aperture"`.
+    pub layout: DowntimeLayout,
     /// Whether the `matchTimer` countdown block is shown.
     pub show_timer: bool,
     /// Whether the `scheduleOverlay` block is shown.

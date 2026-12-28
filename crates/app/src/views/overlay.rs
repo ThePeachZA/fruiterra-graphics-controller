@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_core::{AssetCategory, AssetId, DowntimeScreen, ThemePreset};
+use fgc_core::{AssetCategory, AssetId, DowntimeLayout, DowntimeScreen, ThemePreset};
 use fgc_server::{AssetMode, ServerStatus};
 
 use crate::assets_io::{open_browser, open_overlays_folder};
@@ -742,6 +742,7 @@ fn DowntimeScreenPanel(
         "starting" => "Folder path or http(s) URL for starting adverts",
         _ => "Folder path or http(s) URL for intermission adverts",
     };
+    let layout = screen.layout;
 
     rsx! {
         Panel {
@@ -764,6 +765,47 @@ fn DowntimeScreenPanel(
                             target.title = value;
                         });
                     },
+                }
+            }
+            Field {
+                label: "Layout".to_owned(),
+                select {
+                    class: "fgc-native-select",
+                    aria_label: "{title} layout",
+                    value: layout.as_str(),
+                    onchange: move |event| {
+                        let next = match event.value().as_str() {
+                            "spine" => DowntimeLayout::Spine,
+                            "aperture" => DowntimeLayout::Aperture,
+                            _ => DowntimeLayout::Auto,
+                        };
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.layout = next;
+                        });
+                    },
+                    option {
+                        value: "auto",
+                        selected: layout == DowntimeLayout::Auto,
+                        "{DowntimeLayout::Auto.label()}"
+                    }
+                    option {
+                        value: "spine",
+                        selected: layout == DowntimeLayout::Spine,
+                        "{DowntimeLayout::Spine.label()}"
+                    }
+                    option {
+                        value: "aperture",
+                        selected: layout == DowntimeLayout::Aperture,
+                        "{DowntimeLayout::Aperture.label()}"
+                    }
+                }
+                span { class: "fgc-field__hint",
+                    "Auto picks Spine when this screen shows a video and Aperture when it does not. Spine always uses the left column. Aperture always uses the centred card."
                 }
             }
             ToggleRow {

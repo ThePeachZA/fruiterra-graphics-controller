@@ -1025,6 +1025,7 @@ pub fn schedule_overlay_for_state(
 fn downtime_screen_dto(screen: &DowntimeScreen, adverts: Vec<String>) -> DowntimeScreenDto {
     DowntimeScreenDto {
         title: screen.title.clone(),
+        layout: screen.layout,
         show_timer: screen.show_timer,
         show_schedule: screen.show_schedule,
         show_adverts: screen.show_adverts,
