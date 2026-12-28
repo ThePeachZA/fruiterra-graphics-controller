@@ -346,9 +346,12 @@ in their own tiles under one small letterspaced label.
 **THE APERTURE.** Two columns, because a screen with no picture to give the
 frame to should not have a hole in the middle of it. The title, the countdown,
 the current match and the branding share a card on the left, fitted to its
-content and centred in the frame; the schedule list shares a column on the
+content; the schedule list shares a column on the
 right, with the heading right-aligned to the column's
-edge. There is no video rectangle - the media element is emptied and the
+edge. Both columns start on the same top line, and nothing inside the left
+card sits on top of anything else - the title is above the countdown, not
+under it. The void falls below both columns rather than between them. There is
+no video rectangle - the media element is emptied and the
 rotation is stopped. A hexagon outline opens like an iris as the scene opens
 and fades out once it has done its job.
 
