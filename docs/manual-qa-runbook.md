@@ -6425,30 +6425,33 @@ disorganised with wrong placement and spacing.
    and no `----` anywhere on the frame.
 5. Confirm the narrow list shows the two short team tags and the two logos, and
    no full team name.
-6. Confirm the two teams in a row form ONE group - logo, tag, result, tag,
+6. Open the centred composition and confirm the title sits ABOVE the countdown
+   digits, not behind them, and that the left card starts on the same top line
+   as the list in the right column.
+7. Confirm the two teams in a row form ONE group - logo, tag, result, tag,
    logo - centred in the field, with the time pinned to the far right.
-7. Confirm the countdown block under the column shows the digits and the live
+8. Confirm the countdown block under the column shows the digits and the live
    dot and carries no label.
-8. Confirm the bottom strip under the video: the `UP NEXT` or `LIVE NOW` label
+9. Confirm the bottom strip under the video: the `UP NEXT` or `LIVE NOW` label
    block, the current match with both logos, both names and the live score,
    and the branding section with the tournament and sponsor logos.
-9. Confirm the strip hides cleanly when there is no current match and no
+10. Confirm the strip hides cleanly when there is no current match and no
    branding, and that each of its sections hides on its own.
-10. Open `starting.html?layout=aperture`: the title, the countdown, the current
+11. Open `starting.html?layout=aperture`: the title, the countdown, the current
     match and the branding share ONE fitted card on the left with no void, and
     the right column carries the heading and the rows only.
-11. Open `schedule.html`: the left card starts on the same top line as the
+12. Open `schedule.html`: the left card starts on the same top line as the
     `Upcoming` heading and the list, and neither team name is cut off.
-12. Open `ending.html`: the text wraps onto a second line at its full size and
+13. Open `ending.html`: the text wraps onto a second line at its full size and
     the card is centred with no void.
-13. Leave a screen on air for two minutes: only the live dot breathes, and the
+14. Leave a screen on air for two minutes: only the live dot breathes, and the
     advert crossfades over its rotation boundary without restarting from the
     first frame.
-14. Switch to the Light theme and confirm every card, tile and rule repaints.
-15. Turn on reduced motion and confirm every screen still reads.
-16. Sweep the states: no schedule rows, one row, five rows, a long team name, a
+15. Switch to the Light theme and confirm every card, tile and rule repaints.
+16. Turn on reduced motion and confirm every screen still reads.
+17. Sweep the states: no schedule rows, one row, five rows, a long team name, a
     missing logo, a completed match.
-17. Owner sign-off.
+18. Owner sign-off.
 
 **Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.**
 On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
