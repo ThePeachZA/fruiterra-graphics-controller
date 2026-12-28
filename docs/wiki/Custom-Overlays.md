@@ -135,7 +135,7 @@ no `data` object.
 | `matchTimer` | A tick (`hours`, `minutes`, `seconds`, `settings.showHours`) or an action (`start`, `pause`, `reset`) | The standalone `timer.html` renders ticks and folds hours into minutes when `showHours` is `false`; third-party timer overlays use the same frames. |
 | `endingOverlay` | `{ "text": "Thanks for watching!" }` | Operator-editable ending text from **Overlay → Setup → Stream ending**. Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
 | `scheduleOverlay` | `{ "showDate": true, "matches": [{ "time", "date", "home", "away", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "scoreText", "winner", "completed" }] }` | Up to five matches drawn from the current match, saved matches, then tournament fixtures; hand-entered **Schedule** tab rows are the fallback. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
-| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...] }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
+| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...], "layout" }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. `layout` is `auto`, `spine` or `aperture`: the composition the screen uses - the left column, the centred card, or the automatic choice between them. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
 | `show` | No `data`; top-level `visible` | Supported by the seven bundled match overlays, `timer.html`, `ending.html`, `schedule.html`, `starting.html` and `intermission.html`; added after v1. A86 makes the three row overlays replay their card load-in reveal when `visible` changes from `false` to `true`; a duplicate `true` frame does not replay it. |
 
 Unchanged sections are not re-sent. If you join late or miss an update, use
@@ -183,6 +183,33 @@ Rules worth knowing before you bind these to your DOM:
   is a small copyable example of a third-party listener.
 - **Force Update** in the app resends the projected sections; timer frames are
   separate and are not replayed by it.
+
+## The downtime composition switch
+
+The four downtime screens - `ending.html`, `schedule.html`, `starting.html` and
+`intermission.html` - ship in two shapes. The **Spine** is a narrow column down
+the left edge with the identity, the title and the countdown, a video rectangle
+beside it and a band along the bottom listing what is next. The **Aperture** is
+the same information in one centred stack with no video rectangle, opened by a
+hexagon iris.
+
+The shape is chosen in this order:
+
+1. the address parameter `?layout=spine` or `?layout=aperture`, which wins;
+2. the `layout` value in the `downtimeOverlay` message, `auto`, `spine` or
+   `aperture`;
+3. otherwise `auto`, which means Spine when the screen has adverts to play and
+   Aperture when it does not.
+
+The ending screen and the schedule board have no advert and no operator choice,
+so they follow the address parameter and otherwise use the centred card. The two
+break screens carry the operator's choice in the `downtimeOverlay` message.
+
+If you write your own overlay for these screens, read
+`downtimeOverlay.starting.layout` or `downtimeOverlay.intermission.layout` and
+honour the same order. The bundled overlays put the resolved shape on the
+document element as `data-layout`, with the value `spine` or `aperture` - never
+`auto`, because `auto` is a rule and not a shape.
 
 ## Images and fonts
 

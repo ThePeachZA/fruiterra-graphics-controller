@@ -368,14 +368,16 @@ match is loaded. Both screens reuse the existing `matchTimer` and
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": []
+      "adverts": [],
+      "layout": "auto"
     },
     "intermission": {
       "title": "Be Right Back",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": []
+      "adverts": [],
+      "layout": "auto"
     }
   }
 }
@@ -385,6 +387,13 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
   a local folder served at `/media/{starting|intermission}/{file}` by the local
   overlay server. The overlays rotate adverts every 15 seconds.
+- `layout` is the operator's composition choice for that screen: `auto`, `spine`
+  or `aperture`. `auto` means the overlay decides - the Spine when the screen
+  has a video to play, the Aperture when it does not. `spine` and `aperture`
+  force one composition. The overlay also accepts a `?layout=spine` or
+  `?layout=aperture` address parameter, which overrides the value in this
+  message. The value is always present on the wire; a saved settings file that
+  predates the choice loads as `auto`.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast

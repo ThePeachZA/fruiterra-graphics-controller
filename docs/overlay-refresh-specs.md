@@ -2279,3 +2279,214 @@ conversion, the accessible-name attributes, centred name text and the absence of
 the old alignment overrides. Evidence is in `docs/manual-qa.md` row A91 and the
 A91 sign-off entry, with repeatable steps in `docs/manual-qa-runbook.md`
 section A91.
+
+## 25. Downtime screens - the Spine/Aperture pair (A92)
+
+### 25.1 Purpose and wire
+
+The four downtime screens - ending, schedule, starting and intermission - were
+rebuilt around two compositions. **Spine** puts the identity, the title and the
+countdown in a narrow column down the left edge, the advert in a 16:9 frame to
+the right and the upcoming matches in a band along the bottom. **Aperture** puts
+the same information in one centred card and never plays a video. Both are the
+same DOM tree and the same stylesheet, selected by a document-level attribute,
+so the switch costs nothing at runtime.
+
+Wire:
+
+- `downtimeOverlay` carries `starting` and `intermission`. Each screen is
+  `{ title, showTimer, showSchedule, showAdverts, adverts, layout }`. `layout`
+  is new in A92: `"auto"`, `"spine"` or `"aperture"`. It is always serialised,
+  and a settings file written before A92 loads as `"auto"`.
+- `endingOverlay` still carries `{ text }` and nothing else. The ending screen
+  has no timer, no schedule and no advert, so it never needs a layout of its own.
+- `scheduleOverlay` is unchanged: `{ showDate, matches[] }`, at most five rows,
+  each with `time`, `date`, `home`, `away`, optional `homeLogo`/`awayLogo` and
+  `homeColor`/`awayColor`, optional `stage`, `scoreText`, `winner` and
+  `completed`.
+- `matchTimer` ticks keep `{ hours, minutes, seconds, settings }`.
+- `theme` carries the complete token set and `show` is flat `{ type, visible }`.
+
+Resolution order, in every file that carries a switch:
+
+1. `?layout=spine` or `?layout=aperture` in the address wins.
+2. Otherwise the payload's `layout`, when it is `"spine"` or `"aperture"`.
+3. Otherwise Auto: Spine when the screen has adverts to show (`showAdverts` is
+   true and at least one advert URL is valid), Aperture otherwise.
+
+The resolved value is written to `data-layout` on the **document** element as
+`"spine"` or `"aperture"`. It is never `"auto"`, because `"auto"` is a rule and
+not a shape. Every stylesheet switch reads `html[data-layout="spine"]` and
+`html[data-layout="aperture"]`.
+
+### 25.2 Surface plan
+
+Spine, on the 1920x1080 canvas with `--fgc-margin: 43px`:
+
+| Part | Geometry | Treatment |
+|---|---|---|
+| Column plate | x43 to x563, full height less 2x margin | `--fgc-surface`, `border-right: 1px solid var(--fgc-line-strong)`, drawn as a `::before` with `box-sizing: border-box` so it measures exactly 520px |
+| Identity | 40x45 at the top of the column | hexagon, pointy-top, `background: var(--fgc-text)` |
+| Title | 448px wide in the column | Archivo Black 64px, uppercase, `line-height: .95`, wraps to two lines |
+| Clock | 448px wide in the column | label Archivo Medium 16px `.22em` uppercase muted with a 6px `--fgc-accent` live dot; value Archivo Black 64px tabular `--fgc-accent` |
+| Advert slot | x603 to x1877, top 43, `aspect-ratio: 16 / 9` | 1px `--fgc-line-strong` border, `--fgc-surface-raised`, media `object-fit: contain`; hidden entirely when there is no advert |
+| Up-next band | x603 to x1877, top 809, height 248 | `border-top: 1px solid var(--fgc-line)`, head row 27px, rows 44px |
+
+Aperture is one centred stack with `max-width: 1180px`: the mark, the title, a
+hairline, the clock label and value, a hairline and the up-next list as a
+centred block. The advert slot is removed from the composition and the advert
+rotation stops, because a card with an empty hole in it is worse than a card
+without one.
+
+Rows are a grid of `116px minmax(0, 1fr) 116px minmax(0, 1fr) 116px` - time,
+home, score, away, stage - with 14px gutters. Team logos are **plain square
+badges**, 24x24 with a 1px `--fgc-line` border, a `--fgc-surface-raised` fill and
+a two-letter monogram fallback; a hexagon on a table row breaks the horizontal
+scan rhythm and the shape rule forbids it. Team names are Archivo SemiBold 24px,
+uppercase in CSS, lowercase in the markup, and they ellipsize. The score is
+Archivo Black 22px tabular - muted `VS` while the match is unplayed, an inverse
+`--fgc-surface-inverse` plate with `--fgc-text-inverse` ink once it is
+completed - and it is clipped so a long score cannot push into a team column.
+The first row whose `completed` is not true gets a `--fgc-surface-muted`
+background, so the next match is readable at a glance without spending more
+orange.
+
+Team colour appears only as a 3px tick on a row's outer edge - home on the
+left, away on the right - and is removed when the wire carries no colour for
+that team. The downtime screens do not take the outer frame wash from section
+3.2: they are chrome over a game feed, not art, and a wash behind the title and
+the countdown would fight the type.
+
+The iris is one inline SVG hexagon outline in all four files: a 1650x1856
+container at `translate(-50%, -50%) scale(0.58)`, coloured
+`--fgc-line-strong`, with base `opacity: 0` and a `viewBox="0 0 100 100"`
+polygon carrying `stroke="currentColor"` and
+`vector-effect="non-scaling-stroke"`. It must not carry
+`preserveAspectRatio="none"`, which would stretch the hexagon into a third
+shape.
+
+### 25.3 State matrix
+
+| State | Behaviour |
+|---|---|
+| Empty title | the ending stack is emptied and the screen holds nothing but the mark; the break screens show the title element empty and the clock hidden until a timer frame arrives |
+| No advert | the Spine hides the slot outright instead of leaving an empty 16:9 plate; the Aperture never had one |
+| One row to five rows | the band grows to the rows it holds and the count beside "Up next" states how many |
+| Long team names | the name ellipsizes inside its column; the time, score and stage columns are fixed so a long name cannot move the row |
+| Missing logo | the square badge shows a two-letter monogram and the row height does not change |
+| Winner | the score plate swaps to the inverse surface immediately; the row's team name keeps the same face as every other name |
+| Completed | the score shows the final value on the inverse plate |
+| No theme | the Night Broadcast tokens in the first `:root` block apply |
+| Light theme | the `theme` message repaints all eighteen tokens live, including the perimeter hairlines, which move to `--fgc-line-strong` because a 1px `--fgc-line` is barely visible in the Light theme |
+| Opaque on and off | the canonical FX block toggles `data-bg` on the document element and the plate appears or disappears without an OBS refresh |
+| Reduced motion | every animation and transition stops; the composition still reads, and the iris is gone because its base opacity is 0 |
+
+### 25.4 Motion contract
+
+Motion is an answer to an event. The rules are in `docs/overlay-design-language.md`
+section 6.4; for these four files they resolve to:
+
+- Scene open, Spine: the column plate, identity, title and clock slide in from
+  the left edge (`fgcColumnIn`, 460ms, 120ms delay), the advert slot and the
+  band have their own reveals, and the title steps up in sequence.
+- Scene open, Aperture: the iris opens and fades out (`fgcIrisOpen`, 620ms)
+  while the stack settles (`fgcApertureIn` / `fgcStackOpen`, 480ms, 120ms
+  delay).
+- The clock value changes text quietly. There is no per-second scale: it was
+  noise and it pushed the column's edge.
+- A row animates only when its signature changed (`fgcRowIn`, 320ms, 55ms
+  stagger) and only while the band is visible.
+- The live dot beside the clock label is the only infinite animation in these
+  files (`fgcLiveBreathe`, 4s). The 72-second lattice in the canonical FX block
+  is the other.
+- The advert that has not changed keeps playing. The advert path caches the
+  ordered URL list as a signature; an unchanged list returns early and the
+  current video is left running rather than rebuilt and restarted in front of
+  the audience.
+
+All keyframes animate `transform` and `opacity` only. There is no
+`requestAnimationFrame` and no per-frame JavaScript in any of the four files.
+
+### 25.5 JS helpers
+
+| File | Helpers |
+|---|---|
+| ending.html | `setLayout`, `playOpen`, `requestOpen`, `renderEnding`, `fitEndingText`, `measureText`, `maxTextSize`, `replayTextEntry`, `prefersReducedMotion`, `applyTheme`, `connect`, `handleMessage` |
+| schedule.html | `applyLayout`, `renderSchedule`, `buildRow`, `rowSignature`, `makeLogo`, `initials`, `syncVisibility`, `replayOpen`, `safeColor`, `safeImageUrl`, `applyTheme`, `connect`, `handleMessage` |
+| starting.html / intermission.html | `resolveLayout`, `normalizeLayout`, `applyLayout`, `playSceneOpen`, `renderScreen`, `renderAdverts`, `mountAdvert`, `makeMedia`, `stopRotation`, `renderTimerValue`, `renderSchedule`, `renderScheduleRows`, `createRow`, `makeTeamRow`, `fillRow`, `fillTeam`, `fillBadge`, `initials`, `replayClass`, `safeAdvertUrl`, `safeColor`, `safeImageUrl`, `applyTheme`, `connect`, `handleMessage` |
+
+`starting.html` and `intermission.html` are byte-identical apart from the
+`<title>`, the `data-slot` value and one console string; the source guard
+`the_break_screen_pair_stays_byte_identical_apart_from_its_slot` normalises
+those three and compares the bytes.
+
+### 25.6 Font and face note
+
+Each file declares the same five Archivo alias faces as the rest of the
+package - FGC Display Light 300, FGC Display 400, FGC Display Medium 500,
+FGC Display SemiBold 600 and FGC Display Black 900 - at
+`/assets/fonts/archivo-<weight>.woff2`. The type roles are: title Archivo
+Black 64px (76px in the Aperture), countdown Archivo Black 64px tabular, clock
+label Archivo Medium 16px `.22em`, up-next head and count Archivo Medium 14px
+`.22em`, row time and score Archivo Black 22px tabular, team name Archivo
+SemiBold 24px, date and stage Archivo Light 14px, monogram Archivo Medium 12px.
+
+### 25.7 Favicon
+
+`<link rel="icon" href="data:,">`.
+
+### 25.8 Source guards
+
+`crates/server/tests/overlays.rs` carries the A92 rules:
+
+- `the_downtime_overlays_only_ever_animate_transform_and_opacity` - every
+  property declared inside a keyframe is `transform` or `opacity`.
+- `the_downtime_overlays_keep_the_shape_budget` - no `border-radius` anywhere,
+  and every `clip-path` belongs to a selector that carries `mark` or `iris`.
+- `the_downtime_overlays_drop_the_ambient_decoration` - none of the old
+  ambient keyframes (`fgcEndingFloat`, `fgcEndingBreathe`, `fgcEndingCore`,
+  `fgcSchedulePulse`, `fgcScheduleScan`, `fgcScheduleBob`, `fgcScheduleEdge`,
+  `fgcDowntimeBars`, `fgcDowntimePulse`, `fgcDowntimeWash`, `fgcDowntimeFloat`)
+  may return, and no file may hold more than two infinite animations.
+- `the_downtime_overlays_resolve_the_composition_switch` - the file reads
+  `get('layout')`, writes `dataset.layout`, mentions both `spine` and
+  `aperture`, and never assigns the literal `auto`.
+- `the_downtime_overlays_set_the_layout_on_the_document_element` - the file
+  switches on `html[data-layout="spine"]` and `html[data-layout="aperture"]` and
+  writes the attribute to the document element. This guard exists because the
+  first A92 pass wrote the attribute to the overlay's own root element, which
+  made every requested layout silently fall back to the default.
+- `the_downtime_overlays_share_one_identity_mark` - the mark in all four files
+  is 40x45.
+- `the_downtime_overlays_keep_one_accent_job` - the mark is never orange; the
+  ending screen carries no orange at all, the schedule board spends its single
+  orange on the row times, and the break screens spend theirs on the countdown.
+- `the_break_screen_pair_stays_byte_identical_apart_from_its_slot` - the two
+  break screens are the same file.
+
+### 25.9 Retired-value purge map
+
+| Retired | Replaced by |
+|---|---|
+| `fgcEndingFloat`, `fgcEndingBreathe`, `fgcEndingCore` | one scene open and the 72s lattice |
+| `fgcSchedulePulse`, `fgcScheduleScan`, `fgcScheduleBob`, `fgcScheduleEdge` | one scene open, one row reveal |
+| `fgcDowntimeBars`, `fgcDowntimePulse`, `fgcDowntimeWash`, `fgcDowntimeFloat` | one scene open and the 4s live dot |
+| `fgcDowntimeProgress` (advert progress line) | removed; the advert frame keeps its hairline |
+| the per-second clock tick | quiet tabular updates |
+| the broad team wash and `applyTeamWashes` | the 3px outer row tick |
+| the winner's orange inner border on the row name | the inverse score plate |
+| the orange rule under the ending text | removed |
+| `fitTitle` shrink-to-fit on the break screens | the title wraps at 64px |
+| `--fgc-radius-*` on the downtime files | every plate is square |
+| the 22x25 mark | one 40x45 mark in all four files |
+
+### 25.10 Verification
+
+Mechanical checks: `cargo fmt --all -- --check`, `cargo clippy --workspace
+--all-targets -- -D warnings`, `cargo test --workspace` and `git diff --check`.
+The overlay source guards above cover the rules that cannot be seen by reading.
+The layout, the type and the motion were reviewed by eye against the A92
+briefs, but the frames have not been rendered in OBS, so a visual pass on the
+owner's machine - both compositions, both themes, opaque and transparent, the
+reduced-motion setting, a five-row schedule, a long team name, a missing logo
+and a completed match - is still outstanding and is not recorded as done.

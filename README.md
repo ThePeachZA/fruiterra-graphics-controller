@@ -88,20 +88,33 @@ overlays are served from the overlay server and embedded in the executable.
 
 The ending overlay shows the centred text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
-auto-overlay switcher on key `0`.
+auto-overlay switcher on key `0`. It draws as one centred card — the identity
+mark, the text and a single hairline — and can be switched to the column layout
+by adding `?layout=spine` to the address.
 
 The schedule overlay shows up to five upcoming matches from Match Controller
 (current match first, then saved matches), then tournament fixtures; the rows
 set in **Schedule** are the fallback when no match or tournament data exists.
 Each row shows time (and optional date), stored team names and logos, the stage
 or round when known, `VS` when no score is entered, a score such as `0-0` when
-entered, and a winner mark for completed matches.
+entered, and a winner mark for completed matches. It draws as one centred card
+with the rows beneath the heading, and can be switched to the column layout by
+adding `?layout=spine` to the address.
 
 The Starting and Intermission downtime overlays each have their own panel under
-**Overlay → Setup**: editable title, switches to show the existing match timer,
-the schedule, and rotating images or 16:9 videos (every 15 seconds) from a local
-folder path or an http(s) URL. A local folder is served only by this machine's
-overlay server; a remote OBS machine needs an http(s) URL.
+**Overlay → Setup**: editable title, a **Layout** choice, switches to show the
+existing match timer, the schedule, and rotating images or 16:9 videos (every
+15 seconds) from a local folder path or an http(s) URL. A local folder is served
+only by this machine's overlay server; a remote OBS machine needs an http(s)
+URL.
+
+Each downtime screen has two layouts. **Spine** puts the identity, the title and
+the countdown in a narrow column down the left edge, with the video in a 16:9
+frame to the right and the upcoming matches in a band along the bottom.
+**Aperture** puts everything in one centred card and never plays video.
+**Auto** picks Spine when the screen has a video to show and Aperture when it
+does not. Add `?layout=spine` or `?layout=aperture` to the address to force one
+layout regardless of the panel setting.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque
 background** switch alongside the match overlays: opaque paints the theme plate

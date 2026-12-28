@@ -123,6 +123,30 @@ The rule that follows from that pass: a hexagon pattern should be noticed on a
 second look. If a viewer can describe the pattern before they can name the team
 or the map, the pattern is too loud.
 
+### 2.4 The shape budget
+
+The package has one cut and spends it deliberately. A shape that appears
+everywhere is wallpaper, not identity.
+
+| Shape | Allowed on | Forbidden on |
+|---|---|---|
+| pointy-top hexagon | the identity mark; the Aperture iris | table rows, map thumbnails, team logos inside rows |
+| square-cornered plate | every panel, card and band | - |
+| 1px hairline | every divider, rule and plate border | - |
+
+The downtime screens are held to this in source text: the hexagon is cut once
+per file, and the iris is inline SVG rather than a clip path, so a hexagon can
+never quietly multiply down a list of matches.
+
+Team logos inside a match row are plain square badges - 24x24, a 1px
+`--fgc-line` border, a `--fgc-surface-raised` fill and 12px of inner padding.
+A hexagon badge repeated down a column of rows reads as a pattern rather than
+as identity, and it breaks the horizontal scan rhythm a table depends on.
+
+There is no `border-radius` anywhere in the downtime overlays. The corner of a
+broadcast plate is square, and a rounded one softens the frame without adding
+information.
+
 ## 3. Colour
 
 ### 3.1 The token block
@@ -201,6 +225,29 @@ absent. Background washes may opt into team colours through an explicit variant
 such as `?tone=team`; without that variant they stay neutral. The opaque plate
 never changes with team colours.
 
+### 3.5 Team colour on a row
+
+Team colour enters a match row from that row's outer edge and nowhere else.
+The home team owns a 3px tick on the row's left edge, the away team a 3px tick
+on the row's right edge, and both are removed when the wire carries no colour
+for that team. The rule is the wash from §3.2 reduced to a tick: colour is an
+edge, not a fill and never type.
+
+Where a whole frame needs the two team colours at once - a full-bleed art
+overlay such as hero bans - the wash from §3.2 is mirrored across the frame: the
+home colour enters from the left edge, the away colour from the right edge, and
+the centre of the frame stays neutral. The centre is never a colour bar and
+never a seam.
+
+The downtime screens are chrome over a game feed, not art, and they do not take
+the frame wash. Their team colour stays on the 3px row tick alone. A broad
+wash behind the title and the countdown would fight the type and would put
+colour into the middle of a card, and a card earns its colour from the rows it
+lists and nowhere else.
+
+The orange accent is separate from all of this. Orange is the system signal
+and it marks one thing per frame.
+
 ## 4. Layout and the layering contract
 
 Every scene overlay is a 1920×1080 document with a transparent body. The
@@ -235,6 +282,39 @@ Dense overlays keep their tables and rails rectangular. The hexagon belongs in
 the chips and plates around a table, not in the rows themselves. The council
 decision of 2026-11-23 is explicit: hexagons on identity marks, never on table
 rows or map thumbnails.
+
+### 4.1 The composition pair
+
+The downtime screens ship in two compositions that carry the same information
+in different shapes. The pair exists because these screens have two different
+jobs depending on what the operator has put in them: a screen with a video in
+it needs a frame for the video, and a screen without one needs to own the
+whole frame.
+
+**THE SPINE.** A narrow column down the left edge, 520px wide inside the 43px
+margin, holds the identity mark, the title, a hairline, the countdown label
+and the countdown value, and a second hairline. To the right of it a 16:9
+video rectangle takes the space above a wide band along the bottom, and that
+band lists what is next: time, the two teams, the stage and the score.
+
+**THE APERTURE.** The same information in one centred stack: the identity
+mark, the title, a hairline, the countdown, a hairline, and the list of what
+is next. There is no video rectangle - the media element is emptied and the
+rotation is stopped - because a screen with nothing to show should not have a
+hole in the middle of it. A hexagon outline opens like an iris as the scene
+opens and fades out once it has done its job.
+
+**THE SWITCH.** An operator chooses Auto, Spine or Aperture. Auto means Spine
+when the screen has a video to play and Aperture when it does not. A
+`?layout=spine` or `?layout=aperture` address parameter overrides everything,
+which is how a custom Browser Source URL can force a shape. The choice is
+resolved again on every render, so flipping it mid-broadcast crossfades the
+composition rather than needing an OBS source refresh.
+
+One DOM tree serves both compositions; CSS does the switching on
+`html[data-layout="spine"]` and `html[data-layout="aperture"]`. The document
+element never carries `auto` as its layout value, because `auto` is a rule
+and not a shape.
 
 ## 5. The cut-out technique
 
@@ -318,6 +398,41 @@ extra compositor surfaces for no benefit.
 `translate3d()` is used for drift so the browser keeps the layer on the GPU.
 The transform values are chosen to be sub-pixel-slow at 60 fps. The aim is
 continuous presence, not visible movement.
+
+### 6.4 Motion is an answer
+
+Motion in this package is a response to an event, not a decoration. A real
+broadcast package moves because something changed - a round ended, a name
+arrived, a timer ticked, the scene changed - and then it rests. The team bug
+does not bob. The schedule rail does not float. The only thing that moves
+forever is the background texture, and it moves so slowly that nobody sees it
+move.
+
+The rules for the downtime screens:
+
+1. **Everything moves when something changes.** An element animates because
+   its content changed or because the scene opened. It does not animate
+   because it is on screen.
+2. **One element, one movement.** No element carries two animations at once.
+3. **One thing breathes.** The live indicator beside the countdown label is
+   the only infinite animation in these files, and it runs on a four-second
+   cycle. The 72-second lattice in the canonical FX block is the other one. The
+   clock value itself does not scale every second: a countdown that jumps a
+   little once a second is noise, and it pushes the layout around it, so the
+   digits change quietly and the tabular figures hold the eye still.
+4. **A changed row animates, an unchanged row does not.** Every row carries a
+   signature; when it is unchanged the row is left alone, so a re-render never
+   restarts the whole board.
+5. **A state change is not an animation.** When a match is won the score
+   plate swaps to the inverse surface immediately. Colour does not fade in,
+   because a fade would delay the information.
+6. **Reduced motion freezes the design, never empties it.** Under
+   `prefers-reduced-motion: reduce` every animation and transition stops and
+   the composition still reads exactly as it was designed to read.
+7. **An advert that has not changed keeps playing.** When the operator's advert
+   list is unchanged, the current advert is left alone - it is not rebuilt and
+   it is not reset to the first item. Rebuilding it every fifteen seconds would
+   restart the video in front of the audience.
 
 ## 7. The animated background
 
@@ -634,6 +749,32 @@ These are agreed ideas, not changes in the tree:
 - **Auto.** Add hexagon preview cards and load every preview with `?fx=off`, so
   the preview and live source never render the effect twice.
 
+### 9.2 Downtime overlay playbook
+
+Four screens carry the composition pair from §4.1.
+
+| Overlay | What it shows | Its one job |
+|---|---|---|
+| `ending.html` | the ending text and nothing else | hold the frame while the stream signs off |
+| `schedule.html` | up to five matches | tell the viewer what is coming |
+| `starting.html` | a title, a countdown and the next matches | hold before a match starts |
+| `intermission.html` | a title, a countdown and the next matches | hold through a break |
+
+`ending.html` is text-only by decision D34: no logo, no timer, no schedule
+and no advert media. It is the centred card by default and takes the Spine
+column when the address asks for it. The two break screens default to Auto,
+which means Spine when a video is playing and Aperture when it is not. The
+Schedule board has no video and no operator choice, so it is the centred card
+unless the address asks for the Spine column.
+
+The countdown label carries the state: "Starting in" on the starting screen
+and "Back in" on the intermission screen. There is no separate state word, and
+the title is never duplicated.
+
+Every one of these screens carries the same set of states: empty, one row,
+five rows, a long team name, a missing logo, a completed match, a winner, a
+light theme, opaque and transparent backgrounds, and reduced motion.
+
 ## 10. Broadcast safety and accessibility
 
 ### 10.1 Platform floor
@@ -819,3 +960,4 @@ it has shipped.
 | 2026-11-25 | A87 refreshed the game overlay inside the five fixed boxes with transparent cropped logos, position-based inner-edge gradients, heavier type and centre ban chips on a 2.5s/2.62s reveal; records moved to match scope with tournament derivation and manual override, and empty logos on the pick overlays gained theme-independent initials. |
 | 2026-11-25 | A90 made the centre ban chips follow Team A and Team B colours when team colours are enabled, falling back to the fixed blue-left/red-right accents when disabled, while preserving the exact chip boxes and entrance. |
 | 2026-11-25 | A91 kept dense mode queues readable with 22px icons and three-letter labels while normal queues kept full names, and centred team names inside their fixed bar sections. |
+| 2026-12-28 | A92 rebuilt the four downtime screens around two compositions - a left column "Spine" and a centred "Aperture" - with an Auto/Spine/Aperture operator switch, square plates, one hexagon cut per file, team colour on row edges only, and a motion contract where nothing loops except the live indicator. |

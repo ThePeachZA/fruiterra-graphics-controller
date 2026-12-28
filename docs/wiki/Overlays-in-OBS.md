@@ -31,7 +31,9 @@ The ending overlay is another plain source: `<base>/overlays/ending.html`. It
 shows the centred text set under **Overlay → Setup → Stream ending** (default
 `Thanks for watching!`) in the active theme; clear the text for a blank ending
 screen. Edits reach the source live. It is also the tenth scene in the
-**Auto-overlay scenes** switcher, on key `0`.
+**Auto-overlay scenes** switcher, on key `0`. The card is the centred shape by
+default; add `?layout=spine` to the URL to move the same text into the left
+column.
 
 The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
 It shows up to five matches: the current match in Match Controller first, then
@@ -42,17 +44,28 @@ and logos from the stored team library, a stage or round label when available,
 `VS` until both scores are entered, and a numeric score line with the winner
 highlighted once the match is marked completed. With no matches from any source,
 the source stays blank. It is not part of the auto-overlay scene switcher; add it
-as its own Browser Source.
+as its own Browser Source. The board is the centred card by default; add
+`?layout=spine` to the URL to move it into the left column with the matches in
+a wide panel beside it.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
-its own panel under **Overlay → Setup** with an editable title, switches to show
-the existing match timer, the schedule, and rotating images or 16:9 videos every
-15 seconds. Adverts come from a local folder path or an http(s) URL entered in
-that screen's **Advert folder or URL** box; a local folder is served only by the
-machine running the app, so a remote OBS machine needs an http(s) URL. These two
-sources are not part of the auto-overlay scene switcher; add each as its own
-Browser Source.
+its own panel under **Overlay → Setup** with an editable title, a **Layout**
+choice, switches to show the existing match timer, the schedule, and rotating
+images or 16:9 videos every 15 seconds. Adverts come from a local folder path
+or an http(s) URL entered in that screen's **Advert folder or URL** box; a local
+folder is served only by the machine running the app, so a remote OBS machine
+needs an http(s) URL. These two sources are not part of the auto-overlay scene
+switcher; add each as its own Browser Source.
+
+**Layout** picks the shape of these two screens. *Auto* uses the left column
+when the screen has a video to play and the centred card when it does not.
+*Spine* always uses the left column: the identity, the title and the countdown
+down the left edge, the video beside them, and the matches in a band along the
+bottom. *Aperture* always uses the centred card: the same information in one
+block in the middle of the frame, opened by a hexagon iris, and no video. You
+can also force either shape from the address: `?layout=spine` or
+`?layout=aperture` on the URL beats the panel setting.
 
 The ending, schedule, Starting and Intermission overlays follow the same
 **Opaque background** switch as the match overlays: opaque adds the theme plate
