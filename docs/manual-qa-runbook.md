@@ -6175,3 +6175,68 @@ map cards with merged hero bans, confirm/cancel, undo, token regeneration,
 locked-state disabling, phone-width layout and a clean console all passed. The
 LAN and tailnet steps above have not been run from another device, so A94 is not
 a pass and remote control is not release-verified yet.
+### A101 - Downtime screens: the Spine and Aperture pair
+
+1. Run `git diff --check`, `cargo fmt --all -- --check`,
+   `cargo clippy --workspace --all-targets -- -D warnings` and
+   `cargo test --workspace --quiet`. The overlay source test must require the
+   composition switch on all four downtime files, the shape budget (no
+   `border-radius`, the only `clip-path` on the identity mark), keyframes that
+   animate nothing but `transform` and `opacity`, the retired decoration names
+   to be gone, one accent job per screen, the layout attribute written to the
+   document element, and one shared 40x45 identity mark.
+2. Build and install. The overlays are baked into the executable, so the four
+   downtime screens only change after the app is replaced and restarted:
+   `dx bundle --release --desktop --package-types nsis --features bundle --out-dir target/release-artifacts`,
+   run the installer, relaunch the app, and confirm the overlay server answers
+   on `127.0.0.1:3001`. Confirm `http://127.0.0.1:3001/overlays/starting.html`
+   returns the new file: it must contain `row--next` and
+   `document.documentElement.dataset.layout`, and none of the retired decoration
+   names.
+3. In OBS, add a Browser Source at 1920x1080 for `starting.html`,
+   `intermission.html`, `schedule.html` and `ending.html`. Set a long ending
+   text under Overlay -> Setup -> Stream ending and confirm it wraps onto two
+   lines instead of shrinking or being cut off.
+4. On the two break screens, set a countdown, the up-next list and a video, then
+   switch the **Layout** dropdown between Auto, Spine and Aperture in
+   Overlay -> Setup. Confirm Auto picks Spine when a video is configured and
+   Aperture when there is not, and that `?layout=spine` and `?layout=aperture`
+   in the browser address beat the panel choice.
+5. Confirm the Spine: the left column carries the mark, the title and the
+   countdown; the video frame sits to the right at 16:9; the up-next band runs
+   along the bottom; and the first match that has not finished is shaded.
+6. Confirm the Aperture: one centred card holding the mark, the title, the
+   countdown and the rows, with no video frame drawn and no video playing.
+7. Leave the screen idle for two minutes. Only the small live dot beside the
+   countdown label may breathe, and the background hexagon lattice may drift so
+   slowly that it is not noticeable. The countdown digits must not jump or
+   scale, and nothing else may move.
+8. With two adverts configured, let the first one play past fifteen seconds.
+   Confirm the video does not restart from the beginning and that no progress
+   bar appears under it.
+9. Confirm team colours appear only as a 3px tick on the outer edge of each
+   row, and that no colour wash sits behind the title or the countdown.
+10. Confirm the orange budget: on the break screens orange is only the countdown
+    and its live dot; on the schedule board it is only the match times; on the
+    ending screen there is no orange at all.
+11. Switch the overlay theme to Light in Match Controller -> Config. Confirm
+    the four screens repaint live with no reload and that the column edge and
+    the advert frame hairlines stay visible.
+12. Turn on the operating system's reduce-motion setting and reload the four
+    screens. Everything must freeze in its final state and each screen must
+    still read - a frozen screen may not be blank.
+13. Run the four screens with an empty schedule, one row, five rows, a long team
+    name, a missing logo and a completed match with a winner, and record
+    anything that clips, overlaps or runs off the frame.
+14. Ask the owner to sign off the four screens in OBS before recording A101.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.** On
+2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
+files owned by another lane), `cargo clippy --workspace --all-targets -- -D warnings`,
+`cargo test --workspace` and `git diff --check` all passed, the overlay suite
+standing at 62 tests. The release installer built, was installed, and the
+relaunched app served the new files on `127.0.0.1:3001`: `starting.html` came
+back at 38908 bytes with `row--next` and `document.documentElement.dataset.layout`
+and none of the retired decoration names, and all four files carried the 40x45
+identity mark and the 1650x1856 iris. The frames have not been looked at in a
+browser or in OBS, so the visual pass remains with the owner.

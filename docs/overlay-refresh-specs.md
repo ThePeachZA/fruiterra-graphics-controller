@@ -2280,7 +2280,7 @@ the old alignment overrides. Evidence is in `docs/manual-qa.md` row A91 and the
 A91 sign-off entry, with repeatable steps in `docs/manual-qa-runbook.md`
 section A91.
 
-## 25. Downtime screens - the Spine/Aperture pair (A92)
+## 25. Downtime screens - the Spine/Aperture pair (A101)
 
 ### 25.1 Purpose and wire
 
@@ -2296,8 +2296,8 @@ Wire:
 
 - `downtimeOverlay` carries `starting` and `intermission`. Each screen is
   `{ title, showTimer, showSchedule, showAdverts, adverts, layout }`. `layout`
-  is new in A92: `"auto"`, `"spine"` or `"aperture"`. It is always serialised,
-  and a settings file written before A92 loads as `"auto"`.
+  is new in A101: `"auto"`, `"spine"` or `"aperture"`. It is always serialised,
+  and a settings file written before A101 loads as `"auto"`.
 - `endingOverlay` still carries `{ text }` and nothing else. The ending screen
   has no timer, no schedule and no advert, so it never needs a layout of its own.
 - `scheduleOverlay` is unchanged: `{ showDate, matches[] }`, at most five rows,
@@ -2437,7 +2437,7 @@ SemiBold 24px, date and stage Archivo Light 14px, monogram Archivo Medium 12px.
 
 ### 25.8 Source guards
 
-`crates/server/tests/overlays.rs` carries the A92 rules:
+`crates/server/tests/overlays.rs` carries the A101 rules:
 
 - `the_downtime_overlays_only_ever_animate_transform_and_opacity` - every
   property declared inside a keyframe is `transform` or `opacity`.
@@ -2454,7 +2454,7 @@ SemiBold 24px, date and stage Archivo Light 14px, monogram Archivo Medium 12px.
 - `the_downtime_overlays_set_the_layout_on_the_document_element` - the file
   switches on `html[data-layout="spine"]` and `html[data-layout="aperture"]` and
   writes the attribute to the document element. This guard exists because the
-  first A92 pass wrote the attribute to the overlay's own root element, which
+  first A101 pass wrote the attribute to the overlay's own root element, which
   made every requested layout silently fall back to the default.
 - `the_downtime_overlays_share_one_identity_mark` - the mark in all four files
   is 40x45.
@@ -2485,7 +2485,7 @@ SemiBold 24px, date and stage Archivo Light 14px, monogram Archivo Medium 12px.
 Mechanical checks: `cargo fmt --all -- --check`, `cargo clippy --workspace
 --all-targets -- -D warnings`, `cargo test --workspace` and `git diff --check`.
 The overlay source guards above cover the rules that cannot be seen by reading.
-The layout, the type and the motion were reviewed by eye against the A92
+The layout, the type and the motion were reviewed by eye against the A101
 briefs, but the frames have not been rendered in OBS, so a visual pass on the
 owner's machine - both compositions, both themes, opaque and transparent, the
 reduced-motion setting, a five-row schedule, a long team name, a missing logo
