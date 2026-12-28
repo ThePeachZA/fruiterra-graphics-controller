@@ -2064,3 +2064,26 @@ from the match controller and tournament, to pull team names and logos from
 stored data, and to put Schedule underneath Match Controller. Projecting the
 dynamic rows in the app keeps the protocol layer pure and lets every schedule
 consumer (standalone, Starting Soon and Be Right Back) share one source of truth.
+
+### D37 - Downtime overlays simplify into a condensed animated strip
+
+**Decision.** After reviewing the first esports rework, the owner asked for the
+four downtime overlays to feel simpler, more minimalistic and more condensed,
+with moving components that make the screen feel alive. Ending becomes a single
+centred lockup: a small breathing hexagon mark, the adaptive display text and a
+thin underline carrying a looping orange sweep, floating gently as a whole.
+Schedule becomes one compact dark panel holding the pulsing header dot, a
+travelling header scan line, compact rows with breathing team colour edge ticks
+and gently bobbing logo badges. Starting and Intermission collapse into one
+centred block: compact brand chip, condensed title with a sweeping underline,
+inline tabular timer, a small equalizer bar group, a compact 16:9 advert stage
+with a 15-second progress line, and a tight schedule card. All movement stays on
+`transform` and `opacity`, every looping animation freezes under
+`prefers-reduced-motion: reduce`, and the canonical FX block, opaque toggle and
+dynamic schedule wiring are unchanged.
+
+**Reason.** The first rework used large plates, wide shadows and full-width
+bars that read as heavy and scattered on a broadcast. The condensed strip keeps
+the same Night Broadcast tokens and esports identity while putting attention on
+the text, timer, adverts and matches, and the ambient motion keeps the screens
+alive without competing with gameplay.
