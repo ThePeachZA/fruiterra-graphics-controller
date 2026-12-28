@@ -851,6 +851,7 @@ fn match_schedule_row(
         home_abbr,
         away_abbr,
         stage: (!match_state.title.trim().is_empty()).then(|| match_state.title.clone()),
+        round_label: None,
         score_text: if show_score {
             format!("{home_score}-{away_score}")
         } else {
@@ -891,6 +892,7 @@ fn fixture_schedule_row(
     };
     let home_abbr = schedule_tag(&home);
     let away_abbr = schedule_tag(&away);
+    let stage = (!stage.trim().is_empty()).then(|| stage.to_owned());
     Some(ScheduleOverlayMatchDto {
         time: time.to_owned(),
         date: date.to_owned(),
@@ -902,7 +904,8 @@ fn fixture_schedule_row(
         away_color: away.color,
         home_abbr,
         away_abbr,
-        stage: (!stage.trim().is_empty()).then(|| stage.to_owned()),
+        round_label: stage.clone(),
+        stage,
         score_text: if outcome.completed {
             format!("{}-{}", outcome.home_score, outcome.away_score)
         } else {
@@ -1067,6 +1070,7 @@ pub fn schedule_overlay_for_state(
                 home_abbr,
                 away_abbr,
                 stage: None,
+                round_label: None,
                 score_text,
                 winner: entry.winner.as_str().to_owned(),
                 completed: entry.completed,

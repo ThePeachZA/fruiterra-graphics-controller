@@ -88,7 +88,7 @@ const OVERLAYS: [OverlaySpec; 13] = [
     },
     OverlaySpec {
         file: "schedule.html",
-        message_types: &["'init'", "'scheduleOverlay'", "'show'", "'theme'"],
+        message_types: &["'init'", "'scheduleOverlay'", "'scoreboard'", "'show'", "'theme'"],
     },
     OverlaySpec {
         file: "starting.html",
@@ -2610,7 +2610,7 @@ fn the_downtime_overlays_only_ever_animate_transform_and_opacity() {
 #[test]
 fn the_downtime_overlays_keep_the_shape_budget() {
     // One shape language: rounded cards, clipped to match. The footer bar stays
-    // square-cornered and full-bleed, so it declares no radius at all.
+    // square-cornered, so its rule declares no radius at all.
     let radius_tokens = [
         "var(--fgc-radius-sm)",
         "var(--fgc-radius-md)",
@@ -2645,6 +2645,16 @@ fn the_downtime_overlays_keep_the_shape_budget() {
                 "{file} should clip every rounded shape with inset(0 round …), found clip-path: {value}"
             );
             rest = tail;
+        }
+
+        if file == "starting.html" || file == "intermission.html" {
+            let css = style_block(&text);
+            let footer_rule =
+                rule_body(css, ".fgc-downtime__footer {").expect("the footer bar rule");
+            assert!(
+                !footer_rule.contains("border-radius"),
+                "{file} should keep the footer bar square-cornered while every card is rounded"
+            );
         }
     }
 }
@@ -2793,7 +2803,7 @@ fn the_downtime_overlays_keep_one_accent_job() {
         );
     }
 
-    // The schedule board has exactly one accent job: the row times.
+    // The schedule board has exactly one accent job: the row time.
     let schedule_text = overlay_text("schedule.html");
     let schedule = after_first_root(&schedule_text);
     assert_eq!(
@@ -2903,6 +2913,55 @@ fn schedule_tables_drop_the_stage_label() {
             "{file} should not render a stage label in any schedule table"
         );
     }
+}
+
+#[test]
+fn schedule_rows_read_round_label_and_never_the_stage_field() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("roundLabel"),
+            "{file} should read the short round label from each schedule row"
+        );
+        assert!(
+            !text.to_lowercase().contains("stage"),
+            "{file} must never read or draw the stage field"
+        );
+    }
+}
+
+#[test]
+fn the_spine_narrow_list_draws_no_team_name_cell() {
+    let text = overlay_text("starting.html");
+    assert!(
+        text.contains("fgc-downtime__rows--narrow"),
+        "the Spine column should have a narrow-list class"
+    );
+    let narrow = function_body(&text, "createNarrowRow");
+    assert!(
+        narrow.contains("fgc-downtime__narrow-row"),
+        "the narrow row should carry its own class"
+    );
+    for cell in [
+        "fgc-downtime__row-logo",
+        "fgc-downtime__row-time",
+        "fgc-downtime__row-round",
+        "fgc-downtime__row-score",
+    ] {
+        assert!(
+            narrow.contains(cell),
+            "the narrow row should carry the {cell} cell"
+        );
+    }
+    assert!(
+        !narrow.contains("fgc-downtime__row-name"),
+        "the narrow Spine list must not draw a team name cell"
+    );
+    let wide = function_body(&text, "createWideRow");
+    assert!(
+        wide.contains("fgc-downtime__row-name"),
+        "the wide Aperture row should draw its team name cells"
+    );
 }
 
 #[test]
@@ -3023,8 +3082,19 @@ fn the_break_screens_carry_a_footer_with_the_current_match_and_branding() {
             "{file} should render the current match beside the branding block"
         );
         assert!(
+            text.contains("fgc-downtime__current-name")
+                && text.contains("data-current-home-logo")
+                && text.contains("data-current-away-logo"),
+            "{file} should render the current-match field with both names and both logo tiles"
+        );
+        assert!(
             text.contains("fgc-downtime__branding-label"),
             "{file} should label the branding block"
+        );
+        assert!(
+            text.contains("fgc-downtime__branding-logos")
+                && text.contains("fgc-downtime__branding-tile"),
+            "{file} should carry the branding block's logo tiles in the footer"
         );
         assert!(
             text.contains("downtime-branding-tournament")

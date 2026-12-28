@@ -136,6 +136,73 @@ fn tournament_fixtures_fill_rows_when_no_matches_are_loaded() {
 }
 
 #[test]
+fn bracket_fixture_row_carries_round_name_in_round_label() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.matches.clear();
+    state.tournaments.push(bracket_tournament(vec![json!({
+        "id": "fixture-1",
+        "slot1": "team-a",
+        "slot2": "team-b"
+    })]));
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    let rows = &message.data.matches;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].stage.as_deref(), Some("Semifinals"));
+    assert_eq!(rows[0].round_label.as_deref(), Some("Semifinals"));
+}
+
+#[test]
+fn group_fixture_row_carries_group_name_in_round_label() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.matches.clear();
+    let tournament: Tournament = serde_json::from_value(json!({
+        "id": "tournament-1",
+        "name": "Cup",
+        "winners": [],
+        "groups": [{ "id": "group-a", "name": "Group A" }],
+        "groupMatches": [
+            {
+                "id": "group-fixture-1",
+                "group": "group-a",
+                "team1": "team-a",
+                "team2": "team-b"
+            }
+        ]
+    }))
+    .expect("tournament fixture");
+    state.tournaments.push(tournament);
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    let rows = &message.data.matches;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].stage.as_deref(), Some("Group A"));
+    assert_eq!(rows[0].round_label.as_deref(), Some("Group A"));
+}
+
+#[test]
+fn current_and_saved_match_rows_omit_round_label_key() {
+    let state = support::fixture_state();
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(message.data.matches[0].round_label, None);
+
+    let value = serde_json::to_value(&message).expect("scheduleOverlay JSON");
+    let rows = value["data"]["matches"].as_array().expect("matches array");
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert!(
+            row.get("roundLabel").is_none(),
+            "match row must not serialise roundLabel: {row}"
+        );
+    }
+}
+
+#[test]
 fn manual_rows_resolve_stored_team_names_logos_and_colours() {
     let mut state = support::fixture_state();
     state.current_match = None;

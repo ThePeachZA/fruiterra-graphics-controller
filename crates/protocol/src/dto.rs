@@ -129,6 +129,9 @@ pub struct ScheduleOverlayMatchDto {
     /// Stage, round or match label, when available from the match controller or tournament.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
+    /// Round or group name for tournament fixtures, omitted for match and manual rows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round_label: Option<String>,
     /// `VS` when no score is set, otherwise the score line such as `0-0`.
     pub score_text: String,
     /// Marked winner: `home`, `away` or `none`.
@@ -161,6 +164,7 @@ impl ScheduleOverlayMatchDto {
             home_abbr: None,
             away_abbr: None,
             stage: None,
+            round_label: None,
             score_text: score_text.into(),
             winner: winner.into(),
             completed,
