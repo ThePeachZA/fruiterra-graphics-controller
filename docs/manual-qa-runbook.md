@@ -6240,3 +6240,64 @@ back at 38908 bytes with `row--next` and `document.documentElement.dataset.layou
 and none of the retired decoration names, and all four files carried the 40x45
 identity mark and the 1650x1856 iris. The frames have not been looked at in a
 browser or in OBS, so the visual pass remains with the owner.
+
+### A102 - Simplified schedule table and the reorder organiser
+
+Covers: the schedule table on the three screens that draw one (starting,
+intermission, schedule), the Spine column order on the two break screens, the
+Schedule tab in the app, and the bracket overrides.
+
+Steps:
+
+1. Build and install the release build, restart the app, and confirm the
+   overlay server serves the new files before judging anything on screen.
+2. Open `starting.html` in an OBS Browser Source at 1920x1080 with a schedule
+   of five matches. Confirm each row shows the date and time, the two team
+   logos with the short tag, and `VS` or the scoreline - and nothing else.
+   The stage, the round and the tournament name must not appear anywhere.
+3. Confirm the Spine column reads top to bottom: the identity mark and the
+   title, the match list, a one-line footer strip carrying the next match
+   (logo, short name, time), and the countdown pinned to the very bottom of
+   the column. The wide band under the advert must be gone and the video must
+   be centred in the space beside the column.
+4. Load `schedule.html` and confirm the centred card carries the large table:
+   date and time on the left, the logos and the full team names, then the
+   result. Add `?layout=spine` and confirm the column version carries the
+   minimal table and a next-up card beside it.
+5. In the app, open the Schedule tab. Confirm the **Full team names** switch
+   changes the board between the full name and the short tag with no reload of
+   the overlay, and confirm the date column appears only when **Show dates**
+   is on.
+6. In a match card, confirm the Complete button sits in the card header, that
+   the score fields and the winner field appear only once the match is marked
+   complete, and that the custom name fields appear only when no library team
+   is chosen. Confirm the up and down buttons are gone.
+7. Press **Reorder matches**. Confirm the edit cards are replaced by a drag
+   organiser, drag a row, then press Cancel and confirm the order is
+   unchanged. Repeat, drag a row and press Save, and confirm the new order
+   survives a restart of the app.
+8. With a tournament in the project, confirm the **Bracket schedule** panel
+   lists its fixtures and that a fixture can be given its own time and date,
+   hidden, and cleared. Reorder one tournament's fixtures and confirm the
+   other tournaments' fixtures keep their order.
+9. Leave every screen idle for two minutes and confirm that the only thing
+   that breathes is the live dot beside the countdown.
+10. Switch the overlay theme to Light and confirm the four screens repaint
+    live with no reload and that the column edge and the table hairlines stay
+    visible.
+11. Turn on the operating system's reduce-motion setting and reload the four
+    screens. Everything must freeze in its final state and each screen must
+    still read - a frozen screen may not be blank.
+12. Run the screens with an empty schedule, one row, five rows, a long team
+    name, a missing logo and a completed match with a winner, and record
+    anything that clips, overlaps or runs off the frame.
+13. Ask the owner to sign off the table, the column order and the Schedule tab
+    before recording A102.
+
+**Result: Partial - mechanical checks pass, OBS and app visual sign-off
+outstanding.** On 2026-12-28 the static guards, `cargo fmt --all -- --check`
+(red only in two files owned by another lane), `cargo clippy --workspace
+--all-targets -- -D warnings`, `cargo test --workspace` and `git diff --check`
+all passed, the overlay suite standing at 69 tests. The release installer
+built. Neither the OBS frames nor the reworked Schedule tab have been looked
+at, so the visual pass remains with the owner.
