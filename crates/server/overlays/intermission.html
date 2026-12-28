@@ -77,18 +77,18 @@
       --fgc-warning: #f5b84b;
       --fgc-danger: #ef5b5b;
 
+      --fgc-space-1: 4px;
+      --fgc-space-2: 8px;
+      --fgc-space-3: 12px;
+      --fgc-space-4: 16px;
+      --fgc-space-5: 24px;
+
       --fgc-radius-sm: 4px;
       --fgc-radius-md: 6px;
       --fgc-radius-lg: 10px;
       --fgc-radius-pill: 999px;
 
-      --fgc-space-1: 4px;
-      --fgc-space-2: 8px;
-      --fgc-space-3: 12px;
-      --fgc-space-4: 16px;
-
       --fgc-margin: 43px;
-      --fgc-footer-h: 96px;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -110,26 +110,6 @@
       display: none !important;
     }
 
-    .fgc-downtime__iris {
-      display: none;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      z-index: 1;
-      width: 1650px;
-      height: 1856px;
-      color: var(--fgc-line-strong);
-      pointer-events: none;
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.58);
-    }
-
-    .fgc-downtime__iris svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
     .fgc-downtime__frame {
       position: absolute;
       inset: 0;
@@ -147,42 +127,27 @@
       z-index: 2;
     }
 
-    /* The card recipe: raised surface, hairline border, matching clip and shadow. */
-    .fgc-downtime__card {
-      background: var(--fgc-surface-raised);
-      border: 1px solid var(--fgc-line);
-      border-radius: var(--fgc-radius-lg);
-      clip-path: inset(0 round var(--fgc-radius-lg));
-      overflow: hidden;
-      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
-    }
-
-    /* The Spine's narrow left column. Its fixed height aligns with the video. */
+    /* === SPINE: the left plate === */
     .fgc-downtime__panel {
       position: absolute;
       left: var(--fgc-margin);
       top: var(--fgc-margin);
-      width: 429px;
-      height: 766px;
+      width: 520px;
+      height: 994px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      gap: var(--fgc-space-4);
+      overflow: hidden;
+      background: var(--fgc-surface);
+      border-right: 1px solid var(--fgc-line-strong);
     }
 
     html[data-layout="aperture"] .fgc-downtime__panel {
       display: none;
     }
 
-    .fgc-downtime__head {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--fgc-space-2);
-      flex: 0 0 auto;
-      min-width: 0;
-    }
-
+    /* === TYPE === */
     .fgc-downtime__title {
       max-width: 100%;
       color: var(--fgc-text);
@@ -195,6 +160,10 @@
       overflow-wrap: anywhere;
     }
 
+    .fgc-downtime__panel .fgc-downtime__title {
+      padding: 0 var(--fgc-space-5);
+    }
+
     html[data-layout="aperture"] .fgc-downtime__title {
       font-size: 48px;
     }
@@ -203,22 +172,12 @@
       animation: fgcTitleIn 320ms var(--fgc-ease-out) both;
     }
 
-    .fgc-downtime__rule {
-      display: block;
-      flex: 0 0 1px;
-      width: 100%;
-      height: 1px;
-      margin: var(--fgc-space-4) 0 var(--fgc-space-3);
-      background: var(--fgc-line);
-    }
-
+    /* === SCHEDULE LISTS === */
     .fgc-downtime__rows {
       display: flex;
       flex-direction: column;
-      flex: 0 0 auto;
       width: 100%;
       min-width: 0;
-      min-height: 0;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -233,7 +192,9 @@
       grid-template-columns: minmax(0, 1fr) 56px auto 56px;
       align-items: center;
       column-gap: var(--fgc-space-3);
-      padding: var(--fgc-space-4);
+      height: 92px;
+      padding: 0 var(--fgc-space-5);
+      border-left: 3px solid transparent;
     }
 
     .fgc-downtime__narrow-row + .fgc-downtime__narrow-row {
@@ -245,13 +206,17 @@
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       align-items: center;
       column-gap: var(--fgc-space-4);
-      padding: var(--fgc-space-4);
+      height: 120px;
+      padding: 0 var(--fgc-space-5);
+      border-left: 3px solid transparent;
     }
 
     .fgc-downtime__wide-row + .fgc-downtime__wide-row {
       border-top: 1px solid var(--fgc-line);
     }
 
+    /* The first match still to be played is marked with a quiet raised
+       surface, not with the accent: orange marks one thing per frame. */
     .fgc-downtime__row--next {
       background: var(--fgc-surface-muted);
     }
@@ -260,7 +225,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      gap: var(--fgc-space-5);
       min-width: 0;
     }
 
@@ -268,14 +233,10 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
+      justify-content: center;
       gap: var(--fgc-space-1);
       min-width: 0;
       overflow: hidden;
-    }
-
-    .fgc-downtime__narrow-row .fgc-downtime__row-when {
-      align-items: flex-start;
-      text-align: left;
     }
 
     .fgc-downtime__row-when--wide {
@@ -294,24 +255,11 @@
       white-space: nowrap;
     }
 
-    .fgc-downtime__narrow-row .fgc-downtime__row-time {
-      font-size: 18px;
+    .fgc-downtime__wide-row .fgc-downtime__row-time {
+      font-size: 28px;
     }
 
-    .fgc-downtime__row-date {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__row-date--hidden {
-      display: none;
-    }
-
+    .fgc-downtime__row-date,
     .fgc-downtime__row-round {
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Light', Arial, sans-serif;
@@ -322,12 +270,17 @@
       white-space: nowrap;
     }
 
-    .fgc-downtime__row-round:empty {
+    .fgc-downtime__wide-row .fgc-downtime__row-date,
+    .fgc-downtime__wide-row .fgc-downtime__row-round {
+      font-size: 13px;
+    }
+
+    .fgc-downtime__row-date--hidden {
       display: none;
     }
 
-    .fgc-downtime__wide-row .fgc-downtime__row-round {
-      font-size: 14px;
+    .fgc-downtime__row-round:empty {
+      display: none;
     }
 
     .fgc-downtime__row-logo,
@@ -337,6 +290,8 @@
       justify-content: center;
       flex: 0 0 auto;
       overflow: hidden;
+      border-radius: var(--fgc-radius-sm);
+      clip-path: inset(0 round var(--fgc-radius-sm));
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
@@ -362,13 +317,13 @@
     .fgc-downtime__logo-tile {
       width: 64px;
       height: 64px;
-      padding: 6px;
+      padding: var(--fgc-space-2);
       font-size: 16px;
     }
 
     .fgc-downtime__row-logo--monogram,
     .fgc-downtime__logo-tile--monogram {
-      border: 1px solid rgb(238 242 248 / 18%);
+      border: 1px solid var(--fgc-line-strong);
       background: var(--fgc-surface-muted);
       color: var(--fgc-text);
       text-align: center;
@@ -387,7 +342,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 22px;
+      font-size: 32px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
@@ -397,13 +352,13 @@
     }
 
     .fgc-downtime__row-name--home {
-      padding-left: 8px;
+      padding-left: var(--fgc-space-2);
       border-left: 3px solid var(--fgc-row-home, transparent);
       text-align: left;
     }
 
     .fgc-downtime__row-name--away {
-      padding-right: 8px;
+      padding-right: var(--fgc-space-2);
       border-right: 3px solid var(--fgc-row-away, transparent);
       text-align: right;
     }
@@ -431,21 +386,21 @@
     }
 
     .fgc-downtime__row-score--final {
-      border-radius: var(--fgc-radius-sm);
-      clip-path: inset(0 round var(--fgc-radius-sm));
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
     }
 
+    /* === SPINE: video frame === */
     .fgc-downtime__slot {
       position: absolute;
-      left: 515px;
+      left: 603px;
       top: var(--fgc-margin);
-      width: 1362px;
-      height: 766px;
+      width: 1274px;
+      height: 716px;
       z-index: 1;
       overflow: hidden;
       background: var(--fgc-surface-raised);
+      border: 1px solid var(--fgc-line-strong);
     }
 
     .fgc-downtime__slot--empty {
@@ -463,6 +418,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      object-position: center;
     }
 
     .fgc-downtime__media--in {
@@ -473,54 +429,39 @@
       animation: fgcAdvertOut 240ms var(--fgc-ease-out) both;
     }
 
-    /* The Aperture's fitted left card, top-aligned with the right column. */
-    .fgc-downtime__apframe {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: flex-start;
-      padding-top: 158px;
-      padding-left: var(--fgc-margin);
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    html[data-layout="spine"] .fgc-downtime__apframe {
-      display: none;
-    }
-
+    /* === APERTURE: transparent left column === */
     .fgc-downtime__apcard {
-      position: relative;
-      flex: 0 0 auto;
-      width: 547px;
-      height: auto;
+      position: absolute;
+      left: var(--fgc-margin);
+      top: var(--fgc-margin);
+      width: 597px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       gap: var(--fgc-space-4);
-      padding: 0;
+      z-index: 1;
     }
 
-    /* The Aperture's tournament logo: full column width, sitting on the frame. */
+    html[data-layout="spine"] .fgc-downtime__apcard {
+      display: none;
+    }
+
     .fgc-downtime__tlogo {
       display: block;
       flex: 0 0 auto;
       width: 100%;
-      height: auto;
-      max-height: 480px;
+      max-height: 300px;
       margin: 0 auto;
       object-fit: contain;
       object-position: center;
     }
 
-    .fgc-downtime__tlogo--hidden {
-      display: none !important;
+    html[data-layout="aperture"] .fgc-downtime__tlogo {
+      max-height: 420px;
     }
 
-    .fgc-downtime__apbody {
-      flex: 0 0 auto;
-      min-height: 0;
-      padding: 0;
+    .fgc-downtime__tlogo--hidden {
+      display: none !important;
     }
 
     .fgc-downtime__band {
@@ -528,18 +469,18 @@
       align-items: center;
       justify-content: center;
       flex: 0 0 200px;
+      width: 100%;
       height: 200px;
       background: var(--fgc-surface);
-      border-top: 1px solid var(--fgc-line);
-      border-bottom: 1px solid var(--fgc-line);
+      border: 1px solid var(--fgc-line);
     }
 
-    /* The Aperture's right column: heading, current match and schedule list. */
+    /* === APERTURE: right column === */
     .fgc-downtime__apright {
       position: absolute;
-      left: 640px;
-      top: 158px;
-      width: 1237px;
+      left: 700px;
+      top: var(--fgc-margin);
+      width: 1177px;
       display: flex;
       flex-direction: column;
       gap: var(--fgc-space-4);
@@ -550,23 +491,14 @@
       display: none;
     }
 
-    .fgc-downtime__currentcard {
-      display: flex;
-      align-items: center;
-      flex: 0 0 auto;
-      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
-    }
-
-    .fgc-downtime__currentcard--hidden {
-      display: none !important;
-    }
-
     .fgc-downtime__heading {
       width: 100%;
       margin: 0;
+      padding-bottom: var(--fgc-space-3);
+      border-bottom: 1px solid var(--fgc-line-strong);
       color: var(--fgc-text);
       font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 48px;
+      font-size: 56px;
       letter-spacing: 0.01em;
       line-height: 0.95;
       text-align: right;
@@ -575,19 +507,33 @@
       overflow-wrap: anywhere;
     }
 
-    .fgc-downtime__listcard {
+    .fgc-downtime__currentcard {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       flex: 0 0 auto;
-      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      min-height: 92px;
+      padding: var(--fgc-space-3) 0;
+      border-top: 1px solid var(--fgc-line);
+      border-bottom: 1px solid var(--fgc-line);
     }
 
-    /* The current match: one tight group centred in its field. */
+    .fgc-downtime__currentcard--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__list {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-width: 0;
+    }
+
+    /* === CURRENT MATCH === */
     .fgc-downtime__current {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      gap: var(--fgc-space-5);
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -601,7 +547,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 24px;
+      font-size: 32px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
@@ -622,38 +568,25 @@
       text-align: right;
     }
 
-    .fgc-downtime__current-tag {
-      flex: 0 1 auto;
-      min-width: 0;
-      color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 24px;
-      letter-spacing: 0.04em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
     .fgc-downtime__current-score {
       display: flex;
       align-items: center;
       justify-content: center;
       flex: 0 0 auto;
-      min-width: 76px;
-      height: 48px;
-      padding: 0 var(--fgc-space-3);
-      border-radius: var(--fgc-radius-sm);
-      clip-path: inset(0 round var(--fgc-radius-sm));
+      min-width: 112px;
+      height: 56px;
+      padding: 0 var(--fgc-space-4);
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 38px;
+      font-size: 48px;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
       line-height: 1;
       white-space: nowrap;
     }
 
-    /* The Spine's square footer bar: current match and branding. */
+    /* === SPINE: bottom strip === */
     .fgc-downtime__footer {
       position: absolute;
       left: 515px;
@@ -662,7 +595,7 @@
       height: 185px;
       display: flex;
       align-items: stretch;
-      background: var(--fgc-surface);
+      background: var(--fgc-surface-raised);
       border-top: 1px solid var(--fgc-line-strong);
     }
 
@@ -674,15 +607,14 @@
       display: none;
     }
 
-    /* The bottom strip's label block: UP NEXT, or LIVE NOW while the match is live. */
     .fgc-downtime__status {
       display: flex;
       align-items: center;
       justify-content: center;
       flex: 0 0 176px;
       width: 176px;
+      background: var(--fgc-surface);
       border-right: 1px solid var(--fgc-line-strong);
-      background: var(--fgc-surface-raised);
     }
 
     .fgc-downtime__status-label {
@@ -699,6 +631,11 @@
       padding: 0 var(--fgc-space-4);
     }
 
+    .fgc-downtime__footer .fgc-downtime__current-name {
+      font-size: 28px;
+    }
+
+    /* === PARTNER LOGOS === */
     .fgc-downtime__branding {
       display: flex;
       flex-direction: column;
@@ -717,6 +654,10 @@
       padding: var(--fgc-space-3) var(--fgc-space-4);
     }
 
+    .fgc-downtime__apcard .fgc-downtime__branding {
+      align-items: flex-start;
+    }
+
     .fgc-downtime__branding-label {
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', Arial, sans-serif;
@@ -730,7 +671,7 @@
     .fgc-downtime__branding-logos {
       display: flex;
       align-items: center;
-      gap: var(--fgc-space-2);
+      gap: var(--fgc-space-3);
     }
 
     .fgc-downtime__branding-tile {
@@ -740,10 +681,7 @@
       flex: 0 0 auto;
       width: 72px;
       height: 72px;
-      padding: var(--fgc-space-3);
       overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      background: var(--fgc-surface-raised);
     }
 
     .fgc-downtime__branding-tile--hidden {
@@ -757,32 +695,17 @@
       object-fit: contain;
     }
 
-    /* The countdown: a card in the Spine, inside the band in the Aperture. */
+    /* === COUNTDOWN === */
     .fgc-downtime__clock {
-      position: absolute;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: var(--fgc-space-3);
-      z-index: 2;
     }
 
     html[data-layout="spine"] .fgc-downtime__clock {
-      left: var(--fgc-margin);
-      top: 852px;
-      width: 429px;
-      height: 185px;
-      background: var(--fgc-surface);
-      border: 1px solid var(--fgc-line-strong);
-      border-radius: var(--fgc-radius-lg);
-      clip-path: inset(0 round var(--fgc-radius-lg));
-      overflow: hidden;
-      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__clock {
-      position: static;
-      z-index: auto;
+      margin-top: auto;
+      padding: 0 var(--fgc-space-5) var(--fgc-space-5);
     }
 
     .fgc-downtime__clock--hidden {
@@ -796,14 +719,14 @@
       height: 6px;
       border-radius: var(--fgc-radius-pill);
       clip-path: inset(0 round var(--fgc-radius-pill));
-      background: radial-gradient(circle at center, var(--fgc-accent) 0 48%, transparent 52%);
+      background: var(--fgc-accent);
       animation: fgcLiveBreathe 4s ease-in-out infinite alternate;
     }
 
     .fgc-downtime__clock-value {
       color: var(--fgc-accent);
       font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 72px;
+      font-size: 96px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
@@ -813,28 +736,15 @@
       font-size: 128px;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__iris {
-      display: block;
-    }
-
-    @keyframes fgcColumnIn {
-      from { transform: translate3d(-520px, 0, 0); }
-      to { transform: translate3d(0, 0, 0); }
-    }
-
-    @keyframes fgcSlotIn {
-      from { opacity: 0; transform: scale(0.96); }
+    /* === MOTION: one orchestrated open, then rest === */
+    @keyframes fgcHeroIn {
+      from { opacity: 0; transform: scale(0.98); }
       to { opacity: 1; transform: scale(1); }
     }
 
-    @keyframes fgcIrisOpen {
-      from { opacity: 1; transform: translate(-50%, -50%) scale(0.58); }
-      to { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
-    }
-
-    @keyframes fgcApertureIn {
-      from { opacity: 0; transform: scale(0.94); }
-      to { opacity: 1; transform: scale(1); }
+    @keyframes fgcClockIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     @keyframes fgcTitleIn {
@@ -862,24 +772,12 @@
       to { opacity: 0; }
     }
 
-    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__panel {
-      animation: fgcColumnIn 460ms var(--fgc-ease-out) 120ms both;
+    .fgc-downtime--enter .fgc-downtime__tlogo {
+      animation: fgcHeroIn 620ms var(--fgc-ease-out) both;
     }
 
-    html[data-layout="spine"] .fgc-downtime--enter .fgc-downtime__slot {
-      animation: fgcSlotIn 380ms var(--fgc-ease-out) 300ms both;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__iris {
-      animation: fgcIrisOpen 620ms var(--fgc-ease-out) both;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__apcard {
-      animation: fgcApertureIn 480ms var(--fgc-ease-out) 120ms both;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__apright {
-      animation: fgcApertureIn 480ms var(--fgc-ease-out) 160ms both;
+    .fgc-downtime--enter .fgc-downtime__clock {
+      animation: fgcClockIn 320ms var(--fgc-ease-out) 740ms both;
     }
 
     .fgc-downtime__row--in {
@@ -887,8 +785,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .fgc-downtime__live,
-      .fgc-downtime__iris {
+      .fgc-downtime__live {
         animation: none;
       }
 
@@ -1018,58 +915,54 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <div class="fgc-downtime fgc-downtime--hidden" id="downtime-root" data-slot="intermission">
-    <div class="fgc-downtime__iris" aria-hidden="true">
-      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" focusable="false">
-        <polygon points="50,0 100,25 100,75 50,100 0,75 0,25" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
-      </svg>
-    </div>
     <div class="fgc-downtime__frame">
       <div class="fgc-downtime__column" id="downtime-column">
-        <div class="fgc-downtime__card fgc-downtime__panel" id="downtime-panel">
-          <div class="fgc-downtime__head">
-            <div class="fgc-downtime__title" id="downtime-title"></div>
-          </div>
-          <div class="fgc-downtime__rule" aria-hidden="true"></div>
+        <div class="fgc-downtime__panel" id="downtime-panel">
+          <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo-spine" alt="">
+          <div class="fgc-downtime__title" id="downtime-title"></div>
           <ul class="fgc-downtime__rows fgc-downtime__rows--narrow fgc-downtime__rows--hidden" id="downtime-narrow-rows" role="list" aria-label="Upcoming matches"></ul>
         </div>
-        <div class="fgc-downtime__card fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
-        <div class="fgc-downtime__apframe" id="downtime-apframe">
-          <div class="fgc-downtime__apcard" id="downtime-apcard">
-            <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo" alt="">
-            <div class="fgc-downtime__apbody">
-              <div class="fgc-downtime__title" id="downtime-title-aperture"></div>
+        <div class="fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
+        <div class="fgc-downtime__apcard" id="downtime-apcard">
+          <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo" alt="">
+          <div class="fgc-downtime__title" id="downtime-title-aperture"></div>
+          <div class="fgc-downtime__band"></div>
+          <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding-aperture">
+            <div class="fgc-downtime__branding-label">broadcast</div>
+            <div class="fgc-downtime__branding-logos">
+              <div class="fgc-downtime__branding-tile fgc-downtime__branding-tournament fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament-aperture"></div>
+              <div class="fgc-downtime__branding-tile fgc-downtime__branding-sponsor fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor-aperture"></div>
             </div>
-            <div class="fgc-downtime__band"></div>
           </div>
         </div>
         <div class="fgc-downtime__apright" id="downtime-apright">
-          <h2 class="fgc-downtime__heading">Upcoming</h2>
-          <div class="fgc-downtime__card fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
+          <h2 class="fgc-downtime__heading">upcoming</h2>
+          <div class="fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
             <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
               <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
-              <span class="fgc-downtime__current-tag" data-current-home-tag></span>
-              <span class="fgc-downtime__current-score" data-current-score>0 - 0</span>
-              <span class="fgc-downtime__current-tag" data-current-away-tag></span>
+              <span class="fgc-downtime__current-name fgc-downtime__current-name--home" data-current-home-name></span>
+              <span class="fgc-downtime__current-score" data-current-score></span>
+              <span class="fgc-downtime__current-name fgc-downtime__current-name--away" data-current-away-name></span>
               <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
             </div>
           </div>
-          <div class="fgc-downtime__card fgc-downtime__listcard">
+          <div class="fgc-downtime__list">
             <ul class="fgc-downtime__rows fgc-downtime__rows--wide fgc-downtime__rows--hidden" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
           </div>
         </div>
         <div class="fgc-downtime__footer fgc-downtime__footer--hidden" id="downtime-footer">
           <div class="fgc-downtime__status" id="downtime-status">
-            <span class="fgc-downtime__status-label" id="downtime-status-label">UP NEXT</span>
+            <span class="fgc-downtime__status-label" id="downtime-status-label">up next</span>
           </div>
           <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
             <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
             <span class="fgc-downtime__current-name fgc-downtime__current-name--home" data-current-home-name></span>
-            <span class="fgc-downtime__current-score" data-current-score>0 - 0</span>
+            <span class="fgc-downtime__current-score" data-current-score></span>
             <span class="fgc-downtime__current-name fgc-downtime__current-name--away" data-current-away-name></span>
             <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
           </div>
           <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding">
-            <div class="fgc-downtime__branding-label" id="downtime-branding-label">BROADCAST</div>
+            <div class="fgc-downtime__branding-label" id="downtime-branding-label">broadcast</div>
             <div class="fgc-downtime__branding-logos">
               <div class="fgc-downtime__branding-tile fgc-downtime__branding-tournament fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament"></div>
               <div class="fgc-downtime__branding-tile fgc-downtime__branding-sponsor fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor"></div>
@@ -1089,16 +982,16 @@
       'use strict';
 
       const ROTATION_MS = 15000;
+      const ROW_DELAY_BASE = 1060;
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('downtime-root');
       const titles = Array.from(document.querySelectorAll('.fgc-downtime__title'));
       const clock = document.getElementById('downtime-clock');
       const clockValue = document.getElementById('downtime-clock-value');
       const mediaSlot = document.getElementById('downtime-slot');
-      const tournamentLogo = document.getElementById('downtime-tlogo');
+      const tournamentLogos = Array.from(document.querySelectorAll('.fgc-downtime__tlogo'));
       const statusLabel = document.getElementById('downtime-status-label');
-      const column = document.getElementById('downtime-column');
-      const apframe = document.getElementById('downtime-apframe');
+      const panel = document.getElementById('downtime-panel');
       const apcard = document.getElementById('downtime-apcard');
       const narrowRows = document.getElementById('downtime-narrow-rows');
       const wideRows = document.getElementById('downtime-rows');
@@ -1228,9 +1121,9 @@
         if (scheduleData) renderScheduleRows();
         renderAdverts();
         root.classList.remove('fgc-downtime--leaving');
+        syncApertureClock();
         playSceneOpen();
         fitCurrentNames();
-        syncApertureClock();
       }
 
       function applyLayout(next) {
@@ -1378,6 +1271,7 @@
         match.appendChild(element('span', 'fgc-downtime__row-logo fgc-downtime__row-logo--wide'));
         row.appendChild(match);
         const when = element('div', 'fgc-downtime__row-when fgc-downtime__row-when--wide');
+        when.appendChild(element('span', 'fgc-downtime__row-date'));
         when.appendChild(element('span', 'fgc-downtime__row-time'));
         when.appendChild(element('span', 'fgc-downtime__row-round'));
         row.appendChild(when);
@@ -1428,8 +1322,8 @@
 
       function fillRow(row, entry, kind, layout, fullNames) {
         const time = textValue(entry.time);
-        const round = textValue(entry.roundLabel);
-        const date = textValue(entry.date);
+        const round = time ? textValue(entry.roundLabel) : '';
+        const date = time ? textValue(entry.date) : '';
         const showDate = Boolean(scheduleData && scheduleData.showDate === true);
         row.querySelector('.fgc-downtime__row-time').textContent = time;
         row.querySelector('.fgc-downtime__row-round').textContent = round;
@@ -1453,6 +1347,12 @@
         const useFull = layout === 'aperture' && fullNames === true;
         if (kind === 'wide') {
           const names = row.querySelectorAll('.fgc-downtime__row-name');
+          names[0].dataset.full = teamFull(entry, 'home') || teamAbbr(entry, 'home') || 'TBD';
+          names[0].dataset.tag = teamAbbr(entry, 'home') || teamFull(entry, 'home') || 'TBD';
+          names[1].dataset.full = teamFull(entry, 'away') || teamAbbr(entry, 'away') || 'TBD';
+          names[1].dataset.tag = teamAbbr(entry, 'away') || teamFull(entry, 'away') || 'TBD';
+          names[0].dataset.fullMode = useFull ? 'true' : 'false';
+          names[1].dataset.fullMode = useFull ? 'true' : 'false';
           names[0].textContent = teamDisplay(entry, 'home', useFull);
           names[1].textContent = teamDisplay(entry, 'away', useFull);
         }
@@ -1479,22 +1379,9 @@
           const key = occurrence > 0 ? `${baseKey}#${occurrence}` : baseKey;
 
           let row = cache.get(key);
-          const isNew = !row;
           if (!row) row = kind === 'narrow' ? createNarrowRow() : createWideRow();
           fillRow(row, entry, kind, layout, fullNames);
           row.classList.toggle('fgc-downtime__row--next', index === nextIndex);
-          if (isNew && visible) {
-            row.classList.add('fgc-downtime__row--in');
-            row.style.animationDelay = `${index * 55}ms`;
-            row.addEventListener(
-              'animationend',
-              () => {
-                row.classList.remove('fgc-downtime__row--in');
-                row.style.animationDelay = '';
-              },
-              { once: true }
-            );
-          }
           nextCache.set(key, row);
           if (listEl.children[index] !== row) {
             listEl.insertBefore(row, listEl.children[index] || null);
@@ -1507,6 +1394,31 @@
           listEl.lastElementChild.remove();
         }
         return nextCache;
+      }
+
+      function animateRows() {
+        if (prefersReducedMotion()) return;
+        const layout = document.documentElement.dataset.layout === 'spine' ? 'spine' : 'aperture';
+        const list = layout === 'spine' ? narrowRows : wideRows;
+        if (!list) return;
+        const rows = Array.from(list.children);
+        if (!rows.length) return;
+        rows.forEach((row, index) => {
+          row.classList.remove('fgc-downtime__row--in');
+          row.style.animationDelay = `${ROW_DELAY_BASE + index * 60}ms`;
+        });
+        void list.offsetWidth;
+        rows.forEach((row) => {
+          row.classList.add('fgc-downtime__row--in');
+          row.addEventListener(
+            'animationend',
+            () => {
+              row.classList.remove('fgc-downtime__row--in');
+              row.style.animationDelay = '';
+            },
+            { once: true }
+          );
+        });
       }
 
       function renderSchedule(data) {
@@ -1547,35 +1459,38 @@
           visible,
           nextIndex
         );
-        syncApertureClock();
+        fitCurrentNames();
+        if (visible) animateRows();
       }
 
       function renderTournamentLogo(url) {
-        if (!tournamentLogo) return;
         const candidates = imageCandidates(url);
         const key = candidates[0] || '';
         const visible = Boolean(key);
-        tournamentLogo.classList.toggle('fgc-downtime__tlogo--hidden', !visible);
-        if (!visible) {
-          delete tournamentLogo.dataset.src;
-          tournamentLogo.removeAttribute('src');
-          return;
-        }
-        if (tournamentLogo.dataset.src === key && tournamentLogo.getAttribute('src')) return;
-        tournamentLogo.dataset.src = key;
-        let attempt = 0;
-        tournamentLogo.onerror = () => {
-          if (!tournamentLogo.isConnected) return;
-          attempt += 1;
-          if (attempt < candidates.length) {
-            tournamentLogo.src = candidates[attempt];
+        tournamentLogos.forEach((logo) => {
+          logo.classList.toggle('fgc-downtime__tlogo--hidden', !visible);
+          if (!visible) {
+            delete logo.dataset.src;
+            logo.removeAttribute('src');
+            logo.onerror = null;
             return;
           }
-          delete tournamentLogo.dataset.src;
-          tournamentLogo.removeAttribute('src');
-          tournamentLogo.classList.add('fgc-downtime__tlogo--hidden');
-        };
-        tournamentLogo.src = candidates[0];
+          if (logo.dataset.src === key && logo.getAttribute('src')) return;
+          logo.dataset.src = key;
+          let attempt = 0;
+          logo.onerror = () => {
+            if (!logo.isConnected) return;
+            attempt += 1;
+            if (attempt < candidates.length) {
+              logo.src = candidates[attempt];
+              return;
+            }
+            delete logo.dataset.src;
+            logo.removeAttribute('src');
+            logo.classList.add('fgc-downtime__tlogo--hidden');
+          };
+          logo.src = candidates[0];
+        });
       }
 
       function fillBrandTile(tile, url) {
@@ -1657,30 +1572,39 @@
         return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0;
       }
 
+      function applyNameText(node, preferFull) {
+        const full = node.dataset.full || '';
+        const tag = node.dataset.tag || '';
+        if (!full && !tag) return;
+        if (preferFull) {
+          node.textContent = full || tag;
+          if (tag && full && node.scrollWidth > node.clientWidth + 1) node.textContent = tag;
+        } else {
+          node.textContent = tag || full;
+        }
+      }
+
       function fitCurrentNames() {
         currentFields.forEach((field) => {
+          const preferFull = !field.closest('.fgc-downtime__footer');
           field.querySelectorAll('.fgc-downtime__current-name').forEach((node) => {
-            const full = node.dataset.full || '';
-            const tag = node.dataset.tag || '';
-            if (!full && !tag) return;
-            node.textContent = tag || full;
+            applyNameText(node, preferFull);
           });
+        });
+        wideRows.querySelectorAll('.fgc-downtime__row-name').forEach((node) => {
+          applyNameText(node, node.dataset.fullMode === 'true');
         });
         syncApertureClock();
       }
 
       function syncApertureClock() {
-        if (!clock || !apcard || !column) return;
-        clock.style.removeProperty('left');
-        clock.style.removeProperty('top');
-        clock.style.removeProperty('width');
-        clock.style.removeProperty('height');
+        if (!clock || !apcard || !panel) return;
         const band = apcard.querySelector('.fgc-downtime__band');
         if (!band) return;
         if (document.documentElement.dataset.layout === 'aperture') {
           if (clock.parentNode !== band) band.appendChild(clock);
-        } else if (clock.parentNode !== column) {
-          column.appendChild(clock);
+        } else if (clock.parentNode !== panel) {
+          panel.appendChild(clock);
         }
       }
 

@@ -3057,19 +3057,41 @@ fn spine_columns_hold_the_list_and_the_bottom_row_holds_the_countdown() {
 }
 
 #[test]
-fn schedule_board_has_a_next_up_card_for_the_spine() {
+fn the_schedule_board_marks_the_next_match_quietly_and_keeps_the_hero() {
     let text = overlay_text("schedule.html");
     assert!(
-        text.contains("fgc-schedule__nextup")
-            && text.contains("fgc-schedule__nextup-match")
-            && text.contains("fgc-schedule__nextup-when")
-            && text.contains("fgc-schedule__logo--large"),
-        "the schedule board should carry the next-up card beside the spine column"
+        text.contains("__tlogo"),
+        "the schedule board should carry the tournament logo block"
     );
     assert!(
-        text.contains("fgc-schedule__row--next") && text.contains("var(--fgc-surface-muted)"),
-        "the schedule board should keep the next-match marker row"
+        text.contains("fgc-schedule__row--next"),
+        "the schedule board should mark the next match"
     );
+    let marker = rule_body(&text, ".fgc-schedule__row--next").unwrap_or_default();
+    assert!(
+        marker.contains("--fgc-surface-muted"),
+        "the next-match marker should be a quiet raised surface"
+    );
+    assert!(
+        !marker.contains("--fgc-accent"),
+        "the next-match marker must not spend the accent"
+    );
+}
+
+#[test]
+fn the_next_match_marker_never_spends_the_accent() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            !text.contains("--fgc-row-accent"),
+            "{file} should not alias the accent under another name"
+        );
+        let marker = rule_body(&text, "__row--next").unwrap_or_default();
+        assert!(
+            !marker.contains("--fgc-accent"),
+            "{file} should mark the next match with a quiet surface, not with the accent"
+        );
+    }
 }
 
 /// Returns the body of the first JavaScript function named `name`, braces included.
@@ -3339,4 +3361,52 @@ fn the_downtime_overlays_never_draw_a_placeholder() {
             );
         }
     }
+}
+
+#[test]
+fn the_downtime_overlays_do_not_repeat_one_card_recipe() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        let shadows = text.matches("box-shadow:").count();
+        assert!(
+            shadows <= 1,
+            "{file} should not repeat the card recipe; it carries {shadows} drop shadows"
+        );
+        let radii = text.matches("border-radius:").count();
+        assert!(
+            radii <= 6,
+            "{file} should not put a radius on every plate; it carries {radii} radii"
+        );
+    }
+}
+
+#[test]
+fn the_ending_screen_is_a_full_frame_message() {
+    let text = overlay_text("ending.html");
+    assert!(
+        !text.contains("box-shadow"),
+        "the ending screen is a message on the field; it carries no card"
+    );
+    assert!(
+        text.contains("FRUITERRA"),
+        "the ending screen keeps the wordmark"
+    );
+}
+
+#[test]
+fn the_board_left_column_is_transparent_and_carries_the_tournament_logo() {
+    let text = overlay_text("schedule.html");
+    assert!(
+        text.contains("tournamentLogoUrl"),
+        "the board should read the tournament logo"
+    );
+    assert!(
+        text.contains("__tlogo"),
+        "the board should have a tournament-logo block"
+    );
+    let card = rule_body(&text, ".fgc-schedule__left").unwrap_or_default();
+    assert!(
+        !card.contains("background:"),
+        "the board's left column should sit on the field, not on a plate"
+    );
 }
