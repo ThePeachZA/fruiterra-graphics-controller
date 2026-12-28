@@ -2757,3 +2757,89 @@ another lane), `cargo clippy --workspace --all-targets -- -D warnings`,
 70 tests. The frames still have not been rendered in OBS, so the visual pass -
 the Spine geometry, the two-part bottom row, the Aperture's two columns, the
 board - remains outstanding.
+## 28. The downtime screens measured in a browser (A105)
+
+### 28.1 Purpose and wire
+
+The four downtime screens were opened in a browser at 1920x1080 and measured.
+The first build to the owner's layout mockups shipped stretched panels: the
+Spine column held 438px of empty space below two rows, the Aperture card held
+376px of empty space below its clock, the board's left card was 741px tall
+around 195px of content, the ending card rendered its text at 36px, and every
+row whose fixture carried no time printed a `--:--` placeholder that read as
+noise. This section is the contract for fixing that: the screens are MEASURED,
+not sketched.
+
+No wire change. The screens keep reading the `scheduleOverlay` rows, the
+`scoreboard` frame for the current match and `scheduleOverlay.tournamentLogoUrl`
+/ `scheduleOverlay.watermarkLogoUrl` for the branding, and the optional
+`roundLabel` row field for the round name.
+
+### 28.2 Surface plan
+
+| Rule | What it means in these files |
+|---|---|
+| A card fits its content | A card's height is its content's height plus its padding. The only fixed heights are the Spine column card, which aligns with the video beside it, and the bottom row, which aligns with the strip under the video. Every other card is content-height. |
+| The match block is one group | In a wide row and in the current-match strip, logo, name, score, name and logo form ONE centred group with a fixed 24px between a name and the score. The two names are never spread across the field with the score stranded in the middle. |
+| The time is pinned right | The when-cell - the time with the round label under it - sits at the far right of the row and is right-aligned. It is the last thing the eye reads. |
+| A narrow field takes the tag | A field too narrow for a full team name shows the short tag (`homeAbbr` / `awayAbbr`) and never an ellipsis and never a cut-off word. |
+| No placeholder text | `--:--` and `----` do not exist in these files. A row with no time renders an empty when-cell and keeps its height. |
+| The branding tiles are 72px | The tournament logo and the sponsor logo sit in 72x72 tiles with 12px of inner padding, under one small letterspaced label. |
+| Spacing is tokenised | Card padding 24px, row padding 16px, and the gaps come from `--fgc-space-1` to `--fgc-space-4`. No hand-typed pixel gap. |
+
+The Spine column reads top to bottom: the title, the list of what is next, and
+a NEXT-UP band pinned to the column's bottom edge with `margin-top: auto`, so
+the column never shows a void above it. The narrow list row is
+`40px auto minmax(0, 1fr) auto 40px` - the home logo, the home short tag, the
+when-cell, the away short tag, the away logo - with the tags at Archivo
+SemiBold 16px and the time at Archivo Black 18px tabular.
+
+The Aperture's left card is fitted and vertically centred: the title, the clock
+band, the current-match strip and the branding, in that order, with the current
+match MOVED OUT of the right column so the right column carries only the
+heading and the rows. The board's left card - the current match and the
+branding - starts on the same top line as the heading and the list, at 158px,
+so a short card never floats in the middle of the frame below the list.
+
+The ending card's text WRAPS before it shrinks: the fit routine measures the
+widest word against the card's available width and only reduces the size when
+a single word cannot fit. The text therefore renders at 128px in the Aperture
+and 64px in the Spine, wrapping onto a second line, down to a 28px floor.
+
+### 28.3 The motion contract
+
+Unchanged from A103 and D38. The screens play one open and then rest. The
+countdown updates quietly; the 6px live dot is the only thing that breathes,
+on a four-second cycle. The advert crossfades over 240ms and does not restart
+when the advert list is unchanged.
+
+### 28.4 Source guards
+
+- `the_downtime_overlays_never_draw_a_placeholder` - none of the four downtime
+  overlays contains `--:--`, `'----'` or `"----"`.
+- `the_spine_narrow_list_shows_the_short_tag_and_never_a_full_name` - the
+  narrow row reads the short tag from the wire, draws no full-name cell, and
+  the wide row still draws the full-name cell.
+- The A103 guards stay: the shape budget (radius tokens paired with
+  `clip-path: inset(0 round …)`, no pointy-top polygon, the footer bar square),
+  the one accent job per frame, the layout attribute on the document element,
+  the round label and never the stage field, the footer with the current match
+  and the branding, the shared image gate and the image candidate chain.
+
+### 28.5 Retired-value purge map
+
+| Retired | Replaced by |
+|---|---|
+| the stretched column and card heights | the fitted card and the pinned NEXT-UP band |
+| the `--:--` and `----` placeholders | an empty when-cell that keeps the row height |
+| the names spread across the row | one centred match group with a fixed 24px name-to-score gap |
+| the ending text shrunk to fit | the text wrapping first, shrinking only for a single word |
+
+### 28.6 Verification
+
+Mechanical: `cargo fmt --all -- --check` (red only in two files owned by
+another lane), `cargo clippy --workspace --all-targets -- -D warnings`,
+`cargo test --workspace` and `git diff --check`. The overlay suite stands at
+70 tests. The frames have been captured in the browser at 1920x1080 and
+measured, but the OBS visual pass - the Spine geometry, the two-part bottom
+row, the Aperture's two columns, the board - remains outstanding.

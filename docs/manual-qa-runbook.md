@@ -6407,3 +6407,52 @@ files owned by another lane), `cargo clippy --workspace --all-targets -- -D
 warnings`, `cargo test --workspace` and `git diff --check` all passed. The
 release installer built. The frames have not been looked at in OBS, so the
 visual pass remains with the owner.
+### A105 - The downtime screens measured in a browser and rebuilt to fit
+
+Covers: the four downtime screens after the owner said they read as messy and
+disorganised with wrong placement and spacing.
+
+1. Build and install the release build, restart the app, and confirm the
+   overlay server answers on `127.0.0.1:3001`.
+2. Open `starting.html` in a browser at 1920x1080 and measure the Spine
+   column: the title at the top, the match list beneath it, and a NEXT-UP band
+   pinned to the column's bottom edge with no empty space between the list and
+   the band.
+3. Confirm the Spine column card has NO void: with one row, three rows and five
+   rows the content still fills the card, and the card's height follows its
+   content.
+4. Confirm every match row reads a real time or nothing at all - no `--:--`
+   and no `----` anywhere on the frame.
+5. Confirm the narrow list shows the two short team tags and the two logos, and
+   no full team name.
+6. Confirm the two teams in a row form ONE group - logo, tag, result, tag,
+   logo - centred in the field, with the time pinned to the far right.
+7. Confirm the countdown block under the column shows the digits and the live
+   dot and carries no label.
+8. Confirm the bottom strip under the video: the `UP NEXT` or `LIVE NOW` label
+   block, the current match with both logos, both names and the live score,
+   and the branding section with the tournament and sponsor logos.
+9. Confirm the strip hides cleanly when there is no current match and no
+   branding, and that each of its sections hides on its own.
+10. Open `starting.html?layout=aperture`: the title, the countdown, the current
+    match and the branding share ONE fitted card on the left with no void, and
+    the right column carries the heading and the rows only.
+11. Open `schedule.html`: the left card starts on the same top line as the
+    `Upcoming` heading and the list, and neither team name is cut off.
+12. Open `ending.html`: the text wraps onto a second line at its full size and
+    the card is centred with no void.
+13. Leave a screen on air for two minutes: only the live dot breathes, and the
+    advert crossfades over its rotation boundary without restarting from the
+    first frame.
+14. Switch to the Light theme and confirm every card, tile and rule repaints.
+15. Turn on reduced motion and confirm every screen still reads.
+16. Sweep the states: no schedule rows, one row, five rows, a long team name, a
+    missing logo, a completed match.
+17. Owner sign-off.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.**
+On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
+files owned by another lane), `cargo clippy --workspace --all-targets -- -D
+warnings`, `cargo test --workspace` and `git diff --check` all passed, and the
+four screens were opened in a browser at 1920x1080 and measured. The frames
+have not been looked at in OBS, so the visual pass remains with the owner.
