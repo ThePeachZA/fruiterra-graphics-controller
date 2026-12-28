@@ -77,7 +77,18 @@
       --fgc-warning: #f5b84b;
       --fgc-danger: #ef5b5b;
 
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
+
+      --fgc-space-1: 4px;
+      --fgc-space-2: 8px;
+      --fgc-space-3: 12px;
+      --fgc-space-4: 16px;
+
       --fgc-margin: 43px;
+      --fgc-footer-h: 96px;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -130,55 +141,57 @@
       opacity: 0;
     }
 
-    /* The Spine: a full-height left column with the advert slot centred to its right. */
+    .fgc-downtime__card {
+      display: contents;
+    }
+
     .fgc-downtime__column {
-      position: absolute;
-      left: var(--fgc-margin);
-      top: var(--fgc-margin);
-      width: 520px;
-      height: calc(100% - var(--fgc-margin) - var(--fgc-margin));
-      padding: 36px 35px 36px 36px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       min-height: 0;
-      background: var(--fgc-surface);
-      border-right: 1px solid var(--fgc-line-strong);
+      padding: var(--fgc-space-4) 20px;
+      color: var(--fgc-text);
     }
 
-    .fgc-downtime__slot {
+    /* The Spine: the column is a rounded card beside the advert frame, above the footer bar. */
+    html[data-layout="spine"] .fgc-downtime__column {
       position: absolute;
-      left: 603px;
-      top: calc((100% - 716.625px) / 2);
-      width: 1274px;
-      aspect-ratio: 16 / 9;
-      z-index: 1;
+      left: var(--fgc-margin);
+      top: var(--fgc-margin);
+      width: 520px;
+      height: calc(100% - var(--fgc-margin) - var(--fgc-footer-h) - var(--fgc-space-4));
+      background: var(--fgc-surface);
+      border-radius: var(--fgc-radius-md);
+      clip-path: inset(0 round var(--fgc-radius-md));
       overflow: hidden;
-      border: 1px solid var(--fgc-line-strong);
-      background: var(--fgc-surface-raised);
+      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
     }
 
-    .fgc-downtime__slot--empty {
-      display: none;
-    }
-
-    .fgc-downtime__identity {
+    .fgc-downtime__head {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--fgc-space-3);
       flex: 0 0 auto;
+      min-height: 62px;
+      padding: var(--fgc-space-2) var(--fgc-space-3);
+      background: var(--fgc-surface);
+      border-bottom: 1px solid var(--fgc-line);
     }
 
-    .fgc-downtime__mark {
-      display: block;
-      width: 40px;
-      height: 45px;
-      background: var(--fgc-text);
-      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    .fgc-downtime__wordmark {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgb(0 0 0 / 70%);
     }
 
     .fgc-downtime__title {
       max-width: 100%;
-      margin-top: 18px;
       color: var(--fgc-text);
       font-family: 'FGC Display Black', Arial, sans-serif;
       font-size: 64px;
@@ -198,7 +211,7 @@
       flex: 0 0 1px;
       width: 100%;
       height: 1px;
-      margin: 18px 0;
+      margin: var(--fgc-space-3) 0;
       background: var(--fgc-line);
     }
 
@@ -214,7 +227,7 @@
       max-width: 1180px;
       min-height: 0;
       margin: 0;
-      padding: 0;
+      padding: 0 var(--fgc-space-3);
       list-style: none;
     }
 
@@ -225,10 +238,10 @@
     .fgc-downtime__row {
       position: relative;
       display: grid;
-      grid-template-columns: 64px 20px minmax(0, 1fr) 46px 20px minmax(0, 1fr);
+      grid-template-columns: 64px 28px minmax(0, 1fr) 48px 28px minmax(0, 1fr);
       align-items: center;
-      column-gap: 8px;
-      height: 34px;
+      column-gap: var(--fgc-space-2);
+      height: 44px;
       padding: 0;
     }
 
@@ -240,10 +253,11 @@
     .fgc-downtime__row::after {
       content: '';
       position: absolute;
-      top: 6px;
-      bottom: 6px;
+      top: 8px;
+      bottom: 8px;
+      z-index: 1;
       width: 3px;
-      background: transparent;
+      pointer-events: none;
     }
 
     .fgc-downtime__row::before {
@@ -262,47 +276,78 @@
       align-items: flex-start;
       gap: 2px;
       min-width: 0;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-      line-height: 1;
       overflow: hidden;
-      white-space: nowrap;
     }
 
-    .fgc-downtime__row-time,
-    .fgc-downtime__row-date {
+    .fgc-downtime__row-date,
+    .fgc-downtime__row-time {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .fgc-downtime__row-date--hidden {
-      display: none;
-    }
-
-    .fgc-downtime__row-logo {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      padding: 3px;
-      overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      background: var(--fgc-surface-raised);
-      color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 9px;
-      letter-spacing: 0.02em;
+    .fgc-downtime__row-date {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.08em;
       line-height: 1;
       text-transform: uppercase;
     }
 
-    .fgc-downtime__row-logo img {
+    .fgc-downtime__row-date--hidden {
+      display: none;
+    }
+
+    .fgc-downtime__row-time {
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .fgc-downtime__row-logo,
+    .fgc-downtime__logo-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      overflow: hidden;
+      background: var(--fgc-surface-inverse);
+      color: var(--fgc-text-inverse);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .fgc-downtime__row-logo {
+      width: 28px;
+      height: 28px;
+      padding: var(--fgc-space-1);
+      font-size: 10px;
+    }
+
+    .fgc-downtime__logo-tile {
+      width: 48px;
+      height: 48px;
+      padding: 6px;
+      font-size: 14px;
+    }
+
+    .fgc-downtime__row-logo--monogram,
+    .fgc-downtime__logo-tile--monogram {
+      border: 1px solid rgb(238 242 248 / 18%);
+      background: var(--fgc-surface-muted);
+      color: var(--fgc-text);
+      text-align: center;
+    }
+
+    .fgc-downtime__row-logo img,
+    .fgc-downtime__logo-tile img {
       display: block;
       width: 100%;
       height: 100%;
@@ -313,7 +358,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 15px;
+      font-size: 18px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
@@ -328,10 +373,10 @@
       justify-content: center;
       justify-self: stretch;
       min-width: 0;
-      height: 20px;
-      padding: 0 4px;
+      height: 22px;
+      padding: 0 var(--fgc-space-2);
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
       font-size: 15px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
@@ -341,6 +386,7 @@
     }
 
     .fgc-downtime__row-score--final {
+      border-radius: var(--fgc-radius-sm);
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
     }
@@ -348,13 +394,13 @@
     .fgc-downtime__nextup {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--fgc-space-2);
       flex: 0 0 46px;
       width: 100%;
       height: 46px;
       min-width: 0;
       margin-top: auto;
-      padding: 0 12px;
+      padding: 0 var(--fgc-space-3);
       border-top: 1px solid var(--fgc-line);
       background: var(--fgc-surface-raised);
     }
@@ -366,7 +412,7 @@
     .fgc-downtime__nextup-team {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--fgc-space-2);
       min-width: 0;
     }
 
@@ -374,7 +420,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1;
       text-transform: uppercase;
       overflow: hidden;
@@ -396,7 +442,7 @@
       margin-left: auto;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 14px;
+      font-size: 16px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
@@ -405,9 +451,9 @@
 
     .fgc-downtime__clock {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: var(--fgc-space-2);
       flex: 0 0 auto;
-      gap: 10px;
       width: 100%;
       padding: 0;
       border: 0;
@@ -417,23 +463,12 @@
       display: none !important;
     }
 
-    .fgc-downtime__clock-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 16px;
-      letter-spacing: 0.22em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
     .fgc-downtime__live {
       display: block;
       flex: 0 0 6px;
       width: 6px;
       height: 6px;
+      border-radius: var(--fgc-radius-pill);
       background: radial-gradient(circle at center, var(--fgc-accent) 0 48%, transparent 52%);
       animation: fgcLiveBreathe 4s ease-in-out infinite alternate;
     }
@@ -445,6 +480,24 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
+    }
+
+    .fgc-downtime__slot {
+      position: absolute;
+      left: calc(var(--fgc-margin) + 520px + var(--fgc-space-3));
+      top: calc((100% - var(--fgc-footer-h) - 732.375px) / 2);
+      width: 1302px;
+      aspect-ratio: 16 / 9;
+      z-index: 1;
+      overflow: hidden;
+      border: 1px solid var(--fgc-line-strong);
+      border-radius: var(--fgc-radius-lg);
+      clip-path: inset(0 round var(--fgc-radius-lg));
+      background: var(--fgc-surface-raised);
+    }
+
+    .fgc-downtime__slot--empty {
+      display: none;
     }
 
     .fgc-downtime__media {
@@ -464,7 +517,136 @@
       animation: fgcAdvertOut 240ms var(--fgc-ease-out) both;
     }
 
-    /* The Aperture: one centred stack with the iris behind it. */
+    /* The footer bar: full-bleed, square-cornered, with the current match and the branding field. */
+    .fgc-downtime__footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--fgc-footer-h);
+      display: flex;
+      align-items: stretch;
+      background: var(--fgc-surface);
+      border-top: 1px solid var(--fgc-line);
+    }
+
+    .fgc-downtime__footer--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__current {
+      display: flex;
+      align-items: center;
+      gap: var(--fgc-space-3);
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 var(--fgc-margin);
+      background: var(--fgc-surface);
+    }
+
+    .fgc-downtime__current--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__current-name {
+      flex: 1 1 0;
+      min-width: 0;
+      color: var(--fgc-text);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-size: 24px;
+      line-height: 1;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fgc-downtime__current-name--home {
+      padding-left: var(--fgc-space-2);
+      border-left: 3px solid var(--fgc-current-home, transparent);
+      text-align: left;
+    }
+
+    .fgc-downtime__current-name--away {
+      padding-right: var(--fgc-space-2);
+      border-right: 3px solid var(--fgc-current-away, transparent);
+      text-align: right;
+    }
+
+    .fgc-downtime__current-score {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      min-width: 76px;
+      height: 48px;
+      padding: 0 var(--fgc-space-3);
+      border-radius: var(--fgc-radius-sm);
+      background: var(--fgc-surface-inverse);
+      color: var(--fgc-text-inverse);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-size: 38px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .fgc-downtime__branding {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--fgc-space-2);
+      flex: 0 0 auto;
+      padding: var(--fgc-space-2) 20px;
+      background: var(--fgc-surface-raised);
+      border-left: 1px solid var(--fgc-line);
+    }
+
+    .fgc-downtime__branding--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__branding-label {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .fgc-downtime__branding-logos {
+      display: flex;
+      align-items: center;
+      gap: var(--fgc-space-2);
+    }
+
+    .fgc-downtime__branding-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 132px;
+      height: 56px;
+      padding: var(--fgc-space-3);
+      overflow: hidden;
+      border: 1px solid var(--fgc-line);
+      background: var(--fgc-surface-raised);
+    }
+
+    .fgc-downtime__branding-tile--hidden {
+      display: none !important;
+    }
+
+    .fgc-downtime__branding-tile img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* The Aperture: one centred card with the iris behind it. */
     html[data-layout="aperture"] .fgc-downtime__slot {
       display: none;
     }
@@ -481,118 +663,77 @@
       padding: var(--fgc-margin);
     }
 
-    html[data-layout="aperture"] .fgc-downtime__column {
-      position: relative;
-      left: auto;
-      top: auto;
-      width: 100%;
-      height: auto;
-      max-width: 1180px;
-      padding: 0;
+    html[data-layout="aperture"] .fgc-downtime__card {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
+      width: 100%;
+      max-width: 1180px;
+      background: var(--fgc-surface-raised);
+      border: 1px solid var(--fgc-line);
+      border-radius: var(--fgc-radius-lg);
+      clip-path: inset(0 round var(--fgc-radius-lg));
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
+    }
+
+    html[data-layout="aperture"] .fgc-downtime__column {
+      position: relative;
+      width: 100%;
+      height: auto;
       background: transparent;
       border: 0;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__identity {
-      order: 1;
+    html[data-layout="aperture"] .fgc-downtime__head {
+      align-items: center;
+      text-align: center;
     }
 
     html[data-layout="aperture"] .fgc-downtime__title {
-      order: 2;
       width: 100%;
-      max-width: 1180px;
-      margin-top: 0;
       font-size: 76px;
       text-align: center;
     }
 
     html[data-layout="aperture"] .fgc-downtime__rule--first {
-      order: 3;
+      order: 2;
       margin: 0;
     }
 
     html[data-layout="aperture"] .fgc-downtime__clock {
-      order: 4;
+      order: 3;
+      justify-content: center;
       max-width: 1180px;
     }
 
     html[data-layout="aperture"] .fgc-downtime__rule--second {
-      order: 5;
+      order: 4;
       display: block;
       margin: 0;
     }
 
     html[data-layout="aperture"] .fgc-downtime__rows {
-      order: 6;
+      order: 5;
     }
 
     html[data-layout="aperture"] .fgc-downtime__nextup {
       display: none;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__clock-label {
-      justify-content: center;
+    html[data-layout="aperture"] .fgc-downtime__footer {
+      position: static;
+      height: auto;
+      min-height: var(--fgc-footer-h);
+      border-top: 1px solid var(--fgc-line);
+      background: var(--fgc-surface);
     }
 
-    html[data-layout="aperture"] .fgc-downtime__clock-value {
-      text-align: center;
+    html[data-layout="aperture"] .fgc-downtime__current {
+      padding: 0 20px;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__row {
-      grid-template-columns: 104px 28px minmax(0, 1fr) 64px 28px minmax(0, 1fr);
-      column-gap: 12px;
-      height: 56px;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row::before,
-    html[data-layout="aperture"] .fgc-downtime__row::after {
-      top: 8px;
-      bottom: 8px;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-when {
-      font-family: 'FGC Display', Arial, sans-serif;
-      font-size: 12px;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-date {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-time {
-      color: var(--fgc-text);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 20px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-      line-height: 1;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-logo {
-      width: 28px;
-      height: 28px;
-      padding: 5px;
-      font-size: 12px;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-name {
-      font-size: 20px;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__row-score {
-      height: 28px;
-      padding: 0 8px;
-      font-size: 20px;
+    html[data-layout="aperture"] .fgc-downtime__branding {
+      padding: var(--fgc-space-2) 20px;
     }
 
     @keyframes fgcColumnIn {
@@ -653,7 +794,7 @@
       animation: fgcIrisOpen 620ms var(--fgc-ease-out) both;
     }
 
-    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__column {
+    html[data-layout="aperture"] .fgc-downtime--enter .fgc-downtime__card {
       animation: fgcApertureIn 480ms var(--fgc-ease-out) 120ms both;
     }
 
@@ -799,32 +940,47 @@
       </svg>
     </div>
     <div class="fgc-downtime__frame">
-      <div class="fgc-downtime__column" id="downtime-column">
-        <div class="fgc-downtime__identity">
-          <span class="fgc-downtime__mark" aria-hidden="true"></span>
-        </div>
-        <div class="fgc-downtime__title" id="downtime-title"></div>
-        <div class="fgc-downtime__rule fgc-downtime__rule--first" aria-hidden="true"></div>
-        <ul class="fgc-downtime__rows fgc-downtime__rows--hidden" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
-        <div class="fgc-downtime__nextup fgc-downtime__nextup--hidden" id="downtime-nextup">
-          <div class="fgc-downtime__nextup-team">
-            <span class="fgc-downtime__row-logo" id="downtime-nextup-home-logo"></span>
-            <span class="fgc-downtime__nextup-name" id="downtime-nextup-home-name"></span>
+      <div class="fgc-downtime__card">
+        <div class="fgc-downtime__column" id="downtime-column">
+          <div class="fgc-downtime__head">
+            <div class="fgc-downtime__wordmark">FRUITERRA</div>
+            <div class="fgc-downtime__title" id="downtime-title"></div>
           </div>
-          <span class="fgc-downtime__nextup-vs">vs</span>
-          <div class="fgc-downtime__nextup-team">
-            <span class="fgc-downtime__row-logo" id="downtime-nextup-away-logo"></span>
-            <span class="fgc-downtime__nextup-name" id="downtime-nextup-away-name"></span>
+          <div class="fgc-downtime__rule fgc-downtime__rule--first" aria-hidden="true"></div>
+          <ul class="fgc-downtime__rows fgc-downtime__rows--hidden" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
+          <div class="fgc-downtime__nextup fgc-downtime__nextup--hidden" id="downtime-nextup">
+            <div class="fgc-downtime__nextup-team">
+              <span class="fgc-downtime__row-logo" id="downtime-nextup-home-logo"></span>
+              <span class="fgc-downtime__nextup-name" id="downtime-nextup-home-name"></span>
+            </div>
+            <span class="fgc-downtime__nextup-vs">vs</span>
+            <div class="fgc-downtime__nextup-team">
+              <span class="fgc-downtime__row-logo" id="downtime-nextup-away-logo"></span>
+              <span class="fgc-downtime__nextup-name" id="downtime-nextup-away-name"></span>
+            </div>
+            <span class="fgc-downtime__nextup-time" id="downtime-nextup-time"></span>
           </div>
-          <span class="fgc-downtime__nextup-time" id="downtime-nextup-time"></span>
-        </div>
-        <div class="fgc-downtime__rule fgc-downtime__rule--second" aria-hidden="true"></div>
-        <div class="fgc-downtime__clock fgc-downtime__clock--hidden" id="downtime-clock">
-          <div class="fgc-downtime__clock-label">
+          <div class="fgc-downtime__rule fgc-downtime__rule--second" aria-hidden="true"></div>
+          <div class="fgc-downtime__clock fgc-downtime__clock--hidden" id="downtime-clock">
             <span class="fgc-downtime__live" aria-hidden="true"></span>
-            <span id="downtime-clock-label">Starting in</span>
+            <div class="fgc-downtime__clock-value" id="downtime-clock-value" role="timer" aria-live="off">00:00</div>
           </div>
-          <div class="fgc-downtime__clock-value" id="downtime-clock-value" role="timer" aria-live="off">00:00</div>
+        </div>
+        <div class="fgc-downtime__footer fgc-downtime__footer--hidden" id="downtime-footer">
+          <div class="fgc-downtime__current fgc-downtime__current--hidden" id="downtime-current">
+            <span class="fgc-downtime__logo-tile" id="downtime-current-home-logo"></span>
+            <span class="fgc-downtime__current-name fgc-downtime__current-name--home" id="downtime-current-home-name"></span>
+            <span class="fgc-downtime__current-score" id="downtime-current-score">0 - 0</span>
+            <span class="fgc-downtime__current-name fgc-downtime__current-name--away" id="downtime-current-away-name"></span>
+            <span class="fgc-downtime__logo-tile" id="downtime-current-away-logo"></span>
+          </div>
+          <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding">
+            <div class="fgc-downtime__branding-label" id="downtime-branding-label">BROADCAST</div>
+            <div class="fgc-downtime__branding-logos">
+              <div class="fgc-downtime__branding-tile fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament"></div>
+              <div class="fgc-downtime__branding-tile fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor"></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
@@ -840,7 +996,6 @@
       const root = document.getElementById('downtime-root');
       const title = document.getElementById('downtime-title');
       const clock = document.getElementById('downtime-clock');
-      const clockLabel = document.getElementById('downtime-clock-label');
       const clockValue = document.getElementById('downtime-clock-value');
       const mediaSlot = document.getElementById('downtime-slot');
       const nextup = document.getElementById('downtime-nextup');
@@ -850,9 +1005,19 @@
       const nextupAwayName = document.getElementById('downtime-nextup-away-name');
       const nextupTime = document.getElementById('downtime-nextup-time');
       const rowsEl = document.getElementById('downtime-rows');
+      const footer = document.getElementById('downtime-footer');
+      const current = document.getElementById('downtime-current');
+      const currentHomeLogo = document.getElementById('downtime-current-home-logo');
+      const currentHomeName = document.getElementById('downtime-current-home-name');
+      const currentScore = document.getElementById('downtime-current-score');
+      const currentAwayName = document.getElementById('downtime-current-away-name');
+      const currentAwayLogo = document.getElementById('downtime-current-away-logo');
+      const branding = document.getElementById('downtime-branding');
+      const brandingLabel = document.getElementById('downtime-branding-label');
+      const brandingTournament = document.getElementById('downtime-branding-tournament');
+      const brandingSponsor = document.getElementById('downtime-branding-sponsor');
       const slotName = root.dataset.slot === 'intermission' ? 'intermission' : 'starting';
       const DEFAULT_TITLE = slotName === 'intermission' ? 'Be Right Back' : 'Starting Soon';
-      const CLOCK_LABEL = slotName === 'intermission' ? 'Back in' : 'Starting in';
       const urlLayout = normalizeLayout(query.get('layout'));
 
       const screen = {
@@ -892,20 +1057,42 @@
         node.classList.add(className);
       }
 
-      function safeAdvertUrl(url) {
-        if (typeof url !== 'string') return '';
-        const trimmed = url.trim();
-        return /^https?:\/\//i.test(trimmed) || /^\/media\//.test(trimmed) ? trimmed : '';
+      function prefersReducedMotion() {
+        return !!(
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
       }
 
-      function safeImageUrl(url) {
-        if (typeof url !== 'string') return '';
+      const FGC_APP_PATH = /^\/(assets|media)\//i;
+
+      function imageCandidates(url) {
+        if (typeof url !== 'string') return [];
         const value = url.trim();
-        const path = value.replace(/^https?:\/\/[^/]+/i, '');
-        if (/^data:image\//i.test(value) || /^\/(assets|media)\//i.test(path)) {
-          return value;
-        }
-        return '';
+        if (!value) return [];
+        if (/^data:image\//i.test(value)) return [value];
+        const absolute = /^https?:\/\//i.test(value);
+        const path = absolute ? value.replace(/^https?:\/\/[^/]+/i, '') : value;
+        if (!FGC_APP_PATH.test(path) && !/^\/fgc\/(assets|media)\//i.test(path)) return [];
+        const out = [];
+        const add = (candidate) => {
+          if (candidate && out.indexOf(candidate) === -1) out.push(candidate);
+        };
+        add(path);
+        if (path.indexOf('/fgc/') !== 0) add('/fgc' + path);
+        if (path.indexOf('/fgc/') === 0) add(path.slice(4));
+        if (absolute) add(value);
+        return out;
+      }
+
+      function advertCandidates(url) {
+        if (typeof url !== 'string') return [];
+        const value = url.trim();
+        if (!value) return [];
+        if (/^data:(?:image|video)\//i.test(value)) return [value];
+        const local = imageCandidates(value);
+        if (local.length) return local;
+        return /^https?:\/\//i.test(value) ? [value] : [];
       }
 
       function safeColor(value) {
@@ -926,7 +1113,8 @@
         const forced = normalizeLayout(screen.layoutField);
         if (forced) return forced;
         const adverts = Array.isArray(screen.adverts) ? screen.adverts : [];
-        const hasAdverts = screen.showAdverts === true && adverts.some((url) => safeAdvertUrl(url));
+        const hasAdverts =
+          screen.showAdverts === true && adverts.some((url) => advertCandidates(url).length > 0);
         return hasAdverts ? 'spine' : 'aperture';
       }
 
@@ -953,9 +1141,7 @@
           renderAdverts();
           return;
         }
-        const reducedMotion =
-          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!layoutReady || reducedMotion) {
+        if (!layoutReady || prefersReducedMotion()) {
           if (layoutTimer !== null) {
             clearTimeout(layoutTimer);
             layoutTimer = null;
@@ -978,7 +1164,8 @@
         }
       }
 
-      function makeMedia(src) {
+      function makeMedia(candidates) {
+        const src = candidates[0];
         const lower = src.split('?')[0].toLowerCase();
         const isVideo = /\.(mp4|webm)$/.test(lower);
         const media = document.createElement(isVideo ? 'video' : 'img');
@@ -993,32 +1180,40 @@
         } else {
           media.alt = '';
         }
+        let attempt = 0;
+        media.addEventListener('error', () => {
+          if (!media.isConnected) return;
+          attempt += 1;
+          if (attempt < candidates.length) {
+            media.src = candidates[attempt];
+            return;
+          }
+          media.remove();
+        });
         media.src = src;
         return media;
       }
 
-      function mountAdvert(src, crossfade) {
-        const media = makeMedia(src);
-        if (!crossfade) {
+      function mountAdvert(candidates, crossfade) {
+        const media = makeMedia(candidates);
+        const previous = mediaSlot.querySelector('.fgc-downtime__media');
+        if (!crossfade || !previous || prefersReducedMotion()) {
           mediaSlot.replaceChildren(media);
           return;
         }
-        const previous = mediaSlot.querySelector('.fgc-downtime__media');
         media.classList.add('fgc-downtime__media--in');
-        if (previous) {
-          previous.classList.remove('fgc-downtime__media--in');
-          previous.classList.add('fgc-downtime__media--out');
-          setTimeout(() => previous.remove(), 240);
-        }
+        previous.classList.remove('fgc-downtime__media--in');
+        previous.classList.add('fgc-downtime__media--out');
+        setTimeout(() => previous.remove(), 240);
         mediaSlot.appendChild(media);
       }
 
       function renderAdverts() {
         const raw = Array.isArray(screen.adverts) ? screen.adverts : [];
         const list = document.documentElement.dataset.layout === 'spine' && screen.showAdverts === true
-          ? raw.map(safeAdvertUrl).filter(Boolean)
+          ? raw.map(advertCandidates).filter((candidates) => candidates.length)
           : [];
-        const signature = list.join('\n');
+        const signature = list.map((candidates) => candidates[0]).join('\n');
         if (signature === advertSignature) return;
         stopRotation();
         advertSignature = signature;
@@ -1080,26 +1275,44 @@
         return row;
       }
 
+      function monogramClass(badge) {
+        return badge.classList.contains('fgc-downtime__logo-tile')
+          ? 'fgc-downtime__logo-tile--monogram'
+          : 'fgc-downtime__row-logo--monogram';
+      }
+
       function fillBadge(badge, url, name) {
-        const src = safeImageUrl(url);
-        if (src) {
-          if (badge.dataset.src === src) {
-            if (badge.querySelector('img') || badge.dataset.failed === src) return;
+        const candidates = imageCandidates(url);
+        const key = candidates[0] || '';
+        const mono = monogramClass(badge);
+        if (key) {
+          if (badge.dataset.src === key) {
+            if (badge.querySelector('img') || badge.dataset.failed === key) return;
           }
-          badge.dataset.src = src;
+          badge.dataset.src = key;
           delete badge.dataset.failed;
+          badge.classList.remove(mono);
           const img = document.createElement('img');
-          img.src = src;
+          let attempt = 0;
           img.alt = '';
           img.addEventListener('error', () => {
-            badge.dataset.failed = src;
+            if (!img.isConnected) return;
+            attempt += 1;
+            if (attempt < candidates.length) {
+              img.src = candidates[attempt];
+              return;
+            }
+            badge.dataset.failed = key;
             img.remove();
+            badge.classList.add(mono);
             badge.textContent = initials(name);
           });
+          img.src = candidates[0];
           badge.replaceChildren(img);
         } else {
           delete badge.dataset.src;
           delete badge.dataset.failed;
+          badge.classList.add(mono);
           badge.textContent = initials(name);
         }
       }
@@ -1157,6 +1370,7 @@
 
       function renderSchedule(data) {
         scheduleData = data && typeof data === 'object' ? data : null;
+        renderBranding(scheduleData);
         renderScheduleRows();
       }
 
@@ -1216,6 +1430,91 @@
         fillNextup(nextEntry, visible);
       }
 
+      function fillBrandTile(tile, url) {
+        const candidates = imageCandidates(url);
+        const key = candidates[0] || '';
+        const visible = Boolean(key);
+        tile.classList.toggle('fgc-downtime__branding-tile--hidden', !visible);
+        if (!visible) {
+          delete tile.dataset.src;
+          tile.replaceChildren();
+          return;
+        }
+        if (tile.dataset.src === key && tile.querySelector('img')) return;
+        tile.dataset.src = key;
+        const img = document.createElement('img');
+        let attempt = 0;
+        img.alt = '';
+        img.addEventListener('error', () => {
+          if (!img.isConnected) return;
+          attempt += 1;
+          if (attempt < candidates.length) {
+            img.src = candidates[attempt];
+            return;
+          }
+          delete tile.dataset.src;
+          tile.replaceChildren();
+          tile.classList.add('fgc-downtime__branding-tile--hidden');
+          syncBrandingVisibility();
+        });
+        img.src = candidates[0];
+        tile.replaceChildren(img);
+      }
+
+      function syncFooterVisibility() {
+        const showCurrent = !current.classList.contains('fgc-downtime__current--hidden');
+        const showBranding = !branding.classList.contains('fgc-downtime__branding--hidden');
+        footer.classList.toggle('fgc-downtime__footer--hidden', !showCurrent && !showBranding);
+      }
+
+      function syncBrandingVisibility() {
+        const hasTournament = !brandingTournament.classList.contains('fgc-downtime__branding-tile--hidden');
+        const hasSponsor = !brandingSponsor.classList.contains('fgc-downtime__branding-tile--hidden');
+        const visible = hasTournament || hasSponsor;
+        branding.classList.toggle('fgc-downtime__branding--hidden', !visible);
+        if (visible) {
+          brandingLabel.textContent = hasSponsor && !hasTournament ? 'OFFICIAL SPONSOR' : 'BROADCAST';
+        }
+        syncFooterVisibility();
+      }
+
+      function renderBranding(data) {
+        const payload = data && typeof data === 'object' ? data : {};
+        fillBrandTile(brandingTournament, payload.tournamentLogoUrl);
+        fillBrandTile(brandingSponsor, payload.watermarkLogoUrl);
+        syncBrandingVisibility();
+      }
+
+      function scoreNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0;
+      }
+
+      function renderScoreboard(data) {
+        if (!data || typeof data !== 'object') return;
+        const status = typeof data.status === 'string' ? data.status.toLowerCase() : '';
+        const teamA = data.teamA && typeof data.teamA === 'object' ? data.teamA : null;
+        const teamB = data.teamB && typeof data.teamB === 'object' ? data.teamB : null;
+        const visible = (status === 'live' || status === 'pre') && Boolean(teamA || teamB);
+        current.classList.toggle('fgc-downtime__current--hidden', !visible);
+        if (visible) {
+          const homeName = textValue(teamA && teamA.name) || textValue(teamA && teamA.tag) || 'TBD';
+          const awayName = textValue(teamB && teamB.name) || textValue(teamB && teamB.tag) || 'TBD';
+          fillBadge(currentHomeLogo, teamA && teamA.logoUrl, homeName);
+          fillBadge(currentAwayLogo, teamB && teamB.logoUrl, awayName);
+          currentHomeName.textContent = homeName;
+          currentAwayName.textContent = awayName;
+          currentScore.textContent = `${scoreNumber(data.scoreA)} - ${scoreNumber(data.scoreB)}`;
+          const homeColor = safeColor(teamA && teamA.color);
+          const awayColor = safeColor(teamB && teamB.color);
+          if (homeColor) current.style.setProperty('--fgc-current-home', homeColor);
+          else current.style.removeProperty('--fgc-current-home');
+          if (awayColor) current.style.setProperty('--fgc-current-away', awayColor);
+          else current.style.removeProperty('--fgc-current-away');
+        }
+        syncFooterVisibility();
+      }
+
       function nonNegativeInteger(input) {
         const number = Number(input);
         return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0;
@@ -1255,7 +1554,6 @@
 
         if (titleChanged) title.textContent = text;
         clock.classList.toggle('fgc-downtime__clock--hidden', !screen.showTimer);
-        clockLabel.textContent = CLOCK_LABEL;
         applyLayout(resolveLayout());
         if (titleChanged) replayClass(title, 'fgc-downtime__title--in');
       }
@@ -1297,6 +1595,7 @@
         if (data.type === 'init') {
           if (data.data && data.data.theme) applyTheme(data.data.theme);
           if (data.data && data.data.scheduleOverlay) renderSchedule(data.data.scheduleOverlay);
+          if (data.data && data.data.scoreboard) renderScoreboard(data.data.scoreboard);
           if (data.data && data.data.matchTimer) renderTimerValue(data.data.matchTimer);
           if (data.data && data.data.downtimeOverlay) {
             const nextScreen = data.data.downtimeOverlay[slotName];
@@ -1311,6 +1610,10 @@
         }
         if (data.type === 'scheduleOverlay') {
           renderSchedule(data.data);
+          return;
+        }
+        if (data.type === 'scoreboard') {
+          renderScoreboard(data.data);
           return;
         }
         if (data.type === 'matchTimer') {
@@ -1352,7 +1655,6 @@
       }
 
       title.textContent = DEFAULT_TITLE;
-      clockLabel.textContent = CLOCK_LABEL;
       if (document.fonts && document.fonts.load) {
         Promise.all([
           document.fonts.load('300 16px "FGC Display Light"'),

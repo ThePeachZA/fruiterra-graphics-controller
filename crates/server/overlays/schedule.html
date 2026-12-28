@@ -77,6 +77,11 @@
       --fgc-warning: #f5b84b;
       --fgc-danger: #ef5b5b;
 
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
+
       --fgc-space-1: 4px;
       --fgc-space-2: 8px;
       --fgc-space-3: 12px;
@@ -88,10 +93,6 @@
       --fgc-duration-reveal: 480ms;
       --fgc-duration-scene: 900ms;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-
-      --fgc-plate-dark: #0b0d12;
-      --fgc-ink-on-art: #eef2f8;
-      --fgc-hexagon: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     }
 
     *,
@@ -179,24 +180,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 24px;
+      gap: var(--fgc-space-4);
       max-width: 1180px;
       margin: 0 auto;
-    }
-
-    html[data-layout="aperture"] .fgc-schedule__column {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      width: 100%;
-      padding: 40px 48px;
-      border: 1px solid var(--fgc-line);
-      background: var(--fgc-surface);
-    }
-
-    html[data-layout="aperture"] .fgc-schedule__nextup {
-      display: none;
     }
 
     html[data-layout="spine"] .fgc-schedule__iris {
@@ -206,30 +192,50 @@
     html[data-layout="spine"] .fgc-schedule__stack {
       display: grid;
       grid-template-columns: 520px minmax(0, 1fr);
-      gap: 40px;
+      gap: var(--fgc-space-4);
       align-items: stretch;
     }
 
-    html[data-layout="spine"] .fgc-schedule__column {
+    /* The board is one rounded card: a surface header plate over the table. */
+    .fgc-schedule__column {
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 0;
       width: 100%;
-      height: 100%;
+      min-width: 0;
       min-height: 0;
-      padding: 36px 35px 36px 36px;
-      background: var(--fgc-surface);
-      border-right: 1px solid var(--fgc-line-strong);
+      background: var(--fgc-surface-raised);
+      border: 1px solid var(--fgc-line);
+      border-radius: var(--fgc-radius-lg);
+      clip-path: inset(0 round var(--fgc-radius-lg));
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
     }
 
-    .fgc-schedule__mark {
-      display: block;
+    html[data-layout="spine"] .fgc-schedule__column {
+      height: 100%;
+    }
+
+    .fgc-schedule__header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--fgc-space-2);
       flex: 0 0 auto;
-      width: 40px;
-      height: 45px;
-      background: var(--fgc-text);
-      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      min-height: 62px;
+      padding: var(--fgc-space-2) var(--fgc-space-3);
+      background: var(--fgc-surface);
+      border-bottom: 1px solid var(--fgc-line);
+    }
+
+    .fgc-schedule__wordmark {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgb(0 0 0 / 70%);
     }
 
     .fgc-schedule__heading {
@@ -240,10 +246,11 @@
       letter-spacing: 0.01em;
       line-height: 0.95;
       text-transform: uppercase;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     html[data-layout="spine"] .fgc-schedule__heading {
-      margin-top: 18px;
       font-size: 64px;
     }
 
@@ -257,44 +264,28 @@
       white-space: nowrap;
     }
 
-    html[data-layout="spine"] .fgc-schedule__count {
-      margin-top: 10px;
-    }
-
-    .fgc-schedule__rule {
-      display: block;
-      flex: 0 0 1px;
-      width: 100%;
-      height: 1px;
-      background: var(--fgc-line);
-    }
-
-    html[data-layout="spine"] .fgc-schedule__rule {
-      margin: 18px 0;
-    }
-
     .fgc-schedule__rows {
       display: flex;
       flex-direction: column;
       width: 100%;
       min-width: 0;
+      padding: 0 var(--fgc-space-3) var(--fgc-space-4);
     }
 
     .fgc-schedule__row {
       position: relative;
       display: grid;
-      grid-template-columns: 104px 28px minmax(0, 1fr) 64px 28px minmax(0, 1fr);
+      grid-template-columns: 104px 40px minmax(0, 1fr) 80px 40px minmax(0, 1fr);
       align-items: center;
-      column-gap: 12px;
+      column-gap: var(--fgc-space-2);
       width: 100%;
       height: 56px;
       padding: 0;
     }
 
     html[data-layout="spine"] .fgc-schedule__row {
-      grid-template-columns: 64px 20px minmax(0, 1fr) 46px 20px minmax(0, 1fr);
-      column-gap: 8px;
-      height: 34px;
+      grid-template-columns: 68px 28px minmax(0, 1fr) 56px 28px minmax(0, 1fr);
+      height: 44px;
     }
 
     .fgc-schedule__row + .fgc-schedule__row {
@@ -309,17 +300,11 @@
     .fgc-schedule__row::after {
       content: '';
       position: absolute;
-      top: 6px;
-      bottom: 6px;
+      top: 8px;
+      bottom: 8px;
       z-index: 1;
       width: 3px;
       pointer-events: none;
-    }
-
-    html[data-layout="aperture"] .fgc-schedule__row::before,
-    html[data-layout="aperture"] .fgc-schedule__row::after {
-      top: 8px;
-      bottom: 8px;
     }
 
     .fgc-schedule__row::before {
@@ -343,12 +328,13 @@
       align-items: flex-start;
       gap: 2px;
       min-width: 0;
+      overflow: hidden;
     }
 
     .fgc-schedule__time {
       color: var(--fgc-accent);
       font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 14px;
+      font-size: 20px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
@@ -359,11 +345,11 @@
 
     .fgc-schedule__date {
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.08em;
       line-height: 1;
+      text-transform: uppercase;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -373,47 +359,44 @@
       display: none;
     }
 
-    html[data-layout="aperture"] .fgc-schedule__time {
-      font-size: 20px;
+    html[data-layout="spine"] .fgc-schedule__time {
+      font-size: 18px;
     }
 
-    html[data-layout="aperture"] .fgc-schedule__date {
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+    html[data-layout="spine"] .fgc-schedule__date {
+      font-size: 16px;
     }
 
     .fgc-schedule__logo {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
-      padding: 3px;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      padding: 6px;
       overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      background: var(--fgc-surface-raised);
-      color: var(--fgc-text);
+      background: var(--fgc-surface-inverse);
+      color: var(--fgc-text-inverse);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 9px;
-      letter-spacing: 0.02em;
+      font-size: 12px;
+      letter-spacing: 0.08em;
       line-height: 1;
       text-transform: uppercase;
     }
 
-    html[data-layout="aperture"] .fgc-schedule__logo {
+    html[data-layout="spine"] .fgc-schedule__row .fgc-schedule__logo {
       width: 28px;
       height: 28px;
-      padding: 5px;
-      font-size: 12px;
+      padding: var(--fgc-space-1);
+      font-size: 10px;
     }
 
     .fgc-schedule__logo--large {
       width: 120px;
       height: 120px;
-      padding: 24px;
-      font-size: 36px;
+      padding: 18px;
+      font-size: 34px;
     }
 
     .fgc-schedule__logo img {
@@ -424,6 +407,8 @@
     }
 
     .fgc-schedule__logo--monogram {
+      border: 1px solid rgb(238 242 248 / 18%);
+      background: var(--fgc-surface-muted);
       color: var(--fgc-text);
       text-align: center;
     }
@@ -432,7 +417,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 15px;
+      font-size: 22px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
@@ -441,8 +426,8 @@
       white-space: nowrap;
     }
 
-    html[data-layout="aperture"] .fgc-schedule__name {
-      font-size: 20px;
+    html[data-layout="spine"] .fgc-schedule__row .fgc-schedule__name {
+      font-size: 18px;
     }
 
     .fgc-schedule__score {
@@ -451,11 +436,11 @@
       justify-content: center;
       justify-self: stretch;
       min-width: 0;
-      height: 20px;
-      padding: 0 4px;
+      height: 26px;
+      padding: 0 var(--fgc-space-2);
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 15px;
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-size: 18px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
@@ -463,29 +448,33 @@
       white-space: nowrap;
     }
 
-    html[data-layout="aperture"] .fgc-schedule__score {
-      height: 28px;
-      padding: 0 8px;
-      font-size: 20px;
+    html[data-layout="spine"] .fgc-schedule__row .fgc-schedule__score {
+      height: 22px;
+      font-size: 15px;
     }
 
     .fgc-schedule__score--final {
+      border-radius: var(--fgc-radius-sm);
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
     }
 
+    /* The Spine's next-up panel is a card too, beside the board. */
     .fgc-schedule__nextup {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 32px;
+      gap: var(--fgc-margin);
       min-width: 0;
       height: 100%;
-      padding: 48px;
+      padding: var(--fgc-margin);
       overflow: hidden;
       border: 1px solid var(--fgc-line);
       background: var(--fgc-surface-raised);
+      border-radius: var(--fgc-radius-lg);
+      clip-path: inset(0 round var(--fgc-radius-lg));
+      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
     }
 
     .fgc-schedule__nextup--hidden {
@@ -496,7 +485,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 48px;
+      gap: var(--fgc-margin);
       max-width: 100%;
       min-width: 0;
     }
@@ -505,7 +494,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: var(--fgc-space-4);
       min-width: 0;
       max-width: 340px;
     }
@@ -529,9 +518,10 @@
       justify-content: center;
       flex: 0 0 auto;
       min-width: 88px;
-      padding: 8px 16px;
+      height: 48px;
+      padding: 0 var(--fgc-space-3);
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
       font-size: 32px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
@@ -540,6 +530,7 @@
     }
 
     .fgc-schedule__nextup-score--final {
+      border-radius: var(--fgc-radius-sm);
       background: var(--fgc-surface-inverse);
       color: var(--fgc-text-inverse);
     }
@@ -553,6 +544,10 @@
       line-height: 1;
       text-align: center;
       white-space: nowrap;
+    }
+
+    html[data-layout="aperture"] .fgc-schedule__nextup {
+      display: none;
     }
 
     html[data-layout="aperture"] .fgc-schedule--open .fgc-schedule__iris {
@@ -712,10 +707,11 @@
     </div>
     <div class="fgc-schedule__stack">
       <div class="fgc-schedule__column" id="schedule-column">
-        <span class="fgc-schedule__mark" aria-hidden="true"></span>
-        <h1 class="fgc-schedule__heading">Upcoming</h1>
-        <div class="fgc-schedule__count" id="schedule-count"></div>
-        <span class="fgc-schedule__rule" aria-hidden="true"></span>
+        <div class="fgc-schedule__header">
+          <div class="fgc-schedule__wordmark">FRUITERRA</div>
+          <h1 class="fgc-schedule__heading">Upcoming</h1>
+          <div class="fgc-schedule__count" id="schedule-count"></div>
+        </div>
         <div class="fgc-schedule__rows" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
       </div>
       <div class="fgc-schedule__nextup fgc-schedule__nextup--hidden" id="schedule-nextup">
@@ -777,14 +773,25 @@
         return node;
       }
 
-      function safeImageUrl(url) {
-        if (typeof url !== 'string') return '';
+      const FGC_APP_PATH = /^\/(assets|media)\//i;
+
+      function imageCandidates(url) {
+        if (typeof url !== 'string') return [];
         const value = url.trim();
-        const path = value.replace(/^https?:\/\/[^/]+/i, '');
-        if (/^data:image\//i.test(value) || /^\/(assets|media)\//i.test(path)) {
-          return value;
-        }
-        return '';
+        if (!value) return [];
+        if (/^data:image\//i.test(value)) return [value];
+        const absolute = /^https?:\/\//i.test(value);
+        const path = absolute ? value.replace(/^https?:\/\/[^/]+/i, '') : value;
+        if (!FGC_APP_PATH.test(path) && !/^\/fgc\/(assets|media)\//i.test(path)) return [];
+        const out = [];
+        const add = (candidate) => {
+          if (candidate && out.indexOf(candidate) === -1) out.push(candidate);
+        };
+        add(path);
+        if (path.indexOf('/fgc/') !== 0) add('/fgc' + path);
+        if (path.indexOf('/fgc/') === 0) add(path.slice(4));
+        if (absolute) add(value);
+        return out;
       }
 
       function safeColor(value) {
@@ -830,23 +837,31 @@
       }
 
       function fillLogo(badge, url, name) {
-        const src = safeImageUrl(url);
-        if (src) {
-          if (badge.dataset.src === src) {
-            if (badge.querySelector('img') || badge.dataset.failed === src) return;
+        const candidates = imageCandidates(url);
+        const key = candidates[0] || '';
+        if (key) {
+          if (badge.dataset.src === key) {
+            if (badge.querySelector('img') || badge.dataset.failed === key) return;
           }
-          badge.dataset.src = src;
+          badge.dataset.src = key;
           delete badge.dataset.failed;
           badge.classList.remove('fgc-schedule__logo--monogram');
           const img = document.createElement('img');
-          img.src = src;
+          let attempt = 0;
           img.alt = '';
           img.addEventListener('error', () => {
-            badge.dataset.failed = src;
+            if (!img.isConnected) return;
+            attempt += 1;
+            if (attempt < candidates.length) {
+              img.src = candidates[attempt];
+              return;
+            }
+            badge.dataset.failed = key;
             img.remove();
             badge.classList.add('fgc-schedule__logo--monogram');
             badge.textContent = initials(name);
           });
+          img.src = candidates[0];
           badge.replaceChildren(img);
         } else {
           delete badge.dataset.src;
@@ -868,8 +883,8 @@
           String(entry.homeAbbr || ''),
           String(entry.away || ''),
           String(entry.awayAbbr || ''),
-          safeImageUrl(entry.homeLogo),
-          safeImageUrl(entry.awayLogo),
+          imageCandidates(entry.homeLogo)[0] || '',
+          imageCandidates(entry.awayLogo)[0] || '',
           safeColor(entry.homeColor),
           safeColor(entry.awayColor),
           String(entry.scoreText || ''),
@@ -948,7 +963,7 @@
         nextupScore.classList.toggle('fgc-schedule__nextup-score--final', completed);
         const time = textValue(entry.time) || '--:--';
         const date = showDate ? textValue(entry.date) : '';
-        nextupWhen.textContent = date ? `${date} · ${time}` : time;
+        nextupWhen.textContent = date ? `${date} ${time}` : time;
       }
 
       function replayOpen() {

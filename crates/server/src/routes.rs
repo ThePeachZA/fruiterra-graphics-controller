@@ -40,6 +40,16 @@ pub(crate) fn router(shared: Arc<SharedState>) -> Router {
         .route("/assets/fonts/{name}", get(font))
         .route("/assets/{file}", get(asset))
         .route("/media/{slot}/{file}", get(media))
+        // Aliases for the remote-access path. When Tailscale Serve proxies
+        // `https://<host>/fgc/...` it forwards to `http://127.0.0.1:<port>/...`
+        // with the prefix stripped, but a viewer that loaded the overlay from a
+        // loopback or LAN address still receives asset URLs carrying that
+        // prefix, because the app reports one base URL for every client. These
+        // aliases let the same URL resolve on every access point.
+        .route("/fgc/assets/fonts/{name}", get(font))
+        .route("/fgc/assets/{file}", get(asset))
+        .route("/fgc/media/{slot}/{file}", get(media))
+        .route("/fgc/overlays/{file}", get(overlay))
         .layer(CorsLayer::permissive())
         .with_state(Arc::clone(&shared));
     let control = Router::new()

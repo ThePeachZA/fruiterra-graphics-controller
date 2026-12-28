@@ -178,16 +178,22 @@ pub struct ScheduleOverlayDto {
     pub full_names: bool,
     /// Visible match rows, at most five.
     pub matches: Vec<ScheduleOverlayMatchDto>,
+    /// Tournament logo URL, or `null` when none is configured.
+    pub tournament_logo_url: Option<String>,
+    /// Watermark logo URL, or `null`.
+    pub watermark_logo_url: Option<String>,
 }
 
 impl ScheduleOverlayDto {
-    /// Creates a schedule-overlay payload.
+    /// Creates a schedule-overlay payload without logos.
     #[must_use]
     pub fn new(show_date: bool, full_names: bool, matches: Vec<ScheduleOverlayMatchDto>) -> Self {
         Self {
             show_date,
             full_names,
             matches,
+            tournament_logo_url: None,
+            watermark_logo_url: None,
         }
     }
 }

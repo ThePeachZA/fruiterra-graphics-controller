@@ -5,7 +5,7 @@ mod support;
 use fgc_core::{
     AssetId, MatchId, ScheduleMatch, ScheduleOverride, ScheduleWinner, Team, TeamId, Tournament,
 };
-use fgc_protocol::{SCHEDULE_OVERLAY_SECTION, schedule_overlay_for_state};
+use fgc_protocol::{Projector, SCHEDULE_OVERLAY_SECTION, schedule_overlay_for_state};
 use serde_json::json;
 
 fn second_team() -> Team {
@@ -282,4 +282,46 @@ fn bracket_order_reorders_bracket_fixtures() {
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].home, "Charlie");
     assert_eq!(rows[1].home, "Alpha");
+}
+
+#[test]
+fn schedule_overlay_has_null_tournament_logo_when_unset() {
+    let mut state = support::fixture_state();
+    state.settings.display.tournament_logo = None;
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(message.data.tournament_logo_url, None);
+}
+
+#[test]
+fn schedule_overlay_resolves_configured_tournament_logo() {
+    let state = support::fixture_state();
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(
+        message.data.tournament_logo_url.as_deref(),
+        Some(format!("http://127.0.0.1:3001/assets/{}.png", support::hash(0x12)).as_str())
+    );
+}
+
+#[test]
+fn schedule_overlay_watermark_falls_back_like_scoreboard() {
+    let state = support::fixture_state();
+    let catalog = support::fixture_catalog();
+    let resolver = support::resolver();
+    let projector = Projector::new(&state, &catalog, &resolver);
+    let scoreboard = projector.scoreboard(state.current_match.as_ref().expect("fixture match"));
+
+    let message = schedule_overlay_for_state(&state, &catalog, &resolver);
+    let expected = format!("http://127.0.0.1:3001/assets/{}.png", support::hash(0x13));
+    assert_eq!(
+        message.data.watermark_logo_url.as_deref(),
+        Some(expected.as_str())
+    );
+    assert_eq!(
+        message.data.watermark_logo_url,
+        scoreboard.watermark_logo_url
+    );
 }

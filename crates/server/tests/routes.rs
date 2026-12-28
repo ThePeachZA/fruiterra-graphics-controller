@@ -488,3 +488,50 @@ async fn serves_local_advert_folders_with_no_store_and_rejects_escapes() {
 
     handle.stop().await.expect("stop");
 }
+
+/// The remote-access path serves the overlays and their assets under `/fgc`.
+///
+/// Tailscale Serve proxies `https://<host>/fgc/...` to the local server with
+/// the prefix stripped, but the app reports one base URL to every client, so
+/// an observer on loopback or the LAN receives asset URLs that still carry the
+/// prefix. The local server answers the prefixed paths too, so the same URL
+/// resolves on every access point.
+#[tokio::test]
+async fn serves_assets_and_media_under_the_remote_access_prefix() {
+    let (handle, base_url) = start(ServerConfig::new(0));
+    let client = client();
+    let asset = peach();
+
+    let prefixed = client
+        .get(format!(
+            "{base_url}/fgc/assets/{}.{}",
+            asset.hash, asset.ext
+        ))
+        .send()
+        .await
+        .expect("prefixed asset request");
+    assert_eq!(prefixed.status(), StatusCode::OK);
+    assert_eq!(
+        prefixed
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("image/png")
+    );
+
+    let font = client
+        .get(format!("{base_url}/fgc/assets/fonts/archivo-400.woff2"))
+        .send()
+        .await
+        .expect("prefixed font request");
+    assert_eq!(font.status(), StatusCode::OK);
+
+    let overlay = client
+        .get(format!("{base_url}/fgc/overlays/ending.html"))
+        .send()
+        .await
+        .expect("prefixed overlay request");
+    assert_eq!(overlay.status(), StatusCode::OK);
+
+    handle.stop().await.expect("stop");
+}

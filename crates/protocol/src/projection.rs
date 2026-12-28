@@ -119,13 +119,7 @@ impl<'a> Projector<'a> {
             map_pool: match_state.map_pool.clone(),
             map_pool_data: self.map_pool_data(match_state, logo_a.as_deref(), logo_b.as_deref()),
             casters_data: casters.casters_data,
-            tournament_logo_url: self
-                .state
-                .settings
-                .display
-                .tournament_logo
-                .as_ref()
-                .and_then(|id| self.resolve(id)),
+            tournament_logo_url: tournament_logo_url(self.state, self.catalog, self.resolver),
             watermark_logo_url: self.watermark_logo_url(),
             team_colors_enabled: self.state.settings.display.team_colors_enabled,
             team_abbreviations: self.state.settings.display.team_abbreviations,
@@ -287,24 +281,8 @@ impl<'a> Projector<'a> {
     }
 
     /// Watermark URL, falling back to the bundled `Peach` logo.
-    ///
-    /// The fallback only applies when no watermark is configured or the
-    /// configured asset is missing; a configured asset whose bytes are
-    /// unavailable resolves to `null`, matching the original.
     fn watermark_logo_url(&self) -> Option<String> {
-        match self.state.settings.display.watermark_logo.as_ref() {
-            Some(id) => match self.catalog.get(id) {
-                Some(asset) => self.resolver.url(asset),
-                None => self.default_watermark_url(),
-            },
-            None => self.default_watermark_url(),
-        }
-    }
-
-    fn default_watermark_url(&self) -> Option<String> {
-        self.catalog
-            .find_exact(AssetCategory::Logo, DEFAULT_WATERMARK_NAME)
-            .and_then(|asset| self.resolver.url(asset))
+        resolve_watermark_logo_url(self.state, self.catalog, self.resolver)
     }
 
     fn players(&self, team: Option<&Team>) -> Vec<PlayerDto> {
@@ -639,6 +617,49 @@ impl<'a> Projector<'a> {
         }
         icons
     }
+}
+
+/// Resolves the configured tournament logo without a fallback.
+fn tournament_logo_url(
+    state: &AppState,
+    catalog: &AssetCatalog,
+    resolver: &dyn AssetUrlResolver,
+) -> Option<String> {
+    state
+        .settings
+        .display
+        .tournament_logo
+        .as_ref()
+        .and_then(|id| catalog.get(id))
+        .and_then(|asset| resolver.url(asset))
+}
+
+/// Watermark URL, falling back to the bundled `Peach` logo.
+///
+/// The fallback only applies when no watermark is configured or the
+/// configured asset is missing; a configured asset whose bytes are
+/// unavailable resolves to `null`, matching the original.
+fn resolve_watermark_logo_url(
+    state: &AppState,
+    catalog: &AssetCatalog,
+    resolver: &dyn AssetUrlResolver,
+) -> Option<String> {
+    match state.settings.display.watermark_logo.as_ref() {
+        Some(id) => match catalog.get(id) {
+            Some(asset) => resolver.url(asset),
+            None => default_watermark_url(catalog, resolver),
+        },
+        None => default_watermark_url(catalog, resolver),
+    }
+}
+
+fn default_watermark_url(
+    catalog: &AssetCatalog,
+    resolver: &dyn AssetUrlResolver,
+) -> Option<String> {
+    catalog
+        .find_exact(AssetCategory::Logo, DEFAULT_WATERMARK_NAME)
+        .and_then(|asset| resolver.url(asset))
 }
 
 /// Derived or manual scores, with draws ignored.
@@ -1055,7 +1076,11 @@ pub fn schedule_overlay_for_state(
 
     Message::new(
         SCHEDULE_OVERLAY_SECTION,
-        ScheduleOverlayDto::new(schedule.show_date, schedule.full_names, rows),
+        ScheduleOverlayDto {
+            tournament_logo_url: tournament_logo_url(state, catalog, resolver),
+            watermark_logo_url: resolve_watermark_logo_url(state, catalog, resolver),
+            ..ScheduleOverlayDto::new(schedule.show_date, schedule.full_names, rows)
+        },
     )
 }
 

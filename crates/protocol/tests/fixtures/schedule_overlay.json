@@ -3,6 +3,8 @@
   "data": {
     "showDate": true,
     "fullNames": true,
+    "tournamentLogoUrl": null,
+    "watermarkLogoUrl": null,
     "matches": [
       {
         "time": "19:00",

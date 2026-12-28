@@ -99,6 +99,7 @@ const OVERLAYS: [OverlaySpec; 13] = [
             "'downtimeOverlay'",
             "'matchTimer'",
             "'scheduleOverlay'",
+            "'scoreboard'",
         ],
     },
     OverlaySpec {
@@ -110,6 +111,7 @@ const OVERLAYS: [OverlaySpec; 13] = [
             "'downtimeOverlay'",
             "'matchTimer'",
             "'scheduleOverlay'",
+            "'scoreboard'",
         ],
     },
 ];
@@ -2592,20 +2594,6 @@ fn keyframe_properties(text: &str) -> Vec<(String, String)> {
     properties
 }
 
-/// Returns the selector of every rule that clips its element.
-fn clipped_selectors(text: &str) -> Vec<String> {
-    let mut selectors = Vec::new();
-    let mut rest = text;
-    while let Some(index) = rest.find("clip-path") {
-        let head = &rest[..index];
-        let open = head.rfind('{').unwrap_or(0);
-        let close = head[..open].rfind('}').map(|i| i + 1).unwrap_or(0);
-        selectors.push(head[close..open].trim().to_owned());
-        rest = &rest[index + "clip-path".len()..];
-    }
-    selectors
-}
-
 #[test]
 fn the_downtime_overlays_only_ever_animate_transform_and_opacity() {
     for file in DOWNTIME_SCREENS {
@@ -2621,17 +2609,42 @@ fn the_downtime_overlays_only_ever_animate_transform_and_opacity() {
 
 #[test]
 fn the_downtime_overlays_keep_the_shape_budget() {
+    // One shape language: rounded cards, clipped to match. The footer bar stays
+    // square-cornered and full-bleed, so it declares no radius at all.
+    let radius_tokens = [
+        "var(--fgc-radius-sm)",
+        "var(--fgc-radius-md)",
+        "var(--fgc-radius-lg)",
+        "var(--fgc-radius-pill)",
+    ];
     for file in DOWNTIME_SCREENS {
         let text = overlay_text(file);
-        assert!(
-            !text.contains("border-radius"),
-            "{file} should keep every plate square-cornered"
-        );
-        for selector in clipped_selectors(&text) {
+
+        let mut rest = text.as_str();
+        while let Some(index) = rest.find("border-radius:") {
+            let tail = &rest[index + "border-radius:".len()..];
+            let value = tail.split(';').next().unwrap_or("").trim();
             assert!(
-                selector.contains("mark") || selector.contains("iris"),
-                "{file} should only clip the identity mark or the aperture, not {selector}"
+                radius_tokens.contains(&value),
+                "{file} should round with a radius token, found border-radius: {value}"
             );
+            rest = tail;
+        }
+
+        assert!(
+            !text.contains("clip-path: polygon(") && !text.contains("polygon(50% 0%"),
+            "{file} must not draw the pointy-top hexagon clip shape any more"
+        );
+
+        let mut rest = text.as_str();
+        while let Some(index) = rest.find("clip-path:") {
+            let tail = &rest[index + "clip-path:".len()..];
+            let value = tail.split(';').next().unwrap_or("").trim();
+            assert!(
+                value.starts_with("inset(0 round "),
+                "{file} should clip every rounded shape with inset(0 round …), found clip-path: {value}"
+            );
+            rest = tail;
         }
     }
 }
@@ -2750,26 +2763,6 @@ fn rule_body<'a>(text: &'a str, selector: &str) -> Option<&'a str> {
 
 #[test]
 fn the_downtime_overlays_keep_one_accent_job() {
-    // The identity mark is a shape, never a colour signal.
-    let marks = [
-        ("ending.html", ".ending__mark"),
-        ("schedule.html", ".fgc-schedule__mark"),
-        ("starting.html", ".fgc-downtime__mark"),
-        ("intermission.html", ".fgc-downtime__mark"),
-    ];
-    for (file, selector) in marks {
-        let text = overlay_text(file);
-        let mark = rule_body(&text, selector).expect("the identity mark rule");
-        assert!(
-            !mark.contains("--fgc-accent"),
-            "{file} must not colour the identity mark with the accent"
-        );
-        assert!(
-            mark.contains("--fgc-text"),
-            "{file} should draw the identity mark in the neutral text colour"
-        );
-    }
-
     // The ending card has no live state to signal, so it carries no accent at all.
     let ending_text = overlay_text("ending.html");
     let ending = after_first_root(&ending_text);
@@ -2777,6 +2770,28 @@ fn the_downtime_overlays_keep_one_accent_job() {
         !ending.contains("--fgc-accent"),
         "the ending card must not use the accent colour"
     );
+
+    // The break screens carry the accent only on the countdown value and its live dot.
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        let body = after_first_root(&text);
+        assert_eq!(
+            body.matches("--fgc-accent").count(),
+            2,
+            "{file} should use the accent only for the countdown value and the live dot"
+        );
+        let value_rule =
+            rule_body(body, ".fgc-downtime__clock-value").expect("the countdown value rule");
+        assert!(
+            value_rule.contains("--fgc-accent"),
+            "{file} should colour the countdown value with the accent"
+        );
+        let live_rule = rule_body(body, ".fgc-downtime__live").expect("the live dot rule");
+        assert!(
+            live_rule.contains("--fgc-accent"),
+            "{file} should colour the live dot with the accent"
+        );
+    }
 
     // The schedule board has exactly one accent job: the row times.
     let schedule_text = overlay_text("schedule.html");
@@ -2812,29 +2827,6 @@ fn the_downtime_overlays_set_the_layout_on_the_document_element() {
         assert!(
             writes_to_the_document,
             "{file} must write the resolved layout onto the document element"
-        );
-    }
-}
-
-#[test]
-fn the_downtime_overlays_share_one_identity_mark() {
-    // One hexagon, one scale: the mark must read the same on all four screens.
-    let marks = [
-        ("ending.html", ".ending__mark"),
-        ("schedule.html", ".fgc-schedule__mark"),
-        ("starting.html", ".fgc-downtime__mark"),
-        ("intermission.html", ".fgc-downtime__mark"),
-    ];
-    for (file, selector) in marks {
-        let text = overlay_text(file);
-        let mark = rule_body(&text, selector).expect("the identity mark rule");
-        assert!(
-            mark.contains("40px"),
-            "{file} should draw the identity mark 40px wide"
-        );
-        assert!(
-            mark.contains("45px"),
-            "{file} should draw the identity mark 45px tall"
         );
     }
 }
@@ -3013,30 +3005,192 @@ fn function_body<'a>(text: &'a str, name: &str) -> &'a str {
 }
 
 #[test]
+fn the_break_screens_carry_a_footer_with_the_current_match_and_branding() {
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        let body = style_block(&text);
+
+        assert!(
+            text.contains("__footer"),
+            "{file} should render the footer bar block"
+        );
+        assert!(
+            text.contains("__branding"),
+            "{file} should render a dedicated branding block in the footer"
+        );
+        assert!(
+            text.contains("fgc-downtime__current") && text.contains("fgc-downtime__current-score"),
+            "{file} should render the current match beside the branding block"
+        );
+        assert!(
+            text.contains("fgc-downtime__branding-label"),
+            "{file} should label the branding block"
+        );
+        assert!(
+            text.contains("downtime-branding-tournament")
+                && text.contains("downtime-branding-sponsor"),
+            "{file} should give the tournament and sponsor logos their own tiles"
+        );
+
+        // The footer bar is square-cornered; the cards are rounded.
+        let footer_rule = rule_body(body, ".fgc-downtime__footer {").expect("the footer bar rule");
+        assert!(
+            !footer_rule.contains("border-radius"),
+            "{file} should keep the full-bleed footer bar square-cornered"
+        );
+
+        // The branding block is filled from the scheduleOverlay payload.
+        assert!(
+            text.contains("tournamentLogoUrl") && text.contains("watermarkLogoUrl"),
+            "{file} should read both branding logos from the scheduleOverlay payload"
+        );
+        assert!(
+            text.contains("function renderScoreboard(data)") && text.contains("data.teamA"),
+            "{file} should read the current match from the scoreboard frame"
+        );
+        assert!(
+            text.contains("status === 'live' || status === 'pre'"),
+            "{file} should only show the current match while the scoreboard is live or pre"
+        );
+        assert!(
+            text.contains("'OFFICIAL SPONSOR'") && text.contains("'BROADCAST'"),
+            "{file} should label the branding block by which logos are present"
+        );
+    }
+}
+
+#[test]
 fn schedule_overlays_share_one_image_gate() {
     let mut shared: Option<String> = None;
     for file in ["starting.html", "intermission.html", "schedule.html"] {
         let text = overlay_text(file);
-        let body = function_body(&text, "safeImageUrl");
+        let body = function_body(&text, "imageCandidates");
+        let body_open = text
+            .find("function imageCandidates(")
+            .expect("the image gate should be defined");
+        let body_open = body_open
+            + text[body_open..]
+                .find('{')
+                .expect("the image gate should have a body");
+        let gate_start = text
+            .find("const FGC_APP_PATH")
+            .expect("the image gate should declare the app route pattern");
+        let gate = &text[gate_start..body_open + body.len()];
+
         assert!(
-            body.contains(r"/^\/(assets|media)\//") && body.contains(r"data:image\/"),
-            "{file} should accept relative or absolute asset and media paths and data images"
+            gate.contains(r"const FGC_APP_PATH = /^\/(assets|media)\//i;"),
+            "{file} should gate logos on the app's own /assets/ and /media/ routes"
+        );
+        let data_return = body
+            .find(r"if (/^data:image\//i.test(value)) return [value];")
+            .expect("the image gate should accept inline data images");
+        assert!(
+            body.contains(r"FGC_APP_PATH.test(path)")
+                && body.contains(
+                    r"if (!FGC_APP_PATH.test(path) && !/^\/fgc\/(assets|media)\//i.test(path)) return [];"
+                ),
+            "{file} should reject a path that is neither /assets/ nor /media/"
+        );
+        let gate_check = body
+            .find("if (!FGC_APP_PATH.test(path)")
+            .expect("the image gate should check the app route");
+        let absolute_add = body
+            .find("if (absolute) add(value);")
+            .expect("the absolute URL should be the last-resort candidate");
+        assert!(
+            data_return < gate_check && gate_check < absolute_add,
+            "{file} should accept data images and nothing else before the route gate, and only offer the absolute URL after it"
+        );
+        assert_eq!(
+            body.matches("return [value];").count(),
+            1,
+            "{file} must not accept any remote URL for team, tournament or sponsor logos"
         );
         assert!(
-            !body.contains(r"/^https?:\/\//i.test("),
-            "{file} must not accept any http(s) URL regardless of its path"
-        );
-        assert!(
-            body.contains(r".replace(/^https?:\/\/[^/]+/i, '')"),
-            "{file} should strip the origin before testing the path"
+            body.contains("return [];"),
+            "{file} should return no candidates for a rejected URL"
         );
         match &shared {
             Some(expected) => assert_eq!(
-                body, expected,
-                "{file} should use the shared safeImageUrl gate"
+                gate, expected,
+                "{file} should use the shared image gate and its candidate list"
             ),
-            None => shared = Some(body.to_owned()),
+            None => shared = Some(gate.to_owned()),
         }
+    }
+}
+
+#[test]
+fn schedule_overlays_try_each_image_candidate_before_falling_back() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        let gate = function_body(&text, "imageCandidates");
+        assert!(
+            gate.contains("add(path);")
+                && gate.contains("if (path.indexOf('/fgc/') !== 0) add('/fgc' + path);")
+                && gate.contains("if (path.indexOf('/fgc/') === 0) add(path.slice(4));")
+                && gate.contains("if (absolute) add(value);"),
+            "{file} should try the reported path, the /fgc prefixed path, the prefix-stripped path and the absolute URL"
+        );
+
+        let filler = if file == "schedule.html" {
+            "fillLogo"
+        } else {
+            "fillBadge"
+        };
+        let loader = function_body(&text, filler);
+        assert!(
+            loader.contains("const candidates = imageCandidates(url);")
+                && loader.contains("let attempt = 0;")
+                && loader.contains("attempt += 1;")
+                && loader.contains("if (attempt < candidates.length)")
+                && loader.contains("img.src = candidates[attempt];")
+                && loader.contains("img.addEventListener('error',"),
+            "{file} should walk the candidate list on error and only then fall back to initials"
+        );
+        assert!(
+            loader.contains("if (badge.dataset.src === key)"),
+            "{file} should key the badge on the first candidate and skip an unchanged list"
+        );
+    }
+
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+
+        let tile = function_body(&text, "fillBrandTile");
+        assert!(
+            tile.contains("const candidates = imageCandidates(url);")
+                && tile.contains("if (attempt < candidates.length)")
+                && tile.contains("img.src = candidates[attempt];"),
+            "{file} should walk the branding logo candidates before hiding the tile"
+        );
+
+        let media = function_body(&text, "makeMedia");
+        assert!(
+            media.contains("const src = candidates[0];")
+                && media.contains("media.addEventListener('error',")
+                && media.contains("media.src = candidates[attempt];"),
+            "{file} should walk the advert media candidates on an error event"
+        );
+
+        let adverts = function_body(&text, "advertCandidates");
+        assert!(
+            adverts.contains("const local = imageCandidates(value);")
+                && adverts.contains(r"return /^https?:\/\//i.test(value) ? [value] : [];"),
+            "{file} should keep a remote advert URL as a single accepted candidate"
+        );
+        assert!(
+            !text.contains("safeAdvertUrl"),
+            "{file} should not keep the old two-URL advert gate"
+        );
+
+        let mount = function_body(&text, "mountAdvert");
+        assert!(
+            mount.contains("const media = makeMedia(candidates);")
+                && mount.contains("if (!crossfade || !previous || prefersReducedMotion())")
+                && mount.contains("setTimeout(() => previous.remove(), 240);"),
+            "{file} should keep the advert crossfade and the instant swap under reduced motion"
+        );
     }
 }
 

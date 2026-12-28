@@ -81,6 +81,10 @@
       --fgc-space-2: 8px;
       --fgc-space-3: 12px;
       --fgc-space-4: 16px;
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
       --fgc-margin: 43px;
 
       --fgc-duration-micro: 120ms;
@@ -135,26 +139,39 @@
       opacity: 0;
     }
 
+    /* The centred stack is the package card: raised surface, hairline border,
+       radius and a deep shadow. Its padding and the wordmark gap derive from
+       the space tokens. */
     .ending__stack {
       position: relative;
       z-index: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 26px;
+      gap: calc(var(--fgc-space-4) + var(--fgc-space-2));
       width: 100%;
       max-width: 1180px;
+      padding: calc(var(--fgc-space-4) * 4) calc(var(--fgc-space-4) * 6);
       text-align: center;
+      background: var(--fgc-surface-raised);
+      border: 1px solid var(--fgc-line);
+      border-radius: var(--fgc-radius-lg);
+      clip-path: inset(0 round var(--fgc-radius-lg));
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
       opacity: 1;
       transform: none;
     }
 
-    .ending__mark {
+    .ending__wordmark {
       flex: 0 0 auto;
-      width: 40px;
-      height: 45px;
-      background: var(--fgc-text);
-      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: .28em;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--fgc-text-muted);
+      text-shadow: 0 2px 10px rgb(0 0 0 / 70%);
     }
 
     /* The iris is an outline only; it opens and fades away as the scene enters. */
@@ -206,7 +223,7 @@
       font-size: 64px;
     }
 
-    /* The Spine composition holds the same mark and sentence in the left
+    /* The Spine composition holds the same card and sentence in the left
        column; the rest of the frame stays empty. */
     html[data-layout="spine"] .ending {
       display: block;
@@ -222,11 +239,8 @@
       max-width: none;
       align-items: flex-start;
       justify-content: center;
-      gap: 28px;
-      padding: 48px 46px;
+      padding: calc(var(--fgc-space-4) * 3);
       text-align: left;
-      background: var(--fgc-surface);
-      border-right: 1px solid var(--fgc-line);
     }
 
     .ending--empty .ending__stack,
@@ -423,7 +437,7 @@
       </svg>
     </div>
     <section class="ending__stack" id="ending-stack">
-      <div class="ending__mark" aria-hidden="true"></div>
+      <div class="ending__wordmark" aria-hidden="true">FRUITERRA</div>
       <div class="ending__text" id="ending-text">thanks for watching!</div>
     </section>
   </main>
@@ -436,7 +450,7 @@
       const root = document.documentElement;
       const overlay = document.getElementById('ending-root');
       const stack = document.getElementById('ending-stack');
-      const mark = overlay.querySelector('.ending__mark');
+      const wordmark = overlay.querySelector('.ending__wordmark');
       const text = document.getElementById('ending-text');
 
       const MIN_TEXT_SIZE = 28;
@@ -474,12 +488,12 @@
       }
 
       // Start at the full size and step down until the wrapped sentence fits
-      // the frame's available width and height, after the mark and the row gap
-      // have taken their share. If the floor still overflows, the stack gives
-      // up its gap rather than clipping the text.
+      // the card's inner width and height, after the card padding, the
+      // wordmark and the row gap have taken their share. The aperture card is
+      // auto-height, so its ceiling is the frame; the Spine card is a fixed
+      // column, so its own height is the ceiling.
       function fitEndingText() {
         if (!overlayVisible) return;
-        stack.style.gap = '';
         let size = maxTextSize();
         let fits = false;
         const overlayStyle = getComputedStyle(overlay);
@@ -490,14 +504,23 @@
         while (size >= MIN_TEXT_SIZE) {
           text.style.fontSize = `${size}px`;
           const style = getComputedStyle(stack);
+          const borderX =
+            parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+          const borderY =
+            parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
           const availableWidth =
-            stack.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            stack.clientWidth
+            - parseFloat(style.paddingLeft)
+            - parseFloat(style.paddingRight)
+            - borderX;
           const rowGap = parseFloat(style.rowGap) || 0;
+          const cardHeight = root.dataset.layout === 'spine' ? stack.clientHeight : frameHeight;
           const availableHeight =
-            frameHeight
+            cardHeight
             - parseFloat(style.paddingTop)
             - parseFloat(style.paddingBottom)
-            - mark.offsetHeight
+            - borderY
+            - wordmark.offsetHeight
             - rowGap;
           if (!(availableWidth > 0) || !(availableHeight > 0)) return;
           const metrics = measureText(text);
@@ -510,7 +533,6 @@
         }
         if (!fits) {
           text.style.fontSize = `${MIN_TEXT_SIZE}px`;
-          stack.style.gap = '0px';
         }
       }
 
