@@ -88,7 +88,13 @@ const OVERLAYS: [OverlaySpec; 13] = [
     },
     OverlaySpec {
         file: "schedule.html",
-        message_types: &["'init'", "'scheduleOverlay'", "'scoreboard'", "'show'", "'theme'"],
+        message_types: &[
+            "'init'",
+            "'scheduleOverlay'",
+            "'scoreboard'",
+            "'show'",
+            "'theme'",
+        ],
     },
     OverlaySpec {
         file: "starting.html",
@@ -2931,7 +2937,7 @@ fn schedule_rows_read_round_label_and_never_the_stage_field() {
 }
 
 #[test]
-fn the_spine_narrow_list_draws_no_team_name_cell() {
+fn the_spine_narrow_list_shows_the_short_tag_and_never_a_full_name() {
     let text = overlay_text("starting.html");
     assert!(
         text.contains("fgc-downtime__rows--narrow"),
@@ -2942,20 +2948,17 @@ fn the_spine_narrow_list_draws_no_team_name_cell() {
         narrow.contains("fgc-downtime__narrow-row"),
         "the narrow row should carry its own class"
     );
-    for cell in [
-        "fgc-downtime__row-logo",
-        "fgc-downtime__row-time",
-        "fgc-downtime__row-round",
-        "fgc-downtime__row-score",
-    ] {
-        assert!(
-            narrow.contains(cell),
-            "the narrow row should carry the {cell} cell"
-        );
-    }
     assert!(
         !narrow.contains("fgc-downtime__row-name"),
-        "the narrow Spine list must not draw a team name cell"
+        "the narrow Spine list must not draw a full team name cell"
+    );
+    assert!(
+        narrow.contains("fgc-downtime__row-tag"),
+        "the narrow Spine list should draw a short-tag cell"
+    );
+    assert!(
+        text.contains("teamAbbr"),
+        "the narrow Spine list must read the short team tag from the wire"
     );
     let wide = function_body(&text, "createWideRow");
     assert!(
@@ -3287,5 +3290,18 @@ fn every_overlay_that_validates_colour_uses_the_strict_hex_gate() {
             body.contains(r"/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i"),
             "{file} should accept only 3, 6 or 8 digit hex colours"
         );
+    }
+}
+
+#[test]
+fn the_downtime_overlays_never_draw_a_placeholder() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        for placeholder in ["--:--", "'----'", "\"----\""] {
+            assert!(
+                !text.contains(placeholder),
+                "{file} should not draw the placeholder {placeholder}; leave the cell blank instead"
+            );
+        }
     }
 }

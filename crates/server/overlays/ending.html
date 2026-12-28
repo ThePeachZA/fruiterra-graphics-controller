@@ -148,10 +148,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      gap: var(--fgc-space-4);
       width: 100%;
       max-width: 1180px;
-      padding: calc(var(--fgc-space-4) * 4) calc(var(--fgc-space-4) * 6);
+      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
       text-align: center;
       background: var(--fgc-surface-raised);
       border: 1px solid var(--fgc-line);
@@ -235,11 +235,10 @@
       top: var(--fgc-margin);
       left: var(--fgc-margin);
       width: 520px;
-      height: calc(100% - (2 * var(--fgc-margin)));
       max-width: none;
       align-items: flex-start;
       justify-content: center;
-      padding: calc(var(--fgc-space-4) * 3);
+      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
       text-align: left;
     }
 
@@ -474,57 +473,55 @@
         return root.dataset.layout === 'spine' ? SPINE_TEXT_SIZE : APERTURE_TEXT_SIZE;
       }
 
-      function measureText(node) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
+      function measureWord(node, word) {
+        const style = getComputedStyle(node);
+        const probe = document.createElement('span');
+        probe.textContent = word;
+        probe.style.position = 'absolute';
+        probe.style.left = '-99999px';
+        probe.style.top = '0';
+        probe.style.visibility = 'hidden';
+        probe.style.pointerEvents = 'none';
+        probe.style.whiteSpace = 'nowrap';
+        probe.style.fontFamily = style.fontFamily;
+        probe.style.fontSize = style.fontSize;
+        probe.style.fontWeight = style.fontWeight;
+        probe.style.fontStyle = style.fontStyle;
+        probe.style.letterSpacing = style.letterSpacing;
+        probe.style.textTransform = style.textTransform;
+        node.appendChild(probe);
         const scale = node.offsetWidth
           ? node.getBoundingClientRect().width / node.offsetWidth
           : 1;
-        const rect = range.getBoundingClientRect();
-        return {
-          width: scale > 0 ? rect.width / scale : 0,
-          height: scale > 0 ? rect.height / scale : 0,
-        };
+        const width = scale > 0 ? probe.getBoundingClientRect().width / scale : 0;
+        probe.remove();
+        return width;
       }
 
-      // Start at the full size and step down until the wrapped sentence fits
-      // the card's inner width and height, after the card padding, the
-      // wordmark and the row gap have taken their share. The aperture card is
-      // auto-height, so its ceiling is the frame; the Spine card is a fixed
-      // column, so its own height is the ceiling.
+      // Lay the sentence out at the target size first and let it wrap across
+      // lines. The type only steps down when one word on its own is wider
+      // than the card's inner width, so the end card keeps its large type.
       function fitEndingText() {
         if (!overlayVisible) return;
+        const words = (text.textContent || '').match(/\S+/g) || [];
         let size = maxTextSize();
         let fits = false;
-        const overlayStyle = getComputedStyle(overlay);
-        const frameHeight =
-          overlay.clientHeight
-          - parseFloat(overlayStyle.paddingTop)
-          - parseFloat(overlayStyle.paddingBottom);
         while (size >= MIN_TEXT_SIZE) {
           text.style.fontSize = `${size}px`;
           const style = getComputedStyle(stack);
           const borderX =
             parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-          const borderY =
-            parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
           const availableWidth =
             stack.clientWidth
             - parseFloat(style.paddingLeft)
             - parseFloat(style.paddingRight)
             - borderX;
-          const rowGap = parseFloat(style.rowGap) || 0;
-          const cardHeight = root.dataset.layout === 'spine' ? stack.clientHeight : frameHeight;
-          const availableHeight =
-            cardHeight
-            - parseFloat(style.paddingTop)
-            - parseFloat(style.paddingBottom)
-            - borderY
-            - wordmark.offsetHeight
-            - rowGap;
-          if (!(availableWidth > 0) || !(availableHeight > 0)) return;
-          const metrics = measureText(text);
-          if (metrics.width <= availableWidth && metrics.height <= availableHeight) {
+          if (!(availableWidth > 0)) return;
+          const widestWord = words.reduce(
+            (widest, word) => Math.max(widest, measureWord(text, word)),
+            0
+          );
+          if (widestWord <= availableWidth) {
             fits = true;
             break;
           }
