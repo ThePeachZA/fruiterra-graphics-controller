@@ -2879,37 +2879,6 @@ fn element_inner<'a>(html: &'a str, marker: &str) -> &'a str {
     panic!("{marker} should close");
 }
 
-/// Returns the opening tag of the last top-level element in `inner`.
-fn last_top_level_tag(inner: &str) -> &str {
-    let bytes = inner.as_bytes();
-    let mut depth = 0usize;
-    let mut last = "";
-    let mut index = 0usize;
-    while index < bytes.len() {
-        if bytes[index] != b'<' {
-            index += 1;
-            continue;
-        }
-        let end = inner[index..]
-            .find('>')
-            .map(|offset| index + offset + 1)
-            .unwrap_or(bytes.len());
-        let tag = &inner[index..end];
-        if tag.starts_with("</") {
-            depth = depth.saturating_sub(1);
-        } else {
-            if depth == 0 {
-                last = tag;
-            }
-            if !tag.ends_with("/>") {
-                depth += 1;
-            }
-        }
-        index = end;
-    }
-    last
-}
-
 #[test]
 fn schedule_tables_drop_the_stage_label() {
     for file in ["starting.html", "intermission.html", "schedule.html"] {
@@ -2937,7 +2906,7 @@ fn schedule_rows_read_round_label_and_never_the_stage_field() {
 }
 
 #[test]
-fn the_spine_narrow_list_shows_the_short_tag_and_never_a_full_name() {
+fn the_spine_narrow_list_draws_the_when_the_logos_and_the_result() {
     let text = overlay_text("starting.html");
     assert!(
         text.contains("fgc-downtime__rows--narrow"),
@@ -2953,18 +2922,87 @@ fn the_spine_narrow_list_shows_the_short_tag_and_never_a_full_name() {
         "the narrow Spine list must not draw a full team name cell"
     );
     assert!(
-        narrow.contains("fgc-downtime__row-tag"),
-        "the narrow Spine list should draw a short-tag cell"
+        !narrow.contains("fgc-downtime__row-tag"),
+        "the narrow Spine list must not draw a short tag cell either - the logos carry the identity"
     );
     assert!(
-        text.contains("teamAbbr"),
-        "the narrow Spine list must read the short team tag from the wire"
+        narrow.contains("fgc-downtime__row-when"),
+        "the narrow row should open with the date and the label"
+    );
+    assert!(
+        narrow.contains("fgc-downtime__row-score"),
+        "the narrow row should draw the result between the logos"
+    );
+    let logos = narrow.matches("fgc-downtime__row-logo").count();
+    assert!(
+        logos == 2,
+        "the narrow row should draw both team logos, found {logos}"
+    );
+    let when_at = narrow
+        .find("fgc-downtime__row-when")
+        .expect("the narrow row should have a when cell");
+    let score_at = narrow
+        .find("fgc-downtime__row-score")
+        .expect("the narrow row should have a score cell");
+    assert!(
+        when_at < score_at,
+        "the narrow row should open with the date and the label, before the result"
     );
     let wide = function_body(&text, "createWideRow");
     assert!(
         wide.contains("fgc-downtime__row-name"),
         "the wide Aperture row should draw its team name cells"
     );
+}
+
+#[test]
+fn the_aperture_left_column_is_transparent_and_carries_the_tournament_logo() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("tournamentLogoUrl"),
+            "{file} should read the tournament logo from the schedule payload"
+        );
+        assert!(
+            text.contains("__tlogo"),
+            "{file} should draw the tournament logo in the left column"
+        );
+    }
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        let at = text
+            .find("id=\"downtime-apcard\"")
+            .expect("the document should have an aperture column");
+        let open = text[..at]
+            .rfind("<div")
+            .expect("the aperture column should be a div");
+        let tag = &text[open..at];
+        assert!(
+            !tag.contains("fgc-downtime__card"),
+            "{file} should leave the Aperture's left column transparent rather than carded"
+        );
+        let css = style_block(&text);
+        let logo = rule_body(css, ".fgc-downtime__tlogo").expect("the tournament logo rule");
+        assert!(
+            logo.contains("object-fit: contain"),
+            "{file} should fit the tournament logo inside its column"
+        );
+    }
+}
+
+#[test]
+fn the_bottom_strip_shows_the_teams_by_their_short_names() {
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("teamA.tag"),
+            "{file} should read the home team's short name for the bottom strip"
+        );
+        assert!(
+            text.contains("teamB.tag"),
+            "{file} should read the away team's short name for the bottom strip"
+        );
+    }
 }
 
 #[test]
@@ -2987,12 +3025,12 @@ fn schedule_tables_use_team_abbreviations_and_honour_full_names() {
 }
 
 #[test]
-fn spine_columns_hold_a_next_up_strip_and_a_bottom_countdown() {
+fn spine_columns_hold_the_list_and_the_bottom_row_holds_the_countdown() {
     for file in ["starting.html", "intermission.html"] {
         let text = overlay_text(file);
         assert!(
-            text.contains("fgc-downtime__nextup") && text.contains("fgc-downtime__nextup--hidden"),
-            "{file} should render the next-up footer strip"
+            !text.contains("fgc-downtime__nextup"),
+            "{file} should not carry a next-match band in the column any more"
         );
         let body_start = text
             .find("<body>")
@@ -3004,19 +3042,16 @@ fn spine_columns_hold_a_next_up_strip_and_a_bottom_countdown() {
         let body = &text[body_start..body_end];
         let column = element_inner(body, "id=\"downtime-column\"");
         assert!(
-            column.contains("fgc-downtime__nextup"),
-            "{file} should place the next-up strip inside the column"
+            column.contains("fgc-downtime__rows--narrow"),
+            "{file} should keep the match list inside the column"
         );
-        let last_tag = last_top_level_tag(column);
         assert!(
-            last_tag.contains("fgc-downtime__clock"),
-            "{file} should keep the countdown as the last child of the column, found {last_tag}"
+            text.contains("fgc-downtime__clock"),
+            "{file} should still draw the countdown"
         );
-        let css = style_block(&text);
-        let nextup_rule = rule_body(css, ".fgc-downtime__nextup").expect("the next-up rule");
         assert!(
-            nextup_rule.contains("margin-top: auto;"),
-            "{file} should pin the next-up strip and countdown to the bottom of the column"
+            text.contains("syncApertureClock"),
+            "{file} should move the countdown between the column and the Aperture band"
         );
     }
 }

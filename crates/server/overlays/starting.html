@@ -230,7 +230,7 @@
 
     .fgc-downtime__narrow-row {
       display: grid;
-      grid-template-columns: 40px auto minmax(0, 1fr) auto 40px;
+      grid-template-columns: minmax(0, 1fr) 56px auto 56px;
       align-items: center;
       column-gap: var(--fgc-space-3);
       padding: var(--fgc-space-4);
@@ -274,8 +274,8 @@
     }
 
     .fgc-downtime__narrow-row .fgc-downtime__row-when {
-      align-items: center;
-      text-align: center;
+      align-items: flex-start;
+      text-align: left;
     }
 
     .fgc-downtime__row-when--wide {
@@ -298,17 +298,18 @@
       font-size: 18px;
     }
 
-    .fgc-downtime__row-tag {
-      min-width: 0;
-      color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 16px;
-      letter-spacing: 0.04em;
+    .fgc-downtime__row-date {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
       line-height: 1;
       text-transform: uppercase;
-      overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .fgc-downtime__row-date--hidden {
+      display: none;
     }
 
     .fgc-downtime__row-round {
@@ -345,17 +346,17 @@
     }
 
     .fgc-downtime__row-logo {
-      width: 40px;
-      height: 40px;
-      padding: 6px;
-      font-size: 12px;
+      width: 56px;
+      height: 56px;
+      padding: var(--fgc-space-3);
+      font-size: 14px;
     }
 
     .fgc-downtime__row-logo--wide {
-      width: 40px;
-      height: 40px;
-      padding: 6px;
-      font-size: 12px;
+      width: 64px;
+      height: 64px;
+      padding: var(--fgc-space-3);
+      font-size: 16px;
     }
 
     .fgc-downtime__logo-tile {
@@ -497,7 +498,23 @@
       flex-direction: column;
       align-items: stretch;
       gap: var(--fgc-space-4);
-      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      padding: 0;
+    }
+
+    /* The Aperture's tournament logo: full column width, sitting on the frame. */
+    .fgc-downtime__tlogo {
+      display: block;
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      margin: 0 auto;
+      object-fit: contain;
+      object-position: center;
+    }
+
+    .fgc-downtime__tlogo--hidden {
+      display: none !important;
     }
 
     .fgc-downtime__apbody {
@@ -517,12 +534,7 @@
       border-bottom: 1px solid var(--fgc-line);
     }
 
-    .fgc-downtime__apcard .fgc-downtime__branding {
-      height: auto;
-      padding: 0;
-    }
-
-    /* The Aperture's right column: heading and schedule list only. */
+    /* The Aperture's right column: heading, current match and schedule list. */
     .fgc-downtime__apright {
       position: absolute;
       left: 640px;
@@ -542,8 +554,7 @@
       display: flex;
       align-items: center;
       flex: 0 0 auto;
-      padding: var(--fgc-space-4) 0;
-      border-bottom: 1px solid var(--fgc-line);
+      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
     }
 
     .fgc-downtime__currentcard--hidden {
@@ -616,7 +627,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 22px;
+      font-size: 24px;
       letter-spacing: 0.04em;
       line-height: 1;
       text-transform: uppercase;
@@ -663,48 +674,25 @@
       display: none;
     }
 
-    /* The next-up band, pinned to the bottom of the Spine column. */
-    .fgc-downtime__nextup {
+    /* The bottom strip's label block: UP NEXT, or LIVE NOW while the match is live. */
+    .fgc-downtime__status {
       display: flex;
       align-items: center;
-      flex: 0 0 auto;
-      width: 100%;
-      margin-top: auto;
-      padding-top: var(--fgc-space-4);
-      border-top: 1px solid var(--fgc-line);
+      justify-content: center;
+      flex: 0 0 176px;
+      width: 176px;
+      border-right: 1px solid var(--fgc-line-strong);
+      background: var(--fgc-surface-raised);
+    }
+
+    .fgc-downtime__status-label {
       color: var(--fgc-text);
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.14em;
       line-height: 1;
       text-transform: uppercase;
-    }
-
-    .fgc-downtime__nextup--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__nextup--idle .fgc-downtime__nextup-body {
-      display: none;
-    }
-
-    .fgc-downtime__nextup-label {
-      flex: 0 0 auto;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      line-height: 1;
-    }
-
-    .fgc-downtime__nextup-body {
-      display: flex;
-      align-items: center;
-      gap: var(--fgc-space-3);
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .fgc-downtime__nextup-body .fgc-downtime__row-logo {
-      width: 40px;
-      height: 40px;
+      white-space: nowrap;
     }
 
     .fgc-downtime__footer .fgc-downtime__current {
@@ -1043,47 +1031,36 @@
           </div>
           <div class="fgc-downtime__rule" aria-hidden="true"></div>
           <ul class="fgc-downtime__rows fgc-downtime__rows--narrow fgc-downtime__rows--hidden" id="downtime-narrow-rows" role="list" aria-label="Upcoming matches"></ul>
-          <div class="fgc-downtime__nextup fgc-downtime__nextup--idle" id="downtime-nextup">
-            <span class="fgc-downtime__nextup-label" id="downtime-nextup-label">UP NEXT</span>
-            <div class="fgc-downtime__nextup-body" id="downtime-nextup-body">
-              <span class="fgc-downtime__row-logo fgc-downtime__nextup-logo" id="downtime-nextup-logo"></span>
-              <span class="fgc-downtime__row-tag fgc-downtime__nextup-tag" id="downtime-nextup-tag"></span>
-              <span class="fgc-downtime__row-time fgc-downtime__nextup-time" id="downtime-nextup-time"></span>
-            </div>
-          </div>
         </div>
         <div class="fgc-downtime__card fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
         <div class="fgc-downtime__apframe" id="downtime-apframe">
-          <div class="fgc-downtime__card fgc-downtime__apcard" id="downtime-apcard">
+          <div class="fgc-downtime__apcard" id="downtime-apcard">
+            <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo" alt="">
             <div class="fgc-downtime__apbody">
               <div class="fgc-downtime__title" id="downtime-title-aperture"></div>
             </div>
             <div class="fgc-downtime__band"></div>
-            <div class="fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
-              <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
-                <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
-                <span class="fgc-downtime__current-tag" data-current-home-tag></span>
-                <span class="fgc-downtime__current-score" data-current-score>0 - 0</span>
-                <span class="fgc-downtime__current-tag" data-current-away-tag></span>
-                <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
-              </div>
-            </div>
-            <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding-aperture">
-              <div class="fgc-downtime__branding-label" id="downtime-branding-label-aperture">BROADCAST</div>
-              <div class="fgc-downtime__branding-logos">
-                <div class="fgc-downtime__branding-tile fgc-downtime__branding-tournament fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament-wide"></div>
-                <div class="fgc-downtime__branding-tile fgc-downtime__branding-sponsor fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor-wide"></div>
-              </div>
-            </div>
           </div>
         </div>
         <div class="fgc-downtime__apright" id="downtime-apright">
           <h2 class="fgc-downtime__heading">Upcoming</h2>
+          <div class="fgc-downtime__card fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
+            <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
+              <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
+              <span class="fgc-downtime__current-tag" data-current-home-tag></span>
+              <span class="fgc-downtime__current-score" data-current-score>0 - 0</span>
+              <span class="fgc-downtime__current-tag" data-current-away-tag></span>
+              <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
+            </div>
+          </div>
           <div class="fgc-downtime__card fgc-downtime__listcard">
             <ul class="fgc-downtime__rows fgc-downtime__rows--wide fgc-downtime__rows--hidden" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
           </div>
         </div>
         <div class="fgc-downtime__footer fgc-downtime__footer--hidden" id="downtime-footer">
+          <div class="fgc-downtime__status" id="downtime-status">
+            <span class="fgc-downtime__status-label" id="downtime-status-label">UP NEXT</span>
+          </div>
           <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
             <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
             <span class="fgc-downtime__current-name fgc-downtime__current-name--home" data-current-home-name></span>
@@ -1118,7 +1095,8 @@
       const clock = document.getElementById('downtime-clock');
       const clockValue = document.getElementById('downtime-clock-value');
       const mediaSlot = document.getElementById('downtime-slot');
-      const nextup = document.getElementById('downtime-nextup');
+      const tournamentLogo = document.getElementById('downtime-tlogo');
+      const statusLabel = document.getElementById('downtime-status-label');
       const column = document.getElementById('downtime-column');
       const apframe = document.getElementById('downtime-apframe');
       const apcard = document.getElementById('downtime-apcard');
@@ -1378,12 +1356,12 @@
       function createNarrowRow() {
         const row = element('li', 'fgc-downtime__narrow-row');
         row.setAttribute('role', 'listitem');
-        row.appendChild(element('span', 'fgc-downtime__row-logo'));
-        row.appendChild(element('span', 'fgc-downtime__row-tag'));
         const when = element('div', 'fgc-downtime__row-when');
+        when.appendChild(element('span', 'fgc-downtime__row-date'));
         when.appendChild(element('span', 'fgc-downtime__row-time'));
         when.appendChild(element('span', 'fgc-downtime__row-round'));
         row.appendChild(when);
+        row.appendChild(element('span', 'fgc-downtime__row-logo'));
         row.appendChild(element('span', 'fgc-downtime__row-score'));
         row.appendChild(element('span', 'fgc-downtime__row-logo'));
         return row;
@@ -1451,8 +1429,15 @@
       function fillRow(row, entry, kind, layout, fullNames) {
         const time = textValue(entry.time);
         const round = textValue(entry.roundLabel);
+        const date = textValue(entry.date);
+        const showDate = Boolean(scheduleData && scheduleData.showDate === true);
         row.querySelector('.fgc-downtime__row-time').textContent = time;
         row.querySelector('.fgc-downtime__row-round').textContent = round;
+        const dateEl = row.querySelector('.fgc-downtime__row-date');
+        if (dateEl) {
+          dateEl.textContent = date;
+          dateEl.classList.toggle('fgc-downtime__row-date--hidden', !(showDate && date));
+        }
 
         const homeColor = safeColor(entry.homeColor);
         const awayColor = safeColor(entry.awayColor);
@@ -1464,11 +1449,6 @@
         const logos = row.querySelectorAll('.fgc-downtime__row-logo');
         fillBadge(logos[0], entry.homeLogo, teamFull(entry, 'home') || teamAbbr(entry, 'home') || 'TBD');
         fillBadge(logos[1], entry.awayLogo, teamFull(entry, 'away') || teamAbbr(entry, 'away') || 'TBD');
-
-        if (kind === 'narrow') {
-          const tag = row.querySelector('.fgc-downtime__row-tag');
-          if (tag) tag.textContent = teamAbbr(entry, 'home');
-        }
 
         const useFull = layout === 'aperture' && fullNames === true;
         if (kind === 'wide') {
@@ -1489,10 +1469,11 @@
         const keyCounts = new Map();
         matches.forEach((entry, index) => {
           const time = typeof entry.time === 'string' ? entry.time : '';
+          const date = typeof entry.date === 'string' ? entry.date : '';
           const round = typeof entry.roundLabel === 'string' ? entry.roundLabel : '';
           const home = typeof entry.home === 'string' ? entry.home : '';
           const away = typeof entry.away === 'string' ? entry.away : '';
-          const baseKey = [kind, time, round, home, away].join('|');
+          const baseKey = [kind, time, round, date, home, away].join('|');
           const occurrence = keyCounts.get(baseKey) || 0;
           keyCounts.set(baseKey, occurrence + 1);
           const key = occurrence > 0 ? `${baseKey}#${occurrence}` : baseKey;
@@ -1528,24 +1509,9 @@
         return nextCache;
       }
 
-      function renderNextUp(entry) {
-        if (!nextup) return;
-        const body = nextup.querySelector('.fgc-downtime__nextup-body');
-        const label = nextup.querySelector('.fgc-downtime__nextup-label');
-        nextup.classList.toggle('fgc-downtime__nextup--idle', !entry);
-        if (label) label.textContent = 'UP NEXT';
-        if (!entry || !body) return;
-        const homeName = teamFull(entry, 'home') || teamAbbr(entry, 'home') || 'TBD';
-        const logo = nextup.querySelector('.fgc-downtime__nextup-logo');
-        const tag = nextup.querySelector('.fgc-downtime__nextup-tag');
-        const time = nextup.querySelector('.fgc-downtime__nextup-time');
-        if (logo) fillBadge(logo, entry.homeLogo, homeName);
-        if (tag) tag.textContent = teamAbbr(entry, 'home');
-        if (time) time.textContent = textValue(entry.time);
-      }
-
       function renderSchedule(data) {
         scheduleData = data && typeof data === 'object' ? data : null;
+        renderTournamentLogo(scheduleData && scheduleData.tournamentLogoUrl);
         renderBranding(scheduleData);
         renderScheduleRows();
       }
@@ -1561,7 +1527,6 @@
         narrowRows.classList.toggle('fgc-downtime__rows--hidden', !visible);
         wideRows.classList.toggle('fgc-downtime__rows--hidden', !visible);
         const nextIndex = visible ? matches.findIndex((entry) => entry.completed !== true) : -1;
-        renderNextUp(nextIndex >= 0 ? matches[nextIndex] : null);
         narrowCache = renderList(
           narrowRows,
           narrowCache,
@@ -1583,6 +1548,34 @@
           nextIndex
         );
         syncApertureClock();
+      }
+
+      function renderTournamentLogo(url) {
+        if (!tournamentLogo) return;
+        const candidates = imageCandidates(url);
+        const key = candidates[0] || '';
+        const visible = Boolean(key);
+        tournamentLogo.classList.toggle('fgc-downtime__tlogo--hidden', !visible);
+        if (!visible) {
+          delete tournamentLogo.dataset.src;
+          tournamentLogo.removeAttribute('src');
+          return;
+        }
+        if (tournamentLogo.dataset.src === key && tournamentLogo.getAttribute('src')) return;
+        tournamentLogo.dataset.src = key;
+        let attempt = 0;
+        tournamentLogo.onerror = () => {
+          if (!tournamentLogo.isConnected) return;
+          attempt += 1;
+          if (attempt < candidates.length) {
+            tournamentLogo.src = candidates[attempt];
+            return;
+          }
+          delete tournamentLogo.dataset.src;
+          tournamentLogo.removeAttribute('src');
+          tournamentLogo.classList.add('fgc-downtime__tlogo--hidden');
+        };
+        tournamentLogo.src = candidates[0];
       }
 
       function fillBrandTile(tile, url) {
@@ -1669,11 +1662,8 @@
           field.querySelectorAll('.fgc-downtime__current-name').forEach((node) => {
             const full = node.dataset.full || '';
             const tag = node.dataset.tag || '';
-            if (!full) return;
-            node.textContent = full;
-            if (node.scrollWidth > node.clientWidth + 1 && tag) {
-              node.textContent = tag;
-            }
+            if (!full && !tag) return;
+            node.textContent = tag || full;
           });
         });
         syncApertureClock();
@@ -1699,6 +1689,7 @@
         const status = typeof data.status === 'string' ? data.status.toLowerCase() : '';
         const teamA = data.teamA && typeof data.teamA === 'object' ? data.teamA : null;
         const teamB = data.teamB && typeof data.teamB === 'object' ? data.teamB : null;
+        if (statusLabel) statusLabel.textContent = status === 'live' ? 'LIVE NOW' : 'UP NEXT';
         const visible = (status === 'live' || status === 'pre') && Boolean(teamA || teamB);
         currentMatchVisible = visible;
         currentCards.forEach((card) => {
@@ -1713,21 +1704,21 @@
           const awayTag = textValue(teamB && teamB.tag);
           const homeName = homeFull || homeTag || 'TBD';
           const awayName = awayFull || awayTag || 'TBD';
-          const homeShort = homeTag || (homeFull ? initials(homeFull) : 'TBD');
-          const awayShort = awayTag || (awayFull ? initials(awayFull) : 'TBD');
+          const homeShort = homeTag || homeFull || 'TBD';
+          const awayShort = awayTag || awayFull || 'TBD';
           fillBadge(field.querySelector('[data-current-home-logo]'), teamA && teamA.logoUrl, homeName);
           fillBadge(field.querySelector('[data-current-away-logo]'), teamB && teamB.logoUrl, awayName);
           const homeNameEl = field.querySelector('[data-current-home-name]');
           if (homeNameEl) {
             homeNameEl.dataset.full = homeName;
             homeNameEl.dataset.tag = homeShort;
-            homeNameEl.textContent = homeName;
+            homeNameEl.textContent = homeShort;
           }
           const awayNameEl = field.querySelector('[data-current-away-name]');
           if (awayNameEl) {
             awayNameEl.dataset.full = awayName;
             awayNameEl.dataset.tag = awayShort;
-            awayNameEl.textContent = awayName;
+            awayNameEl.textContent = awayShort;
           }
           const homeTagEl = field.querySelector('[data-current-home-tag]');
           if (homeTagEl) homeTagEl.textContent = homeShort;

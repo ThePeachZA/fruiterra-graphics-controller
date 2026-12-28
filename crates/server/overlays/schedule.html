@@ -186,8 +186,8 @@
       box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
     }
 
-    /* The default board: two columns, current match and branding on the left,
-       the heading and schedule list on the right. */
+    /* The default board: the tournament logo on the left, the heading,
+       current match and schedule list on the right. */
     .fgc-schedule__board {
       position: absolute;
       inset: 0;
@@ -206,9 +206,24 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: var(--fgc-space-4);
-      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
+      padding: 0;
       z-index: 1;
+    }
+
+    /* The board's tournament logo: full column width, sitting on the frame. */
+    .fgc-schedule__tlogo {
+      display: block;
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      margin: 0 auto;
+      object-fit: contain;
+      object-position: center;
+    }
+
+    .fgc-schedule__tlogo--hidden {
+      display: none !important;
     }
 
     .fgc-schedule__right {
@@ -246,6 +261,7 @@
       display: flex;
       align-items: center;
       flex: 0 0 auto;
+      padding: calc(var(--fgc-space-4) + var(--fgc-space-2));
     }
 
     .fgc-schedule__currentcard--hidden {
@@ -266,13 +282,16 @@
     }
 
     .fgc-schedule__current-name {
-      flex: 0 0 auto;
+      flex: 0 1 auto;
+      min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', Arial, sans-serif;
       font-size: 24px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
@@ -309,59 +328,6 @@
       white-space: nowrap;
     }
 
-    .fgc-schedule__branding {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: var(--fgc-space-2);
-      flex: 0 0 auto;
-    }
-
-    .fgc-schedule__branding--hidden {
-      display: none !important;
-    }
-
-    .fgc-schedule__branding-label {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .fgc-schedule__branding-logos {
-      display: flex;
-      align-items: center;
-      gap: var(--fgc-space-2);
-    }
-
-    .fgc-schedule__branding-tile {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 72px;
-      height: 72px;
-      padding: var(--fgc-space-3);
-      overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      background: var(--fgc-surface-raised);
-    }
-
-    .fgc-schedule__branding-tile--hidden {
-      display: none !important;
-    }
-
-    .fgc-schedule__branding-tile img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
     /* The schedule rows. */
     .fgc-schedule__rows {
       display: flex;
@@ -387,7 +353,7 @@
 
     .fgc-schedule__row--narrow {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) 56px auto 56px;
       align-items: center;
       column-gap: var(--fgc-space-3);
       height: 74px;
@@ -434,6 +400,12 @@
       text-align: right;
     }
 
+    .fgc-schedule__row--narrow .fgc-schedule__when {
+      align-items: flex-start;
+      justify-self: start;
+      text-align: left;
+    }
+
     .fgc-schedule__time {
       color: var(--fgc-accent);
       font-family: 'FGC Display Black', Arial, sans-serif;
@@ -452,6 +424,20 @@
       line-height: 1;
       text-transform: uppercase;
       white-space: nowrap;
+    }
+
+    .fgc-schedule__date {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .fgc-schedule__date--hidden {
+      display: none;
     }
 
     .fgc-schedule__round:empty {
@@ -474,10 +460,10 @@
     }
 
     .fgc-schedule__logo {
-      width: 40px;
-      height: 40px;
-      padding: 6px;
-      font-size: 12px;
+      width: 64px;
+      height: 64px;
+      padding: var(--fgc-space-3);
+      font-size: 16px;
     }
 
     .fgc-schedule__row--narrow .fgc-schedule__logo {
@@ -881,8 +867,12 @@
     </div>
     <div class="fgc-schedule__stack">
       <div class="fgc-schedule__board" id="schedule-board">
-        <div class="fgc-schedule__card fgc-schedule__left" id="schedule-left">
-          <div class="fgc-schedule__currentcard fgc-schedule__currentcard--hidden" id="schedule-currentcard">
+        <div class="fgc-schedule__left" id="schedule-left">
+          <img class="fgc-schedule__tlogo fgc-schedule__tlogo--hidden" id="schedule-tlogo" alt="">
+        </div>
+        <div class="fgc-schedule__right" id="schedule-right">
+          <h1 class="fgc-schedule__heading">Upcoming</h1>
+          <div class="fgc-schedule__card fgc-schedule__currentcard fgc-schedule__currentcard--hidden" id="schedule-currentcard">
             <div class="fgc-schedule__current fgc-schedule__current--hidden" data-current>
               <span class="fgc-schedule__logo-tile" data-current-home-logo></span>
               <span class="fgc-schedule__current-name fgc-schedule__current-name--home" data-current-home-name></span>
@@ -891,16 +881,6 @@
               <span class="fgc-schedule__logo-tile" data-current-away-logo></span>
             </div>
           </div>
-          <div class="fgc-schedule__branding fgc-schedule__branding--hidden" id="schedule-branding">
-            <div class="fgc-schedule__branding-label" id="schedule-branding-label">BROADCAST</div>
-            <div class="fgc-schedule__branding-logos">
-              <div class="fgc-schedule__branding-tile fgc-schedule__branding-tournament fgc-schedule__branding-tile--hidden" id="schedule-branding-tournament"></div>
-              <div class="fgc-schedule__branding-tile fgc-schedule__branding-sponsor fgc-schedule__branding-tile--hidden" id="schedule-branding-sponsor"></div>
-            </div>
-          </div>
-        </div>
-        <div class="fgc-schedule__right" id="schedule-right">
-          <h1 class="fgc-schedule__heading">Upcoming</h1>
           <div class="fgc-schedule__card fgc-schedule__listcard">
             <div class="fgc-schedule__rows fgc-schedule__rows--wide" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
           </div>
@@ -953,10 +933,7 @@
       const nextupWhen = document.getElementById('schedule-nextup-when');
       const currentCard = document.getElementById('schedule-currentcard');
       const currentField = document.querySelector('[data-current]');
-      const branding = document.getElementById('schedule-branding');
-      const brandingLabel = document.getElementById('schedule-branding-label');
-      const brandingTournament = document.getElementById('schedule-branding-tournament');
-      const brandingSponsor = document.getElementById('schedule-branding-sponsor');
+      const tournamentLogo = document.getElementById('schedule-tlogo');
 
       let visible = true;
       let hasRows = false;
@@ -965,6 +942,7 @@
       let layoutTimer = null;
       let openTimer = null;
       let fontsReady = false;
+      let showDates = false;
       let pendingSchedule = null;
       let lastSchedule = null;
       const wideRows = new Map();
@@ -972,6 +950,7 @@
 
       function syncVisibility() {
         root.classList.toggle('fgc-schedule--hidden', !(visible && hasRows));
+        fitCurrentNames();
       }
 
       function element(tag, className, text) {
@@ -1089,7 +1068,9 @@
           layout,
           fullNames ? 1 : 0,
           isNext ? 1 : 0,
+          showDates ? 1 : 0,
           String(entry.time || ''),
+          String(entry.date || ''),
           String(entry.roundLabel || ''),
           String(entry.home || ''),
           String(entry.homeAbbr || ''),
@@ -1140,13 +1121,31 @@
           completed ? (textValue(entry.scoreText) || 'VS') : 'VS'
         );
 
+        const when = element('div', 'fgc-schedule__when');
+        if (narrow) {
+          const date = textValue(entry.date);
+          const dateEl = element('span', 'fgc-schedule__date', date);
+          dateEl.classList.toggle('fgc-schedule__date--hidden', !(showDates && date));
+          when.appendChild(dateEl);
+        }
+        when.appendChild(element('span', 'fgc-schedule__time', time));
+        when.appendChild(element('span', 'fgc-schedule__round', round));
+
+        if (narrow) {
+          row.appendChild(when);
+          row.appendChild(homeLogo);
+          row.appendChild(score);
+          row.appendChild(awayLogo);
+          return row;
+        }
+
         const match = element('div', 'fgc-schedule__match');
         match.appendChild(homeLogo);
         match.appendChild(
           element(
             'span',
             'fgc-schedule__name fgc-schedule__name--home',
-            teamDisplay(entry, 'home', narrow ? false : useFull)
+            teamDisplay(entry, 'home', useFull)
           )
         );
         match.appendChild(score);
@@ -1154,15 +1153,11 @@
           element(
             'span',
             'fgc-schedule__name fgc-schedule__name--away',
-            teamDisplay(entry, 'away', narrow ? false : useFull)
+            teamDisplay(entry, 'away', useFull)
           )
         );
         match.appendChild(awayLogo);
         row.appendChild(match);
-
-        const when = element('div', 'fgc-schedule__when');
-        when.appendChild(element('span', 'fgc-schedule__time', time));
-        when.appendChild(element('span', 'fgc-schedule__round', round));
         row.appendChild(when);
         return row;
       }
@@ -1271,52 +1266,32 @@
 
       window.fgcScheduleSetLayout = (layout) => applyLayout(layout, true);
 
-      function fillBrandTile(tile, url) {
+      function renderTournamentLogo(url) {
+        if (!tournamentLogo) return;
         const candidates = imageCandidates(url);
         const key = candidates[0] || '';
-        const show = Boolean(key);
-        tile.classList.toggle('fgc-schedule__branding-tile--hidden', !show);
-        if (!show) {
-          delete tile.dataset.src;
-          tile.replaceChildren();
+        const visible = Boolean(key);
+        tournamentLogo.classList.toggle('fgc-schedule__tlogo--hidden', !visible);
+        if (!visible) {
+          delete tournamentLogo.dataset.src;
+          tournamentLogo.removeAttribute('src');
           return;
         }
-        if (tile.dataset.src === key && tile.querySelector('img')) return;
-        tile.dataset.src = key;
-        const img = document.createElement('img');
+        if (tournamentLogo.dataset.src === key && tournamentLogo.getAttribute('src')) return;
+        tournamentLogo.dataset.src = key;
         let attempt = 0;
-        img.alt = '';
-        img.addEventListener('error', () => {
-          if (!img.isConnected) return;
+        tournamentLogo.onerror = () => {
+          if (!tournamentLogo.isConnected) return;
           attempt += 1;
           if (attempt < candidates.length) {
-            img.src = candidates[attempt];
+            tournamentLogo.src = candidates[attempt];
             return;
           }
-          delete tile.dataset.src;
-          tile.replaceChildren();
-          tile.classList.add('fgc-schedule__branding-tile--hidden');
-          syncBrandingVisibility();
-        });
-        img.src = candidates[0];
-        tile.replaceChildren(img);
-      }
-
-      function syncBrandingVisibility() {
-        const hasTournament = !brandingTournament.classList.contains('fgc-schedule__branding-tile--hidden');
-        const hasSponsor = !brandingSponsor.classList.contains('fgc-schedule__branding-tile--hidden');
-        const show = hasTournament || hasSponsor;
-        branding.classList.toggle('fgc-schedule__branding--hidden', !show);
-        if (show) {
-          brandingLabel.textContent = hasSponsor && !hasTournament ? 'OFFICIAL SPONSOR' : 'BROADCAST';
-        }
-      }
-
-      function renderBranding(data) {
-        const payload = data && typeof data === 'object' ? data : {};
-        fillBrandTile(brandingTournament, payload.tournamentLogoUrl);
-        fillBrandTile(brandingSponsor, payload.watermarkLogoUrl);
-        syncBrandingVisibility();
+          delete tournamentLogo.dataset.src;
+          tournamentLogo.removeAttribute('src');
+          tournamentLogo.classList.add('fgc-schedule__tlogo--hidden');
+        };
+        tournamentLogo.src = candidates[0];
       }
 
       function scoreNumber(value) {
@@ -1335,12 +1310,18 @@
         if (!show) return;
         const homeName = textValue(teamA && teamA.name) || textValue(teamA && teamA.tag) || 'TBD';
         const awayName = textValue(teamB && teamB.name) || textValue(teamB && teamB.tag) || 'TBD';
-        const homeTag = textValue(teamA && teamA.tag) || initials(homeName);
-        const awayTag = textValue(teamB && teamB.tag) || initials(awayName);
+        const homeTag = textValue(teamA && teamA.tag) || homeName;
+        const awayTag = textValue(teamB && teamB.tag) || awayName;
         fillLogo(currentField.querySelector('[data-current-home-logo]'), teamA && teamA.logoUrl, homeName);
         fillLogo(currentField.querySelector('[data-current-away-logo]'), teamB && teamB.logoUrl, awayName);
-        currentField.querySelector('[data-current-home-name]').textContent = homeTag;
-        currentField.querySelector('[data-current-away-name]').textContent = awayTag;
+        const homeNameEl = currentField.querySelector('[data-current-home-name]');
+        homeNameEl.dataset.full = homeName;
+        homeNameEl.dataset.tag = homeTag;
+        homeNameEl.textContent = homeName;
+        const awayNameEl = currentField.querySelector('[data-current-away-name]');
+        awayNameEl.dataset.full = awayName;
+        awayNameEl.dataset.tag = awayTag;
+        awayNameEl.textContent = awayName;
         currentField.querySelector('[data-current-score]').textContent =
           `${scoreNumber(data.scoreA)} - ${scoreNumber(data.scoreB)}`;
         const homeColor = safeColor(teamA && teamA.color);
@@ -1349,6 +1330,18 @@
         else currentField.style.removeProperty('--fgc-current-home');
         if (awayColor) currentField.style.setProperty('--fgc-current-away', awayColor);
         else currentField.style.removeProperty('--fgc-current-away');
+        fitCurrentNames();
+      }
+
+      function fitCurrentNames() {
+        if (!currentField) return;
+        currentField.querySelectorAll('.fgc-schedule__current-name').forEach((node) => {
+          const full = node.dataset.full || '';
+          const tag = node.dataset.tag || '';
+          if (!full && !tag) return;
+          node.textContent = full;
+          if (node.scrollWidth > node.clientWidth + 1 && tag) node.textContent = tag;
+        });
       }
 
       function renderSchedule(data) {
@@ -1358,8 +1351,9 @@
           pendingSchedule = data;
           return;
         }
-        renderBranding(data);
+        renderTournamentLogo(data.tournamentLogoUrl);
         const showDate = data.showDate === true;
+        showDates = showDate;
         const fullNames = data.fullNames === true;
         const layout = currentLayout === 'spine' ? 'spine' : 'aperture';
         const source = Array.isArray(data.matches) ? data.matches.slice(0, MAX_ROWS) : [];
@@ -1480,7 +1474,10 @@
           pendingSchedule = null;
           renderSchedule(pending);
         }
+        fitCurrentNames();
       }
+
+      window.addEventListener('resize', fitCurrentNames);
 
       if (document.fonts && document.fonts.load) {
         Promise.all([
