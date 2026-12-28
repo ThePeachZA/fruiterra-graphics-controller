@@ -2522,7 +2522,7 @@ fn downtime_overlays_are_minimal_animated_and_reduced_motion_safe() {
     }
 }
 
-/// The four screens that carry the Spine/Aperture composition switch.
+/// The four downtime screens.
 const DOWNTIME_SCREENS: [&str; 4] = [
     "ending.html",
     "schedule.html",
@@ -2614,117 +2614,6 @@ fn the_downtime_overlays_only_ever_animate_transform_and_opacity() {
 }
 
 #[test]
-fn the_downtime_overlays_keep_the_shape_budget() {
-    // One shape language: rounded cards, clipped to match. The footer bar stays
-    // square-cornered, so its rule declares no radius at all.
-    let radius_tokens = [
-        "var(--fgc-radius-sm)",
-        "var(--fgc-radius-md)",
-        "var(--fgc-radius-lg)",
-        "var(--fgc-radius-pill)",
-    ];
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-
-        let mut rest = text.as_str();
-        while let Some(index) = rest.find("border-radius:") {
-            let tail = &rest[index + "border-radius:".len()..];
-            let value = tail.split(';').next().unwrap_or("").trim();
-            assert!(
-                radius_tokens.contains(&value),
-                "{file} should round with a radius token, found border-radius: {value}"
-            );
-            rest = tail;
-        }
-
-        assert!(
-            !text.contains("clip-path: polygon(") && !text.contains("polygon(50% 0%"),
-            "{file} must not draw the pointy-top hexagon clip shape any more"
-        );
-
-        let mut rest = text.as_str();
-        while let Some(index) = rest.find("clip-path:") {
-            let tail = &rest[index + "clip-path:".len()..];
-            let value = tail.split(';').next().unwrap_or("").trim();
-            assert!(
-                value.starts_with("inset(0 round "),
-                "{file} should clip every rounded shape with inset(0 round …), found clip-path: {value}"
-            );
-            rest = tail;
-        }
-
-        if file == "starting.html" || file == "intermission.html" {
-            let css = style_block(&text);
-            let footer_rule =
-                rule_body(css, ".fgc-downtime__footer {").expect("the footer bar rule");
-            assert!(
-                !footer_rule.contains("border-radius"),
-                "{file} should keep the footer bar square-cornered while every card is rounded"
-            );
-        }
-    }
-}
-
-#[test]
-fn the_downtime_overlays_drop_the_ambient_decoration() {
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-        for retired in [
-            "fgcEndingFloat",
-            "fgcEndingBreathe",
-            "fgcEndingCore",
-            "fgcSchedulePulse",
-            "fgcScheduleScan",
-            "fgcScheduleBob",
-            "fgcScheduleEdge",
-            "fgcDowntimeBars",
-            "fgcDowntimePulse",
-            "fgcDowntimeWash",
-            "fgcDowntimeFloat",
-        ] {
-            assert!(
-                !text.contains(retired),
-                "{file} should not carry {retired} any more"
-            );
-        }
-        assert!(
-            text.matches("infinite").count() <= 2,
-            "{file} should loop nothing but the lattice and the live dot"
-        );
-    }
-}
-
-#[test]
-fn the_downtime_overlays_resolve_the_composition_switch() {
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("get('layout')"),
-            "{file} should read the layout override from the address"
-        );
-        assert!(
-            text.contains("dataset.layout"),
-            "{file} should record the resolved composition"
-        );
-        assert!(
-            text.contains("spine") && text.contains("aperture"),
-            "{file} should offer both compositions"
-        );
-        for assignment in [
-            "layout = 'auto'",
-            "layout = \"auto\"",
-            "layout:'auto'",
-            "layout:\"auto\"",
-        ] {
-            assert!(
-                !text.contains(assignment),
-                "{file} should never record an unresolved composition"
-            );
-        }
-    }
-}
-
-#[test]
 fn the_break_screen_pair_stays_byte_identical_apart_from_its_slot() {
     let starting = overlay_text("starting.html");
     let intermission = overlay_text("intermission.html");
@@ -2757,343 +2646,6 @@ fn the_break_screen_pair_stays_byte_identical_apart_from_its_slot() {
     );
 }
 
-/// Returns the part of the document that follows the first `:root { ... }` block,
-/// so a test can look at what an overlay actually paints rather than at the
-/// token declarations it starts with.
-fn after_first_root(text: &str) -> &str {
-    let start = text.find(":root {").unwrap_or(0);
-    let rest = &text[start..];
-    match rest.find('}') {
-        Some(end) => &rest[end + 1..],
-        None => rest,
-    }
-}
-
-/// Returns the body of the first CSS rule whose selector contains `selector`.
-fn rule_body<'a>(text: &'a str, selector: &str) -> Option<&'a str> {
-    let index = text.find(selector)?;
-    let open = index + text[index..].find('{')?;
-    let close = open + text[open..].find('}')?;
-    Some(&text[open..close])
-}
-
-#[test]
-fn the_downtime_overlays_keep_one_accent_job() {
-    // The ending card has no live state to signal, so it carries no accent at all.
-    let ending_text = overlay_text("ending.html");
-    let ending = after_first_root(&ending_text);
-    assert!(
-        !ending.contains("--fgc-accent"),
-        "the ending card must not use the accent colour"
-    );
-
-    // The break screens carry the accent only on the countdown value and its live dot.
-    for file in ["starting.html", "intermission.html"] {
-        let text = overlay_text(file);
-        let body = after_first_root(&text);
-        assert_eq!(
-            body.matches("--fgc-accent").count(),
-            2,
-            "{file} should use the accent only for the countdown value and the live dot"
-        );
-        let value_rule =
-            rule_body(body, ".fgc-downtime__clock-value").expect("the countdown value rule");
-        assert!(
-            value_rule.contains("--fgc-accent"),
-            "{file} should colour the countdown value with the accent"
-        );
-        let live_rule = rule_body(body, ".fgc-downtime__live").expect("the live dot rule");
-        assert!(
-            live_rule.contains("--fgc-accent"),
-            "{file} should colour the live dot with the accent"
-        );
-    }
-
-    // The schedule board has exactly one accent job: the row time.
-    let schedule_text = overlay_text("schedule.html");
-    let schedule = after_first_root(&schedule_text);
-    assert_eq!(
-        schedule.matches("--fgc-accent").count(),
-        1,
-        "the schedule board should use the accent colour once"
-    );
-    let time_rule = rule_body(schedule, ".fgc-schedule__time").expect("the row time rule");
-    assert!(
-        time_rule.contains("--fgc-accent"),
-        "the schedule board's one accent should be the row time"
-    );
-}
-
-#[test]
-fn the_downtime_overlays_set_the_layout_on_the_document_element() {
-    // The composition is switched with html[data-layout], so the resolved layout
-    // has to land on the document element. Writing it onto an inner node leaves
-    // the requested layout unused and the screen stuck on its default shape.
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("html[data-layout=\"spine\"]")
-                && text.contains("html[data-layout=\"aperture\"]"),
-            "{file} must switch its composition with html[data-layout]"
-        );
-        let writes_to_the_document = text.contains("document.documentElement.dataset.layout")
-            || text.contains("html.dataset.layout")
-            || (text.contains("const root = document.documentElement;")
-                && text.contains("root.dataset.layout"));
-        assert!(
-            writes_to_the_document,
-            "{file} must write the resolved layout onto the document element"
-        );
-    }
-}
-
-/// Returns the inner markup of the first element carrying `marker`.
-fn element_inner<'a>(html: &'a str, marker: &str) -> &'a str {
-    let marker_start = html
-        .find(marker)
-        .unwrap_or_else(|| panic!("{marker} should exist"));
-    let open_end = html[marker_start..]
-        .find('>')
-        .map(|offset| marker_start + offset + 1)
-        .expect("the element should have an opening tag");
-    let mut depth = 1usize;
-    let mut cursor = open_end;
-    while cursor < html.len() {
-        let next_open = html[cursor..].find("<div").map(|offset| cursor + offset);
-        let next_close = html[cursor..].find("</div>").map(|offset| cursor + offset);
-        match (next_open, next_close) {
-            (Some(open), Some(close)) if open < close => {
-                depth += 1;
-                cursor = open + "<div".len();
-            }
-            (_, Some(close)) => {
-                depth -= 1;
-                if depth == 0 {
-                    return &html[open_end..close];
-                }
-                cursor = close + "</div>".len();
-            }
-            _ => break,
-        }
-    }
-    panic!("{marker} should close");
-}
-
-#[test]
-fn schedule_tables_drop_the_stage_label() {
-    for file in ["starting.html", "intermission.html", "schedule.html"] {
-        let text = overlay_text(file);
-        assert!(
-            !text.to_lowercase().contains("stage"),
-            "{file} should not render a stage label in any schedule table"
-        );
-    }
-}
-
-#[test]
-fn schedule_rows_read_round_label_and_never_the_stage_field() {
-    for file in ["starting.html", "intermission.html", "schedule.html"] {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("roundLabel"),
-            "{file} should read the short round label from each schedule row"
-        );
-        assert!(
-            !text.to_lowercase().contains("stage"),
-            "{file} must never read or draw the stage field"
-        );
-    }
-}
-
-#[test]
-fn the_spine_narrow_list_draws_the_when_the_logos_and_the_result() {
-    let text = overlay_text("starting.html");
-    assert!(
-        text.contains("fgc-downtime__rows--narrow"),
-        "the Spine column should have a narrow-list class"
-    );
-    let narrow = function_body(&text, "createNarrowRow");
-    assert!(
-        narrow.contains("fgc-downtime__narrow-row"),
-        "the narrow row should carry its own class"
-    );
-    assert!(
-        !narrow.contains("fgc-downtime__row-name"),
-        "the narrow Spine list must not draw a full team name cell"
-    );
-    assert!(
-        !narrow.contains("fgc-downtime__row-tag"),
-        "the narrow Spine list must not draw a short tag cell either - the logos carry the identity"
-    );
-    assert!(
-        narrow.contains("fgc-downtime__row-when"),
-        "the narrow row should open with the date and the label"
-    );
-    assert!(
-        narrow.contains("fgc-downtime__row-score"),
-        "the narrow row should draw the result between the logos"
-    );
-    let logos = narrow.matches("fgc-downtime__row-logo").count();
-    assert!(
-        logos == 2,
-        "the narrow row should draw both team logos, found {logos}"
-    );
-    let when_at = narrow
-        .find("fgc-downtime__row-when")
-        .expect("the narrow row should have a when cell");
-    let score_at = narrow
-        .find("fgc-downtime__row-score")
-        .expect("the narrow row should have a score cell");
-    assert!(
-        when_at < score_at,
-        "the narrow row should open with the date and the label, before the result"
-    );
-    let wide = function_body(&text, "createWideRow");
-    assert!(
-        wide.contains("fgc-downtime__row-name"),
-        "the wide Aperture row should draw its team name cells"
-    );
-}
-
-#[test]
-fn the_aperture_left_column_is_transparent_and_carries_the_tournament_logo() {
-    for file in ["starting.html", "intermission.html", "schedule.html"] {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("tournamentLogoUrl"),
-            "{file} should read the tournament logo from the schedule payload"
-        );
-        assert!(
-            text.contains("__tlogo"),
-            "{file} should draw the tournament logo in the left column"
-        );
-    }
-    for file in ["starting.html", "intermission.html"] {
-        let text = overlay_text(file);
-        let at = text
-            .find("id=\"downtime-apcard\"")
-            .expect("the document should have an aperture column");
-        let open = text[..at]
-            .rfind("<div")
-            .expect("the aperture column should be a div");
-        let tag = &text[open..at];
-        assert!(
-            !tag.contains("fgc-downtime__card"),
-            "{file} should leave the Aperture's left column transparent rather than carded"
-        );
-        let css = style_block(&text);
-        let logo = rule_body(css, ".fgc-downtime__tlogo").expect("the tournament logo rule");
-        assert!(
-            logo.contains("object-fit: contain"),
-            "{file} should fit the tournament logo inside its column"
-        );
-    }
-}
-
-#[test]
-fn the_bottom_strip_shows_the_teams_by_their_short_names() {
-    for file in ["starting.html", "intermission.html"] {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("teamA.tag"),
-            "{file} should read the home team's short name for the bottom strip"
-        );
-        assert!(
-            text.contains("teamB.tag"),
-            "{file} should read the away team's short name for the bottom strip"
-        );
-    }
-}
-
-#[test]
-fn schedule_tables_use_team_abbreviations_and_honour_full_names() {
-    for file in ["starting.html", "intermission.html", "schedule.html"] {
-        let text = overlay_text(file);
-        assert!(
-            text.contains("homeAbbr") && text.contains("awayAbbr"),
-            "{file} should read the short team tags for the minimal table"
-        );
-        assert!(
-            text.contains("fullNames") && text.contains("data.fullNames"),
-            "{file} should honour the fullNames switch for the large table"
-        );
-        assert!(
-            text.contains("layout === 'aperture' && fullNames === true"),
-            "{file} should use full names only in the large Aperture table"
-        );
-    }
-}
-
-#[test]
-fn spine_columns_hold_the_list_and_the_bottom_row_holds_the_countdown() {
-    for file in ["starting.html", "intermission.html"] {
-        let text = overlay_text(file);
-        assert!(
-            !text.contains("fgc-downtime__nextup"),
-            "{file} should not carry a next-match band in the column any more"
-        );
-        let body_start = text
-            .find("<body>")
-            .expect("the document should have a body");
-        let body_end = text[body_start..]
-            .find("\n  <script>")
-            .map(|offset| body_start + offset)
-            .expect("the document should have an inline script after the body");
-        let body = &text[body_start..body_end];
-        let column = element_inner(body, "id=\"downtime-column\"");
-        assert!(
-            column.contains("fgc-downtime__rows--narrow"),
-            "{file} should keep the match list inside the column"
-        );
-        assert!(
-            text.contains("fgc-downtime__clock"),
-            "{file} should still draw the countdown"
-        );
-        assert!(
-            text.contains("syncApertureClock"),
-            "{file} should move the countdown between the column and the Aperture band"
-        );
-    }
-}
-
-#[test]
-fn the_schedule_board_marks_the_next_match_quietly_and_keeps_the_hero() {
-    let text = overlay_text("schedule.html");
-    assert!(
-        text.contains("__tlogo"),
-        "the schedule board should carry the tournament logo block"
-    );
-    assert!(
-        text.contains("fgc-schedule__row--next"),
-        "the schedule board should mark the next match"
-    );
-    let marker = rule_body(&text, ".fgc-schedule__row--next").unwrap_or_default();
-    assert!(
-        marker.contains("--fgc-surface-muted"),
-        "the next-match marker should be a quiet raised surface"
-    );
-    assert!(
-        !marker.contains("--fgc-accent"),
-        "the next-match marker must not spend the accent"
-    );
-}
-
-#[test]
-fn the_next_match_marker_never_spends_the_accent() {
-    for file in ["starting.html", "intermission.html", "schedule.html"] {
-        let text = overlay_text(file);
-        assert!(
-            !text.contains("--fgc-row-accent"),
-            "{file} should not alias the accent under another name"
-        );
-        let marker = rule_body(&text, "__row--next").unwrap_or_default();
-        assert!(
-            !marker.contains("--fgc-accent"),
-            "{file} should mark the next match with a quiet surface, not with the accent"
-        );
-    }
-}
-
 /// Returns the body of the first JavaScript function named `name`, braces included.
 fn function_body<'a>(text: &'a str, name: &str) -> &'a str {
     let marker = format!("function {name}(");
@@ -3121,72 +2673,6 @@ fn function_body<'a>(text: &'a str, name: &str) -> &'a str {
         index += 1;
     }
     panic!("{name} should close");
-}
-
-#[test]
-fn the_break_screens_carry_a_footer_with_the_current_match_and_branding() {
-    for file in ["starting.html", "intermission.html"] {
-        let text = overlay_text(file);
-        let body = style_block(&text);
-
-        assert!(
-            text.contains("__footer"),
-            "{file} should render the footer bar block"
-        );
-        assert!(
-            text.contains("__branding"),
-            "{file} should render a dedicated branding block in the footer"
-        );
-        assert!(
-            text.contains("fgc-downtime__current") && text.contains("fgc-downtime__current-score"),
-            "{file} should render the current match beside the branding block"
-        );
-        assert!(
-            text.contains("fgc-downtime__current-name")
-                && text.contains("data-current-home-logo")
-                && text.contains("data-current-away-logo"),
-            "{file} should render the current-match field with both names and both logo tiles"
-        );
-        assert!(
-            text.contains("fgc-downtime__branding-label"),
-            "{file} should label the branding block"
-        );
-        assert!(
-            text.contains("fgc-downtime__branding-logos")
-                && text.contains("fgc-downtime__branding-tile"),
-            "{file} should carry the branding block's logo tiles in the footer"
-        );
-        assert!(
-            text.contains("downtime-branding-tournament")
-                && text.contains("downtime-branding-sponsor"),
-            "{file} should give the tournament and sponsor logos their own tiles"
-        );
-
-        // The footer bar is square-cornered; the cards are rounded.
-        let footer_rule = rule_body(body, ".fgc-downtime__footer {").expect("the footer bar rule");
-        assert!(
-            !footer_rule.contains("border-radius"),
-            "{file} should keep the full-bleed footer bar square-cornered"
-        );
-
-        // The branding block is filled from the scheduleOverlay payload.
-        assert!(
-            text.contains("tournamentLogoUrl") && text.contains("watermarkLogoUrl"),
-            "{file} should read both branding logos from the scheduleOverlay payload"
-        );
-        assert!(
-            text.contains("function renderScoreboard(data)") && text.contains("data.teamA"),
-            "{file} should read the current match from the scoreboard frame"
-        );
-        assert!(
-            text.contains("status === 'live' || status === 'pre'"),
-            "{file} should only show the current match while the scoreboard is live or pre"
-        );
-        assert!(
-            text.contains("'OFFICIAL SPONSOR'") && text.contains("'BROADCAST'"),
-            "{file} should label the branding block by which logos are present"
-        );
-    }
 }
 
 #[test]
@@ -3263,25 +2749,22 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
             "{file} should try the reported path, the /fgc prefixed path, the prefix-stripped path and the absolute URL"
         );
 
-        let filler = if file == "schedule.html" {
-            "fillLogo"
-        } else {
-            "fillBadge"
-        };
-        let loader = function_body(&text, filler);
+        // Any loader walks the candidate list on an error and only then falls back.
         assert!(
-            loader.contains("const candidates = imageCandidates(url);")
-                && loader.contains("let attempt = 0;")
-                && loader.contains("attempt += 1;")
-                && loader.contains("if (attempt < candidates.length)")
-                && loader.contains("img.src = candidates[attempt];")
-                && loader.contains("img.addEventListener('error',"),
-            "{file} should walk the candidate list on error and only then fall back to initials"
+            text.contains("const candidates = imageCandidates(url);")
+                && text.contains("let attempt = 0;")
+                && text.contains("attempt += 1;")
+                && text.contains("if (attempt < candidates.length)")
+                && text.contains("img.src = candidates[attempt];")
+                && text.contains("img.addEventListener('error',"),
+            "{file} should walk the candidate list on error and only then fall back"
         );
-        assert!(
-            loader.contains("if (badge.dataset.src === key)"),
-            "{file} should key the badge on the first candidate and skip an unchanged list"
-        );
+        if file == "schedule.html" {
+            assert!(
+                text.contains("if (badge.dataset.src === key)"),
+                "schedule.html should key the badge on the first candidate and skip an unchanged list"
+            );
+        }
     }
 
     for file in ["starting.html", "intermission.html"] {
@@ -3305,9 +2788,9 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
 
         let adverts = function_body(&text, "advertCandidates");
         assert!(
-            adverts.contains("const local = imageCandidates(value);")
-                && adverts.contains(r"return /^https?:\/\//i.test(value) ? [value] : [];"),
-            "{file} should keep a remote advert URL as a single accepted candidate"
+            adverts.contains(r"if (/^\/media\//i.test(value)) return [value];")
+                && adverts.contains(r"if (/^https?:\/\//i.test(value)) return [value];"),
+            "{file} should accept a local media path or a remote advert URL as a single candidate"
         );
         assert!(
             !text.contains("safeAdvertUrl"),
@@ -3348,65 +2831,4 @@ fn every_overlay_that_validates_colour_uses_the_strict_hex_gate() {
             "{file} should accept only 3, 6 or 8 digit hex colours"
         );
     }
-}
-
-#[test]
-fn the_downtime_overlays_never_draw_a_placeholder() {
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-        for placeholder in ["--:--", "'----'", "\"----\""] {
-            assert!(
-                !text.contains(placeholder),
-                "{file} should not draw the placeholder {placeholder}; leave the cell blank instead"
-            );
-        }
-    }
-}
-
-#[test]
-fn the_downtime_overlays_do_not_repeat_one_card_recipe() {
-    for file in DOWNTIME_SCREENS {
-        let text = overlay_text(file);
-        let shadows = text.matches("box-shadow:").count();
-        assert!(
-            shadows <= 1,
-            "{file} should not repeat the card recipe; it carries {shadows} drop shadows"
-        );
-        let radii = text.matches("border-radius:").count();
-        assert!(
-            radii <= 6,
-            "{file} should not put a radius on every plate; it carries {radii} radii"
-        );
-    }
-}
-
-#[test]
-fn the_ending_screen_is_a_full_frame_message() {
-    let text = overlay_text("ending.html");
-    assert!(
-        !text.contains("box-shadow"),
-        "the ending screen is a message on the field; it carries no card"
-    );
-    assert!(
-        text.contains("FRUITERRA"),
-        "the ending screen keeps the wordmark"
-    );
-}
-
-#[test]
-fn the_board_left_column_is_transparent_and_carries_the_tournament_logo() {
-    let text = overlay_text("schedule.html");
-    assert!(
-        text.contains("tournamentLogoUrl"),
-        "the board should read the tournament logo"
-    );
-    assert!(
-        text.contains("__tlogo"),
-        "the board should have a tournament-logo block"
-    );
-    let card = rule_body(&text, ".fgc-schedule__left").unwrap_or_default();
-    assert!(
-        !card.contains("background:"),
-        "the board's left column should sit on the field, not on a plate"
-    );
 }

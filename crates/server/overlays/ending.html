@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-layout="aperture">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1920">
@@ -77,15 +77,16 @@
       --fgc-warning: #f5b84b;
       --fgc-danger: #ef5b5b;
 
-      --fgc-radius-sm: 4px;
-      --fgc-radius-md: 6px;
-      --fgc-radius-lg: 10px;
-      --fgc-radius-pill: 999px;
-
       --fgc-space-1: 4px;
       --fgc-space-2: 8px;
       --fgc-space-3: 12px;
       --fgc-space-4: 16px;
+      --fgc-space-5: 24px;
+
+      --fgc-radius-sm: 4px;
+      --fgc-radius-md: 6px;
+      --fgc-radius-lg: 10px;
+      --fgc-radius-pill: 999px;
 
       --fgc-margin: 43px;
 
@@ -94,6 +95,10 @@
       --fgc-duration-reveal: 480ms;
       --fgc-duration-scene: 900ms;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --fgc-plate-dark: #0b0d12;
+      --fgc-ink-on-art: #eef2f8;
+      --fgc-hexagon: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     }
 
     *,
@@ -114,115 +119,208 @@
       font-family: 'FGC Display', Arial, sans-serif;
     }
 
-    @keyframes endingWordmarkIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes endingTextIn {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* The ending screen is a full-frame message on the field: no card, no
-       plate, no radius, no shadow. The wordmark sits above the sentence. */
-    .ending {
+    /* Direction A - Broadcast Slug. One full-frame composition with no plates:
+       a hairline under the header, a hairline near the bottom, and one orange
+       sweep travelling along the header rule. The legacy layout attribute is
+       recorded but html[data-layout="spine"] and html[data-layout="aperture"]
+       now share this single composition. */
+    .slug {
       position: absolute;
       inset: 0;
       z-index: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 38px var(--fgc-margin) 0;
+      overflow: hidden;
       color: var(--fgc-text);
       font-family: 'FGC Display', Arial, sans-serif;
     }
 
-    .ending--hidden {
+    .slug--hidden {
       display: none !important;
     }
 
-    .ending__frame {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
+    .slug__head {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 0 var(--fgc-margin);
+      gap: 14px;
+      flex: 0 0 auto;
+      min-height: 26px;
     }
 
-    .ending__message {
+    .slug__mark {
       position: relative;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 25px;
+      background: var(--fgc-line-strong);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .slug__mark::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      background: var(--fgc-surface);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .slug__mark::after {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      background: var(--fgc-accent-soft);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .slug__heading {
+      min-width: 0;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.24em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slug__heading--in {
+      animation: headlineWipe 480ms var(--fgc-ease-out) both;
+    }
+
+    .slug__rule {
+      position: relative;
+      flex: 0 0 1px;
+      height: 1px;
+      margin-top: 18px;
+      background: var(--fgc-line);
+      overflow: hidden;
+    }
+
+    .slug__rule--bottom {
+      margin-top: 22px;
+      margin-bottom: 34px;
+      overflow: visible;
+    }
+
+    .slug--sponsors .slug__rule--bottom {
+      margin-bottom: 0;
+    }
+
+    .slug__sweep {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 220px;
+      height: 1px;
+      background: var(--fgc-accent);
+      transform: translateX(0);
+      animation: slugSweep 4s linear infinite;
+      will-change: transform;
+    }
+
+    @keyframes slugSweep {
+      from { transform: translateX(-220px); }
+      to { transform: translateX(1834px); }
+    }
+
+    .slug__content {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: 100%;
-      max-width: 100%;
-      text-align: center;
+      justify-content: center;
     }
 
-    .ending__wordmark {
-      position: absolute;
-      left: 50%;
-      bottom: calc(100% + 180px);
-      transform: translateX(-50%);
-      white-space: nowrap;
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: .28em;
-      line-height: 1;
-      text-transform: uppercase;
-      color: var(--fgc-text-muted);
-      text-shadow: 0 2px 10px rgb(0 0 0 / 70%);
-    }
-
-    .ending__text {
+    .slug__headline {
       width: 100%;
-      max-width: 1180px;
+      margin: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display Black', Arial, sans-serif;
       font-size: 128px;
       letter-spacing: 0.005em;
-      line-height: .95;
+      line-height: 0.95;
+      text-align: center;
       text-transform: uppercase;
       white-space: normal;
       overflow-wrap: anywhere;
     }
 
-    html[data-layout="aperture"] .ending__text {
-      font-size: 128px;
+    .slug__headline--empty {
+      display: none !important;
     }
 
-    html[data-layout="spine"] .ending__frame {
+    .slug__headline--in {
+      animation: headlineWipe 480ms var(--fgc-ease-out) both;
+    }
+
+    @keyframes headlineWipe {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slug__sponsors {
+      flex: 0 0 auto;
+      display: flex;
       align-items: center;
-      justify-content: flex-start;
-      padding-left: var(--fgc-margin);
-      padding-right: var(--fgc-margin);
+      justify-content: center;
+      gap: 68px;
+      height: 84px;
+      margin: 0 calc(var(--fgc-margin) * -1);
+      padding: 0 var(--fgc-margin);
+      overflow: hidden;
     }
 
-    html[data-layout="spine"] .ending__message {
-      align-items: flex-start;
-      text-align: left;
+    .slug__sponsors--hidden {
+      display: none !important;
     }
 
-    html[data-layout="spine"] .ending__text {
-      text-align: left;
+    .slug__sponsor {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      max-width: 240px;
+      min-width: 0;
+      opacity: 0.55;
     }
 
-    .ending--empty .ending__frame {
-      visibility: hidden;
+    .slug__sponsor img {
+      display: block;
+      max-width: 190px;
+      max-height: 44px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
     }
 
-    .ending--open .ending__wordmark {
-      animation: endingWordmarkIn 420ms var(--fgc-ease-out) both;
+    .slug__sponsor img[hidden] {
+      display: none;
     }
 
-    .ending--open .ending__text {
-      animation: endingTextIn 620ms var(--fgc-ease-out) 120ms both;
+    .slug__sponsor-name {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ending__wordmark,
-      .ending__text,
-      .ending--open .ending__wordmark,
-      .ending--open .ending__text {
+      .slug__sweep {
+        animation: none;
+      }
+
+      .slug__headline--in,
+      .slug__heading--in {
         animation: none !important;
       }
     }
@@ -339,23 +437,21 @@
     })();
   </script>
   <!-- === FGC CANONICAL FX END === -->
-  <script>
-    (() => {
-      const requested = new URLSearchParams(location.search).get('layout');
-      document.documentElement.dataset.layout = requested === 'spine' ? 'spine' : 'aperture';
-    })();
-  </script>
 </head>
 <body>
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
-  <main class="ending" id="ending-root">
-    <div class="ending__frame" id="ending-frame">
-      <div class="ending__message" id="ending-message">
-        <div class="ending__wordmark" aria-hidden="true">FRUITERRA</div>
-        <div class="ending__text" id="ending-text">thanks for watching!</div>
-      </div>
+  <main class="slug" id="slug-root">
+    <div class="slug__head">
+      <span class="slug__mark" aria-hidden="true"></span>
+      <span class="slug__heading" id="slug-heading">FRUITERRA</span>
     </div>
+    <div class="slug__rule" aria-hidden="true"><span class="slug__sweep"></span></div>
+    <div class="slug__content">
+      <h1 class="slug__headline slug__headline--empty" id="slug-headline"></h1>
+    </div>
+    <div class="slug__rule slug__rule--bottom" aria-hidden="true"></div>
+    <footer class="slug__sponsors slug__sponsors--hidden" id="slug-sponsors" aria-label="Sponsors"></footer>
   </main>
 
   <script>
@@ -363,120 +459,183 @@
       'use strict';
 
       const query = new URLSearchParams(location.search);
-      const root = document.documentElement;
-      const overlay = document.getElementById('ending-root');
-      const text = document.getElementById('ending-text');
+      const root = document.getElementById('slug-root');
+      const heading = document.getElementById('slug-heading');
+      const headline = document.getElementById('slug-headline');
+      const sponsors = document.getElementById('slug-sponsors');
 
-      const MIN_TEXT_SIZE = 28;
-      const TARGET_TEXT_SIZE = 128;
-      const OPEN_SETTLE = 1000;
+      const DEFAULT_HEADING = 'FRUITERRA';
+      const MAX_TEXT_SIZE = 128;
+      const MIN_TEXT_SIZE = 48;
+      const WIPE_MS = 520;
 
-      let openTimer = 0;
+      let chromeHeading = '';
       let overlayVisible = true;
-      let renderedKey = text.textContent.trim().toUpperCase();
-      let fontsReady = false;
-      let pendingEnding = null;
-      let openingPlayed = false;
+      let renderedKey = '';
+      let headlineTimer = 0;
+      let headingTimer = 0;
 
-      function maxTextSize() {
-        return TARGET_TEXT_SIZE;
+      // Direction A is one composition; the old layout override is still
+      // recorded so existing Browser Source URLs keep loading without error.
+      const requestedLayout = query.get('layout');
+      document.documentElement.dataset.layout = requestedLayout === 'spine' ? 'spine' : 'aperture';
+
+      function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       }
 
-      function measureWord(node, word) {
-        const style = getComputedStyle(node);
-        const probe = document.createElement('span');
-        probe.textContent = word;
-        probe.style.position = 'absolute';
-        probe.style.left = '-99999px';
-        probe.style.top = '0';
-        probe.style.visibility = 'hidden';
-        probe.style.pointerEvents = 'none';
-        probe.style.whiteSpace = 'nowrap';
-        probe.style.fontFamily = style.fontFamily;
-        probe.style.fontSize = style.fontSize;
-        probe.style.fontWeight = style.fontWeight;
-        probe.style.fontStyle = style.fontStyle;
-        probe.style.letterSpacing = style.letterSpacing;
-        probe.style.textTransform = style.textTransform;
-        node.appendChild(probe);
-        const scale = node.offsetWidth
-          ? node.getBoundingClientRect().width / node.offsetWidth
-          : 1;
-        const width = scale > 0 ? probe.getBoundingClientRect().width / scale : 0;
-        probe.remove();
-        return width;
+      function textValue(value) {
+        return typeof value === 'string' ? value.trim() : '';
       }
 
-      // Lay the sentence out at the full size first and let it wrap across
-      // lines. The type only steps down when a single word on its own is
-      // wider than the frame, so the ending message keeps its large type.
-      function fitEndingText() {
-        if (!overlayVisible) return;
-        const words = (text.textContent || '').match(/\S+/g) || [];
-        let size = maxTextSize();
-        let fits = false;
-        while (size >= MIN_TEXT_SIZE) {
-          text.style.fontSize = `${size}px`;
-          const availableWidth = text.clientWidth;
-          if (!(availableWidth > 0)) return;
-          const widestWord = words.reduce(
-            (widest, word) => Math.max(widest, measureWord(text, word)),
-            0
-          );
-          if (widestWord <= availableWidth) {
-            fits = true;
-            break;
+      const FGC_APP_PATH = /^\/(assets|media)\//i;
+
+      function imageCandidates(url) {
+        if (typeof url !== 'string') return [];
+        const value = url.trim();
+        if (!value) return [];
+        if (/^data:image\//i.test(value)) return [value];
+        const absolute = /^https?:\/\//i.test(value);
+        const path = absolute ? value.replace(/^https?:\/\/[^/]+/i, '') : value;
+        if (!FGC_APP_PATH.test(path) && !/^\/fgc\/(assets|media)\//i.test(path)) return [];
+        const out = [];
+        const add = (candidate) => {
+          if (candidate && out.indexOf(candidate) === -1) out.push(candidate);
+        };
+        add(path);
+        if (path.indexOf('/fgc/') !== 0) add('/fgc' + path);
+        if (path.indexOf('/fgc/') === 0) add(path.slice(4));
+        if (absolute) add(value);
+        return out;
+      }
+
+      // One gate for every image URL: http(s) payload URLs, the app's /assets/
+      // and /media/ routes, or inline data images. Anything else is rejected
+      // with an empty string.
+      function safeImageUrl(url) {
+        if (typeof url !== 'string') return '';
+        const value = url.trim();
+        if (!value) return '';
+        if (/^data:image\//i.test(value)) return value;
+        if (/^https?:\/\//i.test(value)) return value;
+        if (/^\/(assets|media)\//i.test(value)) return value;
+        return '';
+      }
+
+      function fillSponsorLogo(img, url, name) {
+        const safe = safeImageUrl(url);
+        if (!safe) {
+          img.hidden = true;
+          img.removeAttribute('src');
+          return;
+        }
+        const candidates = imageCandidates(url);
+        if (!candidates.length) candidates.push(safe);
+        let attempt = 0;
+        img.hidden = false;
+        img.alt = name;
+        img.onerror = () => {
+          attempt += 1;
+          if (attempt < candidates.length) {
+            img.src = candidates[attempt];
+            return;
           }
-          if (size === MIN_TEXT_SIZE) break;
-          size -= 1;
+          img.hidden = true;
+          img.removeAttribute('src');
+        };
+        img.src = candidates[0];
+      }
+
+      function renderSponsors(list) {
+        const items = Array.isArray(list) ? list.slice(0, 5) : [];
+        const nodes = [];
+        items.forEach((entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          const name = textValue(entry.name);
+          const logo = safeImageUrl(entry.logoUrl);
+          if (!name && !logo) return;
+          const item = document.createElement('div');
+          item.className = 'slug__sponsor';
+          if (logo) {
+            const img = document.createElement('img');
+            fillSponsorLogo(img, entry.logoUrl, name);
+            item.appendChild(img);
+          } else {
+            const label = document.createElement('span');
+            label.className = 'slug__sponsor-name';
+            label.textContent = name;
+            item.appendChild(label);
+          }
+          nodes.push(item);
+        });
+        sponsors.replaceChildren(...nodes);
+        const visible = nodes.length > 0;
+        sponsors.classList.toggle('slug__sponsors--hidden', !visible);
+        root.classList.toggle('slug--sponsors', visible);
+      }
+
+      function renderHeading() {
+        const next = chromeHeading || DEFAULT_HEADING;
+        if (heading.textContent === next) return;
+        heading.textContent = next;
+        if (prefersReducedMotion()) return;
+        window.clearTimeout(headingTimer);
+        heading.classList.remove('slug__heading--in');
+        void heading.offsetWidth;
+        heading.classList.add('slug__heading--in');
+        headingTimer = window.setTimeout(() => {
+          heading.classList.remove('slug__heading--in');
+          headingTimer = 0;
+        }, WIPE_MS);
+      }
+
+      function renderChrome(data) {
+        if (!data || typeof data !== 'object') return;
+        chromeHeading = textValue(data.heading);
+        renderHeading();
+        renderSponsors(data.sponsors);
+      }
+
+      function fitHeadline() {
+        const value = (headline.textContent || '').trim();
+        if (!value) return;
+        headline.style.whiteSpace = 'nowrap';
+        let size = MAX_TEXT_SIZE;
+        headline.style.fontSize = `${size}px`;
+        const available = headline.clientWidth;
+        if (!(available > 0)) return;
+        while (size > MIN_TEXT_SIZE && headline.scrollWidth > available + 1) {
+          size = Math.max(MIN_TEXT_SIZE, size - 2);
+          headline.style.fontSize = `${size}px`;
         }
-        if (!fits) {
-          text.style.fontSize = `${MIN_TEXT_SIZE}px`;
+        if (headline.scrollWidth > available + 1) {
+          headline.style.whiteSpace = 'normal';
         }
       }
 
-      function playOpen() {
-        window.clearTimeout(openTimer);
-        overlay.classList.remove('ending--open');
-        void overlay.offsetWidth;
-        overlay.classList.add('ending--open');
-        openTimer = window.setTimeout(() => {
-          overlay.classList.remove('ending--open');
-          openTimer = 0;
-        }, OPEN_SETTLE);
-      }
-
-      function setLayout(nextLayout) {
-        const next = nextLayout === 'spine' ? 'spine' : 'aperture';
-        if (root.dataset.layout === next) return;
-        root.dataset.layout = next;
-        fitEndingText();
+      function replayWipe() {
+        if (prefersReducedMotion()) return;
+        window.clearTimeout(headlineTimer);
+        headline.classList.remove('slug__headline--in');
+        void headline.offsetWidth;
+        headline.classList.add('slug__headline--in');
+        headlineTimer = window.setTimeout(() => {
+          headline.classList.remove('slug__headline--in');
+          headlineTimer = 0;
+        }, WIPE_MS);
       }
 
       function applyEnding(data) {
         if (!data || typeof data !== 'object') return;
-        if (typeof data.text !== 'string') return;
-        const nextText = data.text;
-        const key = nextText.trim().toUpperCase();
+        const next = typeof data.text === 'string' ? data.text : '';
+        const key = next.trim();
         const changed = key !== renderedKey;
         renderedKey = key;
-        text.textContent = nextText;
-        overlay.classList.toggle('ending--empty', key === '');
-        fitEndingText();
-        if (key && (changed || !openingPlayed)) {
-          openingPlayed = true;
-          playOpen();
-        }
-      }
-
-      function renderEnding(data) {
-        if (!data || typeof data !== 'object') return;
-        if (typeof data.text !== 'string') return;
-        if (!fontsReady) {
-          pendingEnding = data;
-          return;
-        }
-        applyEnding(data);
+        headline.textContent = next;
+        const empty = key === '';
+        headline.classList.toggle('slug__headline--empty', empty);
+        fitHeadline();
+        if (!empty && changed) replayWipe();
       }
 
       // === OVERLAY THEME ===
@@ -502,33 +661,32 @@
       }
 
       function handleMessage(data) {
-        if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
         if (!data || typeof data !== 'object') return;
+        if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
 
         if (data.type === 'theme') {
           applyTheme(data.data);
           return;
         }
         if (data.type === 'init') {
-          if (data.data && data.data.theme) applyTheme(data.data.theme);
-          if (data.data && data.data.endingOverlay) renderEnding(data.data.endingOverlay);
+          const snapshot = data.data && typeof data.data === 'object' ? data.data : {};
+          if (snapshot.theme) applyTheme(snapshot.theme);
+          if (snapshot.downtimeChrome) renderChrome(snapshot.downtimeChrome);
+          if (snapshot.endingOverlay) applyEnding(snapshot.endingOverlay);
           return;
         }
         if (data.type === 'endingOverlay') {
-          renderEnding(data.data);
+          applyEnding(data.data);
+          return;
+        }
+        if (data.type === 'downtimeChrome') {
+          renderChrome(data.data);
           return;
         }
         if (data.type === 'show' && typeof data.visible === 'boolean') {
-          const wasVisible = overlayVisible;
           overlayVisible = data.visible;
-          overlay.classList.toggle('ending--hidden', !data.visible);
-          if (data.visible) {
-            fitEndingText();
-            if (!wasVisible) {
-              openingPlayed = true;
-              playOpen();
-            }
-          }
+          root.classList.toggle('slug--hidden', !data.visible);
+          if (data.visible) fitHeadline();
         }
       }
 
@@ -553,25 +711,10 @@
         ws.onerror = (error) => console.error('Ending overlay WS error:', error);
       }
 
-      function revealEnding() {
-        fontsReady = true;
-        if (pendingEnding) {
-          const pending = pendingEnding;
-          pendingEnding = null;
-          applyEnding(pending);
-        } else {
-          fitEndingText();
-        }
-      }
-
-      setLayout(query.get('layout'));
-      window.fgcSetLayout = (nextLayout) => setLayout(nextLayout);
+      window.addEventListener('resize', fitHeadline);
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(revealEnding);
-      } else {
-        revealEnding();
+        document.fonts.ready.then(fitHeadline);
       }
-      window.addEventListener('resize', fitEndingText);
       connect();
     })();
   </script>

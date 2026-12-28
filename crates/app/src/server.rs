@@ -13,8 +13,8 @@ use dioxus::dioxus_core::spawn_forever;
 use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
-    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, downtime_overlay,
-    ending_overlay, schedule_overlay_for_state, theme_message,
+    AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, downtime_chrome,
+    downtime_overlay, ending_overlay, schedule_overlay_for_state, theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -872,6 +872,10 @@ pub fn project_outbound(
                 base_url,
             ),
         )),
+    );
+    push(
+        &mut outbound,
+        Outbound::from_message(&downtime_chrome(state, catalog, resolver.as_ref())),
     );
 
     let Some(match_state) = state.current_match.as_ref() else {

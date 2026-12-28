@@ -5701,7 +5701,7 @@ mod tests {
             AssetMode::Served,
             None,
         );
-        assert_eq!(outbound.len(), 4);
+        assert_eq!(outbound.len(), 5);
         match &outbound[0] {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "theme");
@@ -5731,6 +5731,14 @@ mod tests {
                 assert_eq!(data["intermission"]["title"], "Be Right Back");
             }
             other => panic!("expected the downtimeOverlay frame, got {other:?}"),
+        }
+        match &outbound[4] {
+            Outbound::Message { kind, data } => {
+                assert_eq!(kind, "downtimeChrome");
+                assert!(data["heading"].is_null());
+                assert!(data["sponsors"].is_null());
+            }
+            other => panic!("expected the downtimeChrome frame, got {other:?}"),
         }
     }
 

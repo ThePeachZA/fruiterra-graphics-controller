@@ -2,17 +2,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fgc_core::{
     AppState, AssetCategory, AssetId, DowntimeScreen, DowntimeSettings, MAX_SCHEDULE_MATCHES,
-    Match, MatchId, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
+    MAX_SPONSORS, Match, MatchId, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
     team_record as core_team_record,
 };
 
 use crate::{
     AUTO_OVERLAY_SECTION, AssetCatalog, AssetUrlResolver, AutoOverlayDto, CasterDto, CastersDto,
-    DOWNTIME_OVERLAY_SECTION, DowntimeOverlayDto, DowntimeScreenDto, ENDING_OVERLAY_SECTION,
-    EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto, MapPoolMapDto, Message,
-    PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto, ScheduleOverlayMatchDto,
-    ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto, TimerPayload,
-    TimerSettingsDto, TimerTickDto,
+    DOWNTIME_CHROME_SECTION, DOWNTIME_OVERLAY_SECTION, DowntimeChromeDto, DowntimeOverlayDto,
+    DowntimeScreenDto, ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto,
+    MapDto, MapPoolGroupDto, MapPoolMapDto, Message, PlayerDto, SCHEDULE_OVERLAY_SECTION,
+    ScheduleOverlayDto, ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto,
+    SponsorDto, TeamDto, TimerActionDto, TimerPayload, TimerSettingsDto, TimerTickDto,
 };
 
 const MONTHS: [&str; 12] = [
@@ -714,6 +714,48 @@ pub fn ending_overlay(text: &str) -> Message<EndingOverlayDto> {
     Message::new(ENDING_OVERLAY_SECTION, EndingOverlayDto::new(text))
 }
 
+/// Builds the `downtimeChrome` message shared by the four downtime screens.
+///
+/// The heading is the tournament name, and it is only present when the
+/// operator turned the tournament-name switch on and picked a tournament. The
+/// sponsor strip carries the partner logos in the order the operator set them.
+#[must_use]
+pub fn downtime_chrome(
+    state: &AppState,
+    catalog: &AssetCatalog,
+    resolver: &dyn AssetUrlResolver,
+) -> Message<DowntimeChromeDto> {
+    let display = &state.settings.display;
+    let heading = if display.use_tournament_heading {
+        display
+            .heading_tournament_id
+            .as_ref()
+            .and_then(|id| state.tournaments.iter().find(|item| &item.id == id))
+            .map(|tournament| tournament.name.trim())
+            .filter(|name| !name.is_empty())
+            .map(ToOwned::to_owned)
+    } else {
+        None
+    };
+    let sponsors = display
+        .sponsors
+        .iter()
+        .take(MAX_SPONSORS)
+        .map(|sponsor| SponsorDto {
+            name: sponsor.name.clone(),
+            logo_url: sponsor
+                .logo
+                .as_ref()
+                .and_then(|id| catalog.get(id))
+                .and_then(|asset| resolver.url(asset)),
+        })
+        .collect();
+    Message::new(
+        DOWNTIME_CHROME_SECTION,
+        DowntimeChromeDto::new(heading, sponsors),
+    )
+}
+
 /// Builds a `scheduleOverlay` message carrying up to five configured matches.
 #[must_use]
 pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayDto> {
@@ -1091,7 +1133,6 @@ pub fn schedule_overlay_for_state(
 fn downtime_screen_dto(screen: &DowntimeScreen, adverts: Vec<String>) -> DowntimeScreenDto {
     DowntimeScreenDto {
         title: screen.title.clone(),
-        layout: screen.layout,
         show_timer: screen.show_timer,
         show_schedule: screen.show_schedule,
         show_adverts: screen.show_adverts,

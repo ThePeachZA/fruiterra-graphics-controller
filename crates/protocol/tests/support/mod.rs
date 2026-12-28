@@ -363,6 +363,9 @@ pub fn fixture_state() -> AppState {
                 ending_text: "Thanks for watching!".to_owned(),
                 schedule: fgc_core::ScheduleSettings::default(),
                 downtime: fgc_core::DowntimeSettings::default(),
+                use_tournament_heading: false,
+                heading_tournament_id: None,
+                sponsors: Vec::new(),
             },
             timer: TimerSettings {
                 mode: fgc_core::TimerMode::CountUp,

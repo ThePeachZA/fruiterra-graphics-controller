@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-layout="aperture">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1920">
@@ -89,713 +89,438 @@
       --fgc-radius-pill: 999px;
 
       --fgc-margin: 43px;
+
+      --fgc-duration-micro: 120ms;
+      --fgc-duration-state: 240ms;
+      --fgc-duration-reveal: 480ms;
+      --fgc-duration-scene: 900ms;
       --fgc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --fgc-plate-dark: #0b0d12;
+      --fgc-ink-on-art: #eef2f8;
+      --fgc-hexagon: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
     }
 
-    .fgc-downtime,
-    .fgc-downtime * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
-    .fgc-downtime {
+    html {
+      background: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--fgc-text);
+      font-family: 'FGC Display', Arial, sans-serif;
+    }
+
+    /* Direction A - Broadcast Slug. One full-frame composition with no plates:
+       a hairline under the header, a hairline near the bottom, and one orange
+       sweep travelling along the header rule. The legacy layout attribute is
+       recorded but html[data-layout="spine"] and html[data-layout="aperture"]
+       now share this single composition. */
+    .slug {
       position: absolute;
       inset: 0;
       z-index: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 38px var(--fgc-margin) 0;
       overflow: hidden;
       color: var(--fgc-text);
       font-family: 'FGC Display', Arial, sans-serif;
     }
 
-    .fgc-downtime--hidden {
+    .slug--hidden {
       display: none !important;
     }
 
-    .fgc-downtime__frame {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      transition: opacity 320ms var(--fgc-ease-out);
+    .slug__head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 0 0 auto;
+      min-height: 26px;
     }
 
-    .fgc-downtime--leaving .fgc-downtime__frame {
-      opacity: 0;
+    .slug__mark {
+      position: relative;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 25px;
+      background: var(--fgc-line-strong);
+      clip-path: var(--fgc-hexagon);
     }
 
-    .fgc-downtime__column {
+    .slug__mark::before {
+      content: '';
       position: absolute;
-      inset: 0;
-      z-index: 2;
+      inset: 2px;
+      background: var(--fgc-surface);
+      clip-path: var(--fgc-hexagon);
     }
 
-    /* === SPINE: the left plate === */
-    .fgc-downtime__panel {
+    .slug__mark::after {
+      content: '';
       position: absolute;
-      left: var(--fgc-margin);
-      top: var(--fgc-margin);
-      width: 520px;
-      height: 994px;
+      inset: 7px;
+      background: var(--fgc-accent-soft);
+      clip-path: var(--fgc-hexagon);
+    }
+
+    .slug__heading {
+      min-width: 0;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.24em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slug__heading--in {
+      animation: headlineWipe 480ms var(--fgc-ease-out) both;
+    }
+
+    .slug__rule {
+      position: relative;
+      flex: 0 0 1px;
+      height: 1px;
+      margin-top: 18px;
+      background: var(--fgc-line);
+      overflow: hidden;
+    }
+
+    .slug__rule--bottom {
+      margin-top: 22px;
+      margin-bottom: 34px;
+      overflow: visible;
+    }
+
+    .slug--sponsors .slug__rule--bottom {
+      margin-bottom: 0;
+    }
+
+    .slug__sweep {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 220px;
+      height: 1px;
+      background: var(--fgc-accent);
+      transform: translateX(0);
+      animation: slugSweep 4s linear infinite;
+      will-change: transform;
+    }
+
+    @keyframes slugSweep {
+      from { transform: translateX(-220px); }
+      to { transform: translateX(1834px); }
+    }
+
+    @keyframes headlineWipe {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slug__content {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      align-items: stretch;
-      gap: var(--fgc-space-4);
-      overflow: hidden;
-      background: var(--fgc-surface);
-      border-right: 1px solid var(--fgc-line-strong);
+      align-items: center;
+      justify-content: center;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__panel {
-      display: none;
-    }
-
-    /* === TYPE === */
-    .fgc-downtime__title {
-      max-width: 100%;
+    .slug__headline {
+      width: 100%;
+      margin: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 64px;
-      letter-spacing: 0.01em;
+      font-size: 112px;
+      letter-spacing: 0.005em;
       line-height: 0.95;
+      text-align: center;
       text-transform: uppercase;
       white-space: normal;
       overflow-wrap: anywhere;
     }
 
-    .fgc-downtime__panel .fgc-downtime__title {
-      padding: 0 var(--fgc-space-5);
+    .slug__headline--in {
+      animation: headlineWipe 480ms var(--fgc-ease-out) both;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__title {
-      font-size: 48px;
-    }
-
-    .fgc-downtime__title--in {
-      animation: fgcTitleIn 320ms var(--fgc-ease-out) both;
-    }
-
-    /* === SCHEDULE LISTS === */
-    .fgc-downtime__rows {
-      display: flex;
-      flex-direction: column;
+    /* === Downtime stage: headline + neutral clock on the left, 16:9 advert
+       stage on the right (below on a narrow layout). === */
+    .downtime__stage {
+      flex: 1 1 auto;
       width: 100%;
-      min-width: 0;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .fgc-downtime__rows--hidden {
-      display: none;
-    }
-
-    .fgc-downtime__narrow-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 56px auto 56px;
-      align-items: center;
-      column-gap: var(--fgc-space-3);
-      height: 92px;
-      padding: 0 var(--fgc-space-5);
-      border-left: 3px solid transparent;
-    }
-
-    .fgc-downtime__narrow-row + .fgc-downtime__narrow-row {
-      border-top: 1px solid var(--fgc-line);
-    }
-
-    .fgc-downtime__wide-row {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      align-items: center;
-      column-gap: var(--fgc-space-4);
-      height: 120px;
-      padding: 0 var(--fgc-space-5);
-      border-left: 3px solid transparent;
-    }
-
-    .fgc-downtime__wide-row + .fgc-downtime__wide-row {
-      border-top: 1px solid var(--fgc-line);
-    }
-
-    /* The first match still to be played is marked with a quiet raised
-       surface, not with the accent: orange marks one thing per frame. */
-    .fgc-downtime__row--next {
-      background: var(--fgc-surface-muted);
-    }
-
-    .fgc-downtime__row-match {
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: var(--fgc-space-5);
-      min-width: 0;
+      gap: 72px;
     }
 
-    .fgc-downtime__row-when {
+    .downtime__main {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: var(--fgc-space-1);
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    .fgc-downtime__row-when--wide {
-      align-items: flex-end;
-      justify-self: end;
-      text-align: right;
-    }
-
-    .fgc-downtime__row-time {
-      color: var(--fgc-text);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 22px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__wide-row .fgc-downtime__row-time {
-      font-size: 28px;
-    }
-
-    .fgc-downtime__row-date,
-    .fgc-downtime__row-round {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__wide-row .fgc-downtime__row-date,
-    .fgc-downtime__wide-row .fgc-downtime__row-round {
-      font-size: 13px;
-    }
-
-    .fgc-downtime__row-date--hidden {
-      display: none;
-    }
-
-    .fgc-downtime__row-round:empty {
-      display: none;
-    }
-
-    .fgc-downtime__row-logo,
-    .fgc-downtime__logo-tile {
-      display: flex;
       align-items: center;
       justify-content: center;
-      flex: 0 0 auto;
-      overflow: hidden;
-      border-radius: var(--fgc-radius-sm);
-      clip-path: inset(0 round var(--fgc-radius-sm));
-      background: var(--fgc-surface-inverse);
-      color: var(--fgc-text-inverse);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      letter-spacing: 0.08em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    .fgc-downtime__row-logo {
-      width: 56px;
-      height: 56px;
-      padding: var(--fgc-space-3);
-      font-size: 14px;
-    }
-
-    .fgc-downtime__row-logo--wide {
-      width: 64px;
-      height: 64px;
-      padding: var(--fgc-space-3);
-      font-size: 16px;
-    }
-
-    .fgc-downtime__logo-tile {
-      width: 64px;
-      height: 64px;
-      padding: var(--fgc-space-2);
-      font-size: 16px;
-    }
-
-    .fgc-downtime__row-logo--monogram,
-    .fgc-downtime__logo-tile--monogram {
-      border: 1px solid var(--fgc-line-strong);
-      background: var(--fgc-surface-muted);
-      color: var(--fgc-text);
+      gap: 30px;
       text-align: center;
     }
 
-    .fgc-downtime__row-logo img,
-    .fgc-downtime__logo-tile img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+    .downtime__countdown {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
     }
 
-    .fgc-downtime__row-name {
-      flex: 0 1 auto;
-      min-width: 0;
-      color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 32px;
-      letter-spacing: 0.01em;
+    .downtime__countdown--hidden {
+      display: none !important;
+    }
+
+    .downtime__timer-label {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.24em;
       line-height: 1;
       text-transform: uppercase;
-      overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .fgc-downtime__row-name--home {
-      padding-left: var(--fgc-space-2);
-      border-left: 3px solid var(--fgc-row-home, transparent);
-      text-align: left;
-    }
-
-    .fgc-downtime__row-name--away {
-      padding-right: var(--fgc-space-2);
-      border-right: 3px solid var(--fgc-row-away, transparent);
-      text-align: right;
-    }
-
-    .fgc-downtime__row-score {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      height: 26px;
-      padding: 0 var(--fgc-space-2);
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 18px;
+    .downtime__clock-value {
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', Arial, sans-serif;
+      font-size: 132px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
-      overflow: hidden;
       white-space: nowrap;
     }
 
-    .fgc-downtime__narrow-row .fgc-downtime__row-score {
-      height: 22px;
-      font-size: 15px;
-    }
-
-    .fgc-downtime__row-score--final {
-      background: var(--fgc-surface-inverse);
-      color: var(--fgc-text-inverse);
-    }
-
-    /* === SPINE: video frame === */
-    .fgc-downtime__slot {
-      position: absolute;
-      left: 603px;
-      top: var(--fgc-margin);
-      width: 1274px;
-      height: 716px;
-      z-index: 1;
+    .downtime__advert {
+      position: relative;
+      flex: 0 0 640px;
+      width: 640px;
+      max-width: 44%;
+      aspect-ratio: 16 / 9;
       overflow: hidden;
-      background: var(--fgc-surface-raised);
-      border: 1px solid var(--fgc-line-strong);
+      background: var(--fgc-surface-muted);
     }
 
-    .fgc-downtime__slot--empty {
-      display: none;
+    .downtime__advert--hidden {
+      display: none !important;
     }
 
-    html[data-layout="aperture"] .fgc-downtime__slot {
-      display: none;
+    .downtime__advert-slot {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
     }
 
-    .fgc-downtime__media {
+    .downtime__advert-media {
       position: absolute;
       inset: 0;
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       object-position: center;
     }
 
-    .fgc-downtime__media--in {
-      animation: fgcAdvertIn 240ms var(--fgc-ease-out) both;
+    .downtime__advert-media--in {
+      animation: advertIn 240ms var(--fgc-ease-out) both;
     }
 
-    .fgc-downtime__media--out {
-      animation: fgcAdvertOut 240ms var(--fgc-ease-out) both;
+    .downtime__advert-media--out {
+      animation: advertOut 240ms var(--fgc-ease-out) both;
     }
 
-    /* === APERTURE: transparent left column === */
-    .fgc-downtime__apcard {
-      position: absolute;
-      left: var(--fgc-margin);
-      top: var(--fgc-margin);
-      width: 597px;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: var(--fgc-space-4);
-      z-index: 1;
-    }
-
-    html[data-layout="spine"] .fgc-downtime__apcard {
-      display: none;
-    }
-
-    .fgc-downtime__tlogo {
-      display: block;
-      flex: 0 0 auto;
-      width: 100%;
-      max-height: 300px;
-      margin: 0 auto;
-      object-fit: contain;
-      object-position: center;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__tlogo {
-      max-height: 420px;
-    }
-
-    .fgc-downtime__tlogo--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__band {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 200px;
-      width: 100%;
-      height: 200px;
-      background: var(--fgc-surface);
-      border: 1px solid var(--fgc-line);
-    }
-
-    /* === APERTURE: right column === */
-    .fgc-downtime__apright {
-      position: absolute;
-      left: 700px;
-      top: var(--fgc-margin);
-      width: 1177px;
-      display: flex;
-      flex-direction: column;
-      gap: var(--fgc-space-4);
-      z-index: 1;
-    }
-
-    html[data-layout="spine"] .fgc-downtime__apright {
-      display: none;
-    }
-
-    .fgc-downtime__heading {
-      width: 100%;
-      margin: 0;
-      padding-bottom: var(--fgc-space-3);
-      border-bottom: 1px solid var(--fgc-line-strong);
-      color: var(--fgc-text);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 56px;
-      letter-spacing: 0.01em;
-      line-height: 0.95;
-      text-align: right;
-      text-transform: uppercase;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-
-    .fgc-downtime__currentcard {
-      display: flex;
-      align-items: center;
-      flex: 0 0 auto;
-      min-height: 92px;
-      padding: var(--fgc-space-3) 0;
-      border-top: 1px solid var(--fgc-line);
-      border-bottom: 1px solid var(--fgc-line);
-    }
-
-    .fgc-downtime__currentcard--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__list {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      min-width: 0;
-    }
-
-    /* === CURRENT MATCH === */
-    .fgc-downtime__current {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--fgc-space-5);
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .fgc-downtime__current--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__current-name {
-      flex: 0 1 auto;
-      min-width: 0;
-      color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 32px;
-      letter-spacing: 0.01em;
-      line-height: 1;
-      text-transform: uppercase;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__current-name--home {
-      padding-left: var(--fgc-space-2);
-      border-left: 3px solid var(--fgc-current-home, transparent);
-      text-align: left;
-    }
-
-    .fgc-downtime__current-name--away {
-      padding-right: var(--fgc-space-2);
-      border-right: 3px solid var(--fgc-current-away, transparent);
-      text-align: right;
-    }
-
-    .fgc-downtime__current-score {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      min-width: 112px;
-      height: 56px;
-      padding: 0 var(--fgc-space-4);
-      background: var(--fgc-surface-inverse);
-      color: var(--fgc-text-inverse);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 48px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    /* === SPINE: bottom strip === */
-    .fgc-downtime__footer {
-      position: absolute;
-      left: 603px;
-      top: 852px;
-      width: 1274px;
-      height: 185px;
-      display: flex;
-      align-items: stretch;
-      background: var(--fgc-surface-raised);
-      border-top: 1px solid var(--fgc-line-strong);
-    }
-
-    .fgc-downtime__footer--hidden {
-      display: none !important;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__footer {
-      display: none;
-    }
-
-    .fgc-downtime__status {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 176px;
-      width: 176px;
-      background: var(--fgc-surface);
-      border-right: 1px solid var(--fgc-line-strong);
-    }
-
-    .fgc-downtime__status-label {
-      color: var(--fgc-text);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 20px;
-      letter-spacing: 0.14em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__footer .fgc-downtime__current {
-      padding: 0 var(--fgc-space-4);
-    }
-
-    .fgc-downtime__footer .fgc-downtime__current-name {
-      font-size: 28px;
-    }
-
-    /* === PARTNER LOGOS === */
-    .fgc-downtime__branding {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: var(--fgc-space-2);
-      flex: 0 0 auto;
-    }
-
-    .fgc-downtime__branding--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__footer .fgc-downtime__branding {
-      margin-left: auto;
-      padding: var(--fgc-space-3) var(--fgc-space-4);
-    }
-
-    .fgc-downtime__apcard .fgc-downtime__branding {
-      align-items: flex-start;
-    }
-
-    .fgc-downtime__branding-label {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .fgc-downtime__branding-logos {
-      display: flex;
-      align-items: center;
-      gap: var(--fgc-space-3);
-    }
-
-    .fgc-downtime__branding-tile {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 72px;
-      height: 72px;
-      overflow: hidden;
-    }
-
-    .fgc-downtime__branding-tile--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__branding-tile img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    /* === COUNTDOWN === */
-    .fgc-downtime__clock {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--fgc-space-3);
-    }
-
-    html[data-layout="spine"] .fgc-downtime__clock {
-      margin-top: auto;
-      flex: 0 0 185px;
-      padding: 0 var(--fgc-space-5);
-    }
-
-    .fgc-downtime__clock--hidden {
-      display: none !important;
-    }
-
-    .fgc-downtime__live {
-      display: block;
-      flex: 0 0 6px;
-      width: 6px;
-      height: 6px;
-      border-radius: var(--fgc-radius-pill);
-      clip-path: inset(0 round var(--fgc-radius-pill));
-      background: var(--fgc-accent);
-      animation: fgcLiveBreathe 4s ease-in-out infinite alternate;
-    }
-
-    .fgc-downtime__clock-value {
-      color: var(--fgc-accent);
-      font-family: 'FGC Display Black', Arial, sans-serif;
-      font-size: 96px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
-      line-height: 1;
-    }
-
-    html[data-layout="aperture"] .fgc-downtime__clock-value {
-      font-size: 128px;
-    }
-
-    /* === MOTION: one orchestrated open, then rest === */
-    @keyframes fgcHeroIn {
-      from { opacity: 0; transform: scale(0.98); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    @keyframes fgcClockIn {
+    @keyframes advertIn {
       from { opacity: 0; }
       to { opacity: 1; }
     }
 
-    @keyframes fgcTitleIn {
-      from { opacity: 0; transform: translate3d(0, 8px, 0); }
-      to { opacity: 1; transform: translate3d(0, 0, 0); }
-    }
-
-    @keyframes fgcRowIn {
-      from { opacity: 0; transform: translate3d(-16px, 0, 0); }
-      to { opacity: 1; transform: translate3d(0, 0, 0); }
-    }
-
-    @keyframes fgcLiveBreathe {
-      from { opacity: 0.55; }
-      to { opacity: 1; }
-    }
-
-    @keyframes fgcAdvertIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes fgcAdvertOut {
+    @keyframes advertOut {
       from { opacity: 1; }
       to { opacity: 0; }
     }
 
-    .fgc-downtime--enter .fgc-downtime__tlogo {
-      animation: fgcHeroIn 620ms var(--fgc-ease-out) both;
+    .downtime__advert-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--fgc-text-muted);
+      opacity: 0.65;
+      transform: scaleX(0);
+      transform-origin: left center;
     }
 
-    .fgc-downtime--enter .fgc-downtime__clock {
-      animation: fgcClockIn 320ms var(--fgc-ease-out) 740ms both;
+    .downtime__advert-progress--run {
+      animation: advertProgress 15s linear both;
     }
 
-    .fgc-downtime__row--in {
-      animation: fgcRowIn 320ms var(--fgc-ease-out) both;
+    @keyframes advertProgress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    /* === Bottom ticker: one thin line that scrolls the next matches. === */
+    .downtime__ticker {
+      flex: 0 0 auto;
+      height: 40px;
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .downtime__ticker--hidden {
+      display: none !important;
+    }
+
+    .downtime__ticker-track {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      white-space: nowrap;
+      transform: translateX(0);
+      animation: tickerScroll var(--ticker-duration, 24s) linear 0s 1000;
+      will-change: transform;
+    }
+
+    .downtime__ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      flex: 0 0 auto;
+      padding-right: 96px;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .downtime__ticker-time {
+      color: var(--fgc-text);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .downtime__ticker-team {
+      color: var(--fgc-text);
+      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+    }
+
+    .downtime__ticker-vs {
+      color: var(--fgc-text-faint);
+      font-family: 'FGC Display Light', Arial, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.2em;
+    }
+
+    @keyframes tickerScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-25%); }
+    }
+
+    .slug__sponsors {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 68px;
+      height: 84px;
+      margin: 0 calc(var(--fgc-margin) * -1);
+      padding: 0 var(--fgc-margin);
+      overflow: hidden;
+    }
+
+    .slug__sponsors--hidden {
+      display: none !important;
+    }
+
+    .slug__sponsor {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      max-width: 240px;
+      min-width: 0;
+      opacity: 0.55;
+    }
+
+    .slug__sponsor img {
+      display: block;
+      max-width: 190px;
+      max-height: 44px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .slug__sponsor img[hidden] {
+      display: none;
+    }
+
+    .slug__sponsor-name {
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', Arial, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 1400px) {
+      .downtime__stage {
+        flex-direction: column;
+        gap: 36px;
+      }
+
+      .downtime__advert {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 640px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .fgc-downtime__live {
+      .slug__sweep {
         animation: none;
       }
 
-      .fgc-downtime,
-      .fgc-downtime *,
-      .fgc-downtime *::before,
-      .fgc-downtime *::after {
+      .slug__headline--in,
+      .slug__heading--in,
+      .downtime__ticker-track,
+      .downtime__advert-progress--run,
+      .downtime__advert-media--in,
+      .downtime__advert-media--out {
         animation: none !important;
-        transition: none !important;
       }
     }
   </style>
@@ -915,144 +640,92 @@
 <body>
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
-  <div class="fgc-downtime fgc-downtime--hidden" id="downtime-root" data-slot="starting">
-    <div class="fgc-downtime__frame">
-      <div class="fgc-downtime__column" id="downtime-column">
-        <div class="fgc-downtime__panel" id="downtime-panel">
-          <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo-spine" alt="">
-          <div class="fgc-downtime__title" id="downtime-title"></div>
-          <ul class="fgc-downtime__rows fgc-downtime__rows--narrow fgc-downtime__rows--hidden" id="downtime-narrow-rows" role="list" aria-label="Upcoming matches"></ul>
-        </div>
-        <div class="fgc-downtime__slot fgc-downtime__slot--empty" id="downtime-slot"></div>
-        <div class="fgc-downtime__apcard" id="downtime-apcard">
-          <img class="fgc-downtime__tlogo fgc-downtime__tlogo--hidden" id="downtime-tlogo" alt="">
-          <div class="fgc-downtime__title" id="downtime-title-aperture"></div>
-          <div class="fgc-downtime__band"></div>
-          <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding-aperture">
-            <div class="fgc-downtime__branding-label">broadcast</div>
-            <div class="fgc-downtime__branding-logos">
-              <div class="fgc-downtime__branding-tile fgc-downtime__branding-tournament fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament-aperture"></div>
-              <div class="fgc-downtime__branding-tile fgc-downtime__branding-sponsor fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor-aperture"></div>
-            </div>
+  <div class="slug slug--hidden" id="slug-root" data-slot="starting">
+    <div class="slug__head">
+      <span class="slug__mark" aria-hidden="true"></span>
+      <span class="slug__heading" id="slug-heading"></span>
+    </div>
+    <div class="slug__rule" aria-hidden="true"><span class="slug__sweep"></span></div>
+    <div class="slug__content">
+      <div class="downtime__stage" id="downtime-stage">
+        <div class="downtime__main">
+          <h1 class="slug__headline" id="slug-headline"></h1>
+          <div class="downtime__countdown downtime__countdown--hidden" id="downtime-countdown">
+            <div class="downtime__timer-label" id="downtime-timer-label"></div>
+            <div class="downtime__clock-value" id="downtime-clock-value" role="timer" aria-live="off">00:00</div>
           </div>
         </div>
-        <div class="fgc-downtime__apright" id="downtime-apright">
-          <h2 class="fgc-downtime__heading">upcoming</h2>
-          <div class="fgc-downtime__currentcard fgc-downtime__currentcard--hidden" id="downtime-currentcard">
-            <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
-              <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
-              <span class="fgc-downtime__current-name fgc-downtime__current-name--home" data-current-home-name></span>
-              <span class="fgc-downtime__current-score" data-current-score></span>
-              <span class="fgc-downtime__current-name fgc-downtime__current-name--away" data-current-away-name></span>
-              <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
-            </div>
-          </div>
-          <div class="fgc-downtime__list">
-            <ul class="fgc-downtime__rows fgc-downtime__rows--wide fgc-downtime__rows--hidden" id="downtime-rows" role="list" aria-label="Upcoming matches"></ul>
-          </div>
-        </div>
-        <div class="fgc-downtime__footer fgc-downtime__footer--hidden" id="downtime-footer">
-          <div class="fgc-downtime__status" id="downtime-status">
-            <span class="fgc-downtime__status-label" id="downtime-status-label">up next</span>
-          </div>
-          <div class="fgc-downtime__current fgc-downtime__current--hidden" data-current>
-            <span class="fgc-downtime__logo-tile" data-current-home-logo></span>
-            <span class="fgc-downtime__current-name fgc-downtime__current-name--home" data-current-home-name></span>
-            <span class="fgc-downtime__current-score" data-current-score></span>
-            <span class="fgc-downtime__current-name fgc-downtime__current-name--away" data-current-away-name></span>
-            <span class="fgc-downtime__logo-tile" data-current-away-logo></span>
-          </div>
-          <div class="fgc-downtime__branding fgc-downtime__branding--hidden" id="downtime-branding">
-            <div class="fgc-downtime__branding-label" id="downtime-branding-label">broadcast</div>
-            <div class="fgc-downtime__branding-logos">
-              <div class="fgc-downtime__branding-tile fgc-downtime__branding-tournament fgc-downtime__branding-tile--hidden" id="downtime-branding-tournament"></div>
-              <div class="fgc-downtime__branding-tile fgc-downtime__branding-sponsor fgc-downtime__branding-tile--hidden" id="downtime-branding-sponsor"></div>
-            </div>
-          </div>
-        </div>
-        <div class="fgc-downtime__clock fgc-downtime__clock--hidden" id="downtime-clock">
-          <span class="fgc-downtime__live" aria-hidden="true"></span>
-          <div class="fgc-downtime__clock-value" id="downtime-clock-value" role="timer" aria-live="off">00:00</div>
+        <div class="downtime__advert downtime__advert--hidden" id="downtime-advert">
+          <div class="downtime__advert-slot" id="downtime-advert-slot"></div>
+          <div class="downtime__advert-progress" id="downtime-advert-progress" aria-hidden="true"></div>
         </div>
       </div>
     </div>
+    <div class="downtime__ticker downtime__ticker--hidden" id="downtime-ticker" aria-label="Upcoming matches">
+      <div class="downtime__ticker-track" id="downtime-ticker-track"></div>
+    </div>
+    <div class="slug__rule slug__rule--bottom" aria-hidden="true"></div>
+    <footer class="slug__sponsors slug__sponsors--hidden" id="slug-sponsors" aria-label="Sponsors"></footer>
   </div>
 
   <script>
     (function () {
       'use strict';
 
-      const ROTATION_MS = 15000;
-      const ROW_DELAY_BASE = 1060;
       const query = new URLSearchParams(location.search);
-      const root = document.getElementById('downtime-root');
-      const titles = Array.from(document.querySelectorAll('.fgc-downtime__title'));
-      const clock = document.getElementById('downtime-clock');
+      const root = document.getElementById('slug-root');
+      const heading = document.getElementById('slug-heading');
+      const headline = document.getElementById('slug-headline');
+      const countdown = document.getElementById('downtime-countdown');
+      const timerLabel = document.getElementById('downtime-timer-label');
       const clockValue = document.getElementById('downtime-clock-value');
-      const mediaSlot = document.getElementById('downtime-slot');
-      const tournamentLogos = Array.from(document.querySelectorAll('.fgc-downtime__tlogo'));
-      const statusLabel = document.getElementById('downtime-status-label');
-      const panel = document.getElementById('downtime-panel');
-      const apcard = document.getElementById('downtime-apcard');
-      const narrowRows = document.getElementById('downtime-narrow-rows');
-      const wideRows = document.getElementById('downtime-rows');
-      const footer = document.getElementById('downtime-footer');
-      const currentFields = Array.from(document.querySelectorAll('[data-current]'));
-      const currentCards = Array.from(document.querySelectorAll('.fgc-downtime__currentcard'));
-      const brandingBlocks = Array.from(document.querySelectorAll('.fgc-downtime__branding'));
-      const brandingLabels = Array.from(document.querySelectorAll('.fgc-downtime__branding-label'));
-      const brandingTiles = {
-        tournament: Array.from(document.querySelectorAll('.fgc-downtime__branding-tournament')),
-        sponsor: Array.from(document.querySelectorAll('.fgc-downtime__branding-sponsor')),
-      };
+      const advert = document.getElementById('downtime-advert');
+      const advertSlot = document.getElementById('downtime-advert-slot');
+      const advertProgress = document.getElementById('downtime-advert-progress');
+      const ticker = document.getElementById('downtime-ticker');
+      const tickerTrack = document.getElementById('downtime-ticker-track');
+      const sponsors = document.getElementById('slug-sponsors');
+
       const slotName = root.dataset.slot === 'intermission' ? 'intermission' : 'starting';
       const DEFAULT_TITLE = slotName === 'intermission' ? 'Be Right Back' : 'Starting Soon';
-      const urlLayout = normalizeLayout(query.get('layout'));
+      const COUNTDOWN_LABEL = slotName === 'intermission' ? 'BACK IN' : 'STARTING IN';
+      const ROTATION_MS = 15000;
+      const MAX_ROWS = 5;
+      const MAX_TEXT_SIZE = 112;
+      const MIN_TEXT_SIZE = 48;
+      const WIPE_MS = 520;
 
       const screen = {
-        title: DEFAULT_TITLE,
         showTimer: false,
         showSchedule: false,
         showAdverts: false,
         adverts: [],
-        layoutField: '',
       };
-
+      let chromeHeading = '';
+      let screenTitle = DEFAULT_TITLE;
+      let scheduleData = null;
       let timerSettings = {};
       let lastTimerText = '';
-      let scheduleData = null;
-      let layoutReady = false;
+      let advertTimer = null;
+      let advertSignature = null;
       let advertList = [];
       let advertIndex = 0;
-      let advertSignature = null;
-      let rotation = null;
-      let layoutTimer = null;
-      let narrowCache = new Map();
-      let wideCache = new Map();
-      let currentMatchVisible = false;
+      let tickerSignature = '';
+      let overlayVisible = true;
+      let headlineTimer = 0;
+      let headingTimer = 0;
 
-      function normalizeLayout(value) {
-        return value === 'spine' || value === 'aperture' ? value : '';
-      }
-
-      function element(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = String(text);
-        return node;
-      }
-
-      function replayClass(node, className) {
-        node.classList.remove(className);
-        void node.offsetWidth;
-        node.classList.add(className);
-      }
+      // Direction A is one composition; the old layout override is still
+      // recorded so existing Browser Source URLs keep loading without error.
+      const requestedLayout = query.get('layout');
+      document.documentElement.dataset.layout = requestedLayout === 'spine' ? 'spine' : 'aperture';
 
       function prefersReducedMotion() {
-        return !!(
-          window.matchMedia &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        );
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      function textValue(value) {
+        return typeof value === 'string' ? value.trim() : '';
       }
 
       const FGC_APP_PATH = /^\/(assets|media)\//i;
@@ -1076,85 +749,142 @@
         return out;
       }
 
+      // One gate for every image URL: http(s) payload URLs, the app's /assets/
+      // and /media/ routes, or inline data images. Anything else is rejected
+      // with an empty string.
+      function safeImageUrl(url) {
+        if (typeof url !== 'string') return '';
+        const value = url.trim();
+        if (!value) return '';
+        if (/^data:image\//i.test(value)) return value;
+        if (/^https?:\/\//i.test(value)) return value;
+        if (/^\/(assets|media)\//i.test(value)) return value;
+        return '';
+      }
+
+      // Adverts accept http(s) URLs or the local /media/ route only.
       function advertCandidates(url) {
         if (typeof url !== 'string') return [];
         const value = url.trim();
         if (!value) return [];
-        if (/^data:(?:image|video)\//i.test(value)) return [value];
-        const local = imageCandidates(value);
-        if (local.length) return local;
-        return /^https?:\/\//i.test(value) ? [value] : [];
+        if (/^\/media\//i.test(value)) return [value];
+        if (/^https?:\/\//i.test(value)) return [value];
+        return [];
       }
 
-      function safeColor(value) {
-        return typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value.trim())
-          ? value.trim()
-          : '';
-      }
-
-      function initials(name) {
-        const words = String(name || '').trim().split(/\s+/).filter(Boolean);
-        if (!words.length) return '?';
-        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-        return (words[0][0] + words[1][0]).toUpperCase();
-      }
-
-      function resolveLayout() {
-        if (urlLayout) return urlLayout;
-        const forced = normalizeLayout(screen.layoutField);
-        if (forced) return forced;
-        const adverts = Array.isArray(screen.adverts) ? screen.adverts : [];
-        const hasAdverts =
-          screen.showAdverts === true && adverts.some((url) => advertCandidates(url).length > 0);
-        return hasAdverts ? 'spine' : 'aperture';
-      }
-
-      function playSceneOpen() {
-        root.classList.remove('fgc-downtime--enter');
-        void root.offsetWidth;
-        root.classList.add('fgc-downtime--enter');
-      }
-
-      function commitLayout(layout) {
-        layoutReady = true;
-        document.documentElement.dataset.layout = layout;
-        if (layout === 'aperture') stopRotation();
-        if (scheduleData) renderScheduleRows();
-        renderAdverts();
-        root.classList.remove('fgc-downtime--leaving');
-        syncApertureClock();
-        playSceneOpen();
-        fitCurrentNames();
-      }
-
-      function applyLayout(next) {
-        const layout = next === 'spine' || next === 'aperture' ? next : 'aperture';
-        if (layoutReady && document.documentElement.dataset.layout === layout) {
-          if (scheduleData) renderScheduleRows();
-          renderAdverts();
+      function fillBrandTile(tile, url, name) {
+        const validated = safeImageUrl(url);
+        if (!validated) {
+          tile.hidden = true;
+          tile.replaceChildren();
           return;
         }
-        if (!layoutReady || prefersReducedMotion()) {
-          if (layoutTimer !== null) {
-            clearTimeout(layoutTimer);
-            layoutTimer = null;
+        const candidates = imageCandidates(url);
+        if (!candidates.length) candidates.push(validated);
+        let attempt = 0;
+        const img = document.createElement('img');
+        img.alt = name || '';
+        img.addEventListener('error', () => {
+          if (!img.isConnected) return;
+          attempt += 1;
+          if (attempt < candidates.length) {
+            img.src = candidates[attempt];
+            return;
           }
-          commitLayout(layout);
-          return;
-        }
-        root.classList.add('fgc-downtime--leaving');
-        if (layoutTimer !== null) clearTimeout(layoutTimer);
-        layoutTimer = setTimeout(() => {
-          layoutTimer = null;
-          commitLayout(layout);
-        }, 320);
+          tile.hidden = true;
+          tile.replaceChildren();
+        });
+        tile.hidden = false;
+        img.src = candidates[0];
+        tile.replaceChildren(img);
       }
 
-      function stopRotation() {
-        if (rotation) {
-          clearInterval(rotation);
-          rotation = null;
+      function renderSponsors(entries) {
+        const items = Array.isArray(entries) ? entries.slice(0, 5) : [];
+        const nodes = [];
+        items.forEach((entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          const name = textValue(entry.name);
+          const logo = safeImageUrl(entry.logoUrl);
+          if (!name && !logo) return;
+          const item = document.createElement('div');
+          item.className = 'slug__sponsor';
+          if (logo) {
+            const tile = document.createElement('span');
+            fillBrandTile(tile, entry.logoUrl, name);
+            if (tile.hidden) {
+              if (!name) return;
+              const label = document.createElement('span');
+              label.className = 'slug__sponsor-name';
+              label.textContent = name;
+              item.appendChild(label);
+            } else {
+              item.appendChild(tile);
+            }
+          } else {
+            const label = document.createElement('span');
+            label.className = 'slug__sponsor-name';
+            label.textContent = name;
+            item.appendChild(label);
+          }
+          nodes.push(item);
+        });
+        sponsors.replaceChildren(...nodes);
+        const visible = nodes.length > 0;
+        sponsors.classList.toggle('slug__sponsors--hidden', !visible);
+        root.classList.toggle('slug--sponsors', visible);
+      }
+
+      function renderHeading() {
+        const fallback = screenTitle || DEFAULT_TITLE;
+        const next = chromeHeading || fallback;
+        if (heading.textContent === next) return;
+        heading.textContent = next;
+        if (prefersReducedMotion()) return;
+        window.clearTimeout(headingTimer);
+        heading.classList.remove('slug__heading--in');
+        void heading.offsetWidth;
+        heading.classList.add('slug__heading--in');
+        headingTimer = window.setTimeout(() => {
+          heading.classList.remove('slug__heading--in');
+          headingTimer = 0;
+        }, WIPE_MS);
+      }
+
+      function renderChrome(data) {
+        if (!data || typeof data !== 'object') return;
+        chromeHeading = textValue(data.heading);
+        renderHeading();
+        renderSponsors(data.sponsors);
+      }
+
+      function fitHeadline() {
+        const value = (headline.textContent || '').trim();
+        if (!value) return;
+        headline.style.whiteSpace = 'nowrap';
+        let size = MAX_TEXT_SIZE;
+        headline.style.fontSize = `${size}px`;
+        const available = headline.clientWidth;
+        if (!(available > 0)) return;
+        while (size > MIN_TEXT_SIZE && headline.scrollWidth > available + 1) {
+          size = Math.max(MIN_TEXT_SIZE, size - 2);
+          headline.style.fontSize = `${size}px`;
         }
+        if (headline.scrollWidth > available + 1) {
+          headline.style.whiteSpace = 'normal';
+        }
+      }
+
+      function replayWipe() {
+        if (prefersReducedMotion()) return;
+        window.clearTimeout(headlineTimer);
+        headline.classList.remove('slug__headline--in');
+        void headline.offsetWidth;
+        headline.classList.add('slug__headline--in');
+        headlineTimer = window.setTimeout(() => {
+          headline.classList.remove('slug__headline--in');
+          headlineTimer = 0;
+        }, WIPE_MS);
       }
 
       function makeMedia(candidates) {
@@ -1162,7 +892,7 @@
         const lower = src.split('?')[0].toLowerCase();
         const isVideo = /\.(mp4|webm)$/.test(lower);
         const media = document.createElement(isVideo ? 'video' : 'img');
-        media.className = 'fgc-downtime__media';
+        media.className = 'downtime__advert-media';
         if (isVideo) {
           media.autoplay = true;
           media.muted = true;
@@ -1189,478 +919,123 @@
 
       function mountAdvert(candidates, crossfade) {
         const media = makeMedia(candidates);
-        const previous = mediaSlot.querySelector('.fgc-downtime__media');
+        const previous = advertSlot.querySelector('.downtime__advert-media');
         if (!crossfade || !previous || prefersReducedMotion()) {
-          mediaSlot.replaceChildren(media);
+          advertSlot.replaceChildren(media);
           return;
         }
-        media.classList.add('fgc-downtime__media--in');
-        previous.classList.remove('fgc-downtime__media--in');
-        previous.classList.add('fgc-downtime__media--out');
+        media.classList.add('downtime__advert-media--in');
+        previous.classList.remove('downtime__advert-media--in');
+        previous.classList.add('downtime__advert-media--out');
         setTimeout(() => previous.remove(), 240);
-        mediaSlot.appendChild(media);
+        advertSlot.appendChild(media);
+      }
+
+      function restartProgress() {
+        advertProgress.classList.remove('downtime__advert-progress--run');
+        void advertProgress.offsetWidth;
+        advertProgress.classList.add('downtime__advert-progress--run');
+      }
+
+      function stopAdverts() {
+        if (advertTimer !== null) {
+          clearInterval(advertTimer);
+          advertTimer = null;
+        }
       }
 
       function renderAdverts() {
         const raw = Array.isArray(screen.adverts) ? screen.adverts : [];
-        const list = document.documentElement.dataset.layout === 'spine' && screen.showAdverts === true
+        const list = screen.showAdverts === true
           ? raw.map(advertCandidates).filter((candidates) => candidates.length)
           : [];
         const signature = list.map((candidates) => candidates[0]).join('\n');
         if (signature === advertSignature) return;
-        stopRotation();
+        stopAdverts();
         advertSignature = signature;
         advertList = list;
         advertIndex = 0;
-        if (!list.length) {
-          mediaSlot.replaceChildren();
-          mediaSlot.classList.add('fgc-downtime__slot--empty');
-          return;
-        }
-        mediaSlot.classList.remove('fgc-downtime__slot--empty');
-        mountAdvert(list[0], false);
-        if (list.length >= 2) {
-          rotation = setInterval(() => {
-            if (advertList.length < 2) return;
-            advertIndex = (advertIndex + 1) % advertList.length;
-            mountAdvert(advertList[advertIndex], true);
-          }, ROTATION_MS);
-        }
-      }
-
-      function textValue(value) {
-        return typeof value === 'string' ? value.trim() : '';
-      }
-
-      function teamFull(entry, side) {
-        return textValue(side === 'home' ? entry.home : entry.away);
-      }
-
-      function teamAbbr(entry, side) {
-        return textValue(side === 'home' ? entry.homeAbbr : entry.awayAbbr);
-      }
-
-      function teamDisplay(entry, side, useFull) {
-        const full = teamFull(entry, side);
-        const abbr = teamAbbr(entry, side);
-        if (useFull) return full || abbr || 'TBD';
-        return abbr || full || 'TBD';
-      }
-
-      function createNarrowRow() {
-        const row = element('li', 'fgc-downtime__narrow-row');
-        row.setAttribute('role', 'listitem');
-        const when = element('div', 'fgc-downtime__row-when');
-        when.appendChild(element('span', 'fgc-downtime__row-date'));
-        when.appendChild(element('span', 'fgc-downtime__row-time'));
-        when.appendChild(element('span', 'fgc-downtime__row-round'));
-        row.appendChild(when);
-        row.appendChild(element('span', 'fgc-downtime__row-logo'));
-        row.appendChild(element('span', 'fgc-downtime__row-score'));
-        row.appendChild(element('span', 'fgc-downtime__row-logo'));
-        return row;
-      }
-
-      function createWideRow() {
-        const row = element('li', 'fgc-downtime__wide-row');
-        row.setAttribute('role', 'listitem');
-        const match = element('div', 'fgc-downtime__row-match');
-        match.appendChild(element('span', 'fgc-downtime__row-logo fgc-downtime__row-logo--wide'));
-        match.appendChild(element('span', 'fgc-downtime__row-name fgc-downtime__row-name--home'));
-        match.appendChild(element('span', 'fgc-downtime__row-score'));
-        match.appendChild(element('span', 'fgc-downtime__row-name fgc-downtime__row-name--away'));
-        match.appendChild(element('span', 'fgc-downtime__row-logo fgc-downtime__row-logo--wide'));
-        row.appendChild(match);
-        const when = element('div', 'fgc-downtime__row-when fgc-downtime__row-when--wide');
-        when.appendChild(element('span', 'fgc-downtime__row-date'));
-        when.appendChild(element('span', 'fgc-downtime__row-time'));
-        when.appendChild(element('span', 'fgc-downtime__row-round'));
-        row.appendChild(when);
-        return row;
-      }
-
-      function monogramClass(badge) {
-        return badge.classList.contains('fgc-downtime__logo-tile')
-          ? 'fgc-downtime__logo-tile--monogram'
-          : 'fgc-downtime__row-logo--monogram';
-      }
-
-      function fillBadge(badge, url, name) {
-        const candidates = imageCandidates(url);
-        const key = candidates[0] || '';
-        const mono = monogramClass(badge);
-        if (key) {
-          if (badge.dataset.src === key) {
-            if (badge.querySelector('img') || badge.dataset.failed === key) return;
-          }
-          badge.dataset.src = key;
-          delete badge.dataset.failed;
-          badge.classList.remove(mono);
-          const img = document.createElement('img');
-          let attempt = 0;
-          img.alt = '';
-          img.addEventListener('error', () => {
-            if (!img.isConnected) return;
-            attempt += 1;
-            if (attempt < candidates.length) {
-              img.src = candidates[attempt];
-              return;
-            }
-            badge.dataset.failed = key;
-            img.remove();
-            badge.classList.add(mono);
-            badge.textContent = initials(name);
-          });
-          img.src = candidates[0];
-          badge.replaceChildren(img);
-        } else {
-          delete badge.dataset.src;
-          delete badge.dataset.failed;
-          badge.classList.add(mono);
-          badge.textContent = initials(name);
-        }
-      }
-
-      function fillRow(row, entry, kind, layout, fullNames) {
-        const time = textValue(entry.time);
-        const round = time ? textValue(entry.roundLabel) : '';
-        const date = time ? textValue(entry.date) : '';
-        const showDate = Boolean(scheduleData && scheduleData.showDate === true);
-        row.querySelector('.fgc-downtime__row-time').textContent = time;
-        row.querySelector('.fgc-downtime__row-round').textContent = round;
-        const dateEl = row.querySelector('.fgc-downtime__row-date');
-        if (dateEl) {
-          dateEl.textContent = date;
-          dateEl.classList.toggle('fgc-downtime__row-date--hidden', !(showDate && date));
-        }
-
-        const homeColor = safeColor(entry.homeColor);
-        const awayColor = safeColor(entry.awayColor);
-        if (homeColor) row.style.setProperty('--fgc-row-home', homeColor);
-        else row.style.removeProperty('--fgc-row-home');
-        if (awayColor) row.style.setProperty('--fgc-row-away', awayColor);
-        else row.style.removeProperty('--fgc-row-away');
-
-        const logos = row.querySelectorAll('.fgc-downtime__row-logo');
-        fillBadge(logos[0], entry.homeLogo, teamFull(entry, 'home') || teamAbbr(entry, 'home') || 'TBD');
-        fillBadge(logos[1], entry.awayLogo, teamFull(entry, 'away') || teamAbbr(entry, 'away') || 'TBD');
-
-        const useFull = layout === 'aperture' && fullNames === true;
-        if (kind === 'wide') {
-          const names = row.querySelectorAll('.fgc-downtime__row-name');
-          names[0].dataset.full = teamFull(entry, 'home') || teamAbbr(entry, 'home') || 'TBD';
-          names[0].dataset.tag = teamAbbr(entry, 'home') || teamFull(entry, 'home') || 'TBD';
-          names[1].dataset.full = teamFull(entry, 'away') || teamAbbr(entry, 'away') || 'TBD';
-          names[1].dataset.tag = teamAbbr(entry, 'away') || teamFull(entry, 'away') || 'TBD';
-          names[0].dataset.fullMode = useFull ? 'true' : 'false';
-          names[1].dataset.fullMode = useFull ? 'true' : 'false';
-          names[0].textContent = teamDisplay(entry, 'home', useFull);
-          names[1].textContent = teamDisplay(entry, 'away', useFull);
-        }
-
-        const completed = entry.completed === true;
-        const scoreText = textValue(entry.scoreText) || 'VS';
-        const scoreEl = row.querySelector('.fgc-downtime__row-score');
-        scoreEl.textContent = completed ? scoreText : 'VS';
-        scoreEl.classList.toggle('fgc-downtime__row-score--final', completed);
-      }
-
-      function renderList(listEl, cache, matches, kind, layout, fullNames, visible, nextIndex) {
-        const nextCache = new Map();
-        const keyCounts = new Map();
-        matches.forEach((entry, index) => {
-          const time = typeof entry.time === 'string' ? entry.time : '';
-          const date = typeof entry.date === 'string' ? entry.date : '';
-          const round = typeof entry.roundLabel === 'string' ? entry.roundLabel : '';
-          const home = typeof entry.home === 'string' ? entry.home : '';
-          const away = typeof entry.away === 'string' ? entry.away : '';
-          const baseKey = [kind, time, round, date, home, away].join('|');
-          const occurrence = keyCounts.get(baseKey) || 0;
-          keyCounts.set(baseKey, occurrence + 1);
-          const key = occurrence > 0 ? `${baseKey}#${occurrence}` : baseKey;
-
-          let row = cache.get(key);
-          if (!row) row = kind === 'narrow' ? createNarrowRow() : createWideRow();
-          fillRow(row, entry, kind, layout, fullNames);
-          row.classList.toggle('fgc-downtime__row--next', index === nextIndex);
-          nextCache.set(key, row);
-          if (listEl.children[index] !== row) {
-            listEl.insertBefore(row, listEl.children[index] || null);
-          }
-        });
-        cache.forEach((row, key) => {
-          if (!nextCache.has(key)) row.remove();
-        });
-        while (listEl.children.length > matches.length) {
-          listEl.lastElementChild.remove();
-        }
-        return nextCache;
-      }
-
-      function animateRows() {
-        if (prefersReducedMotion()) return;
-        const layout = document.documentElement.dataset.layout === 'spine' ? 'spine' : 'aperture';
-        const list = layout === 'spine' ? narrowRows : wideRows;
-        if (!list) return;
-        const rows = Array.from(list.children);
-        if (!rows.length) return;
-        rows.forEach((row, index) => {
-          row.classList.remove('fgc-downtime__row--in');
-          row.style.animationDelay = `${ROW_DELAY_BASE + index * 60}ms`;
-        });
-        void list.offsetWidth;
-        rows.forEach((row) => {
-          row.classList.add('fgc-downtime__row--in');
-          row.addEventListener(
-            'animationend',
-            () => {
-              row.classList.remove('fgc-downtime__row--in');
-              row.style.animationDelay = '';
-            },
-            { once: true }
-          );
-        });
-      }
-
-      function renderSchedule(data) {
-        scheduleData = data && typeof data === 'object' ? data : null;
-        renderTournamentLogo(scheduleData && scheduleData.tournamentLogoUrl);
-        renderBranding(scheduleData);
-        renderScheduleRows();
-      }
-
-      function renderScheduleRows() {
-        const data = scheduleData;
-        const matches = data && Array.isArray(data.matches)
-          ? data.matches.filter((entry) => entry && typeof entry === 'object').slice(0, 5)
-          : [];
-        const fullNames = Boolean(data && data.fullNames === true);
-        const layout = document.documentElement.dataset.layout === 'spine' ? 'spine' : 'aperture';
-        const visible = screen.showSchedule === true && matches.length > 0;
-        narrowRows.classList.toggle('fgc-downtime__rows--hidden', !visible);
-        wideRows.classList.toggle('fgc-downtime__rows--hidden', !visible);
-        const nextIndex = visible ? matches.findIndex((entry) => entry.completed !== true) : -1;
-        narrowCache = renderList(
-          narrowRows,
-          narrowCache,
-          matches,
-          'narrow',
-          layout,
-          fullNames,
-          visible,
-          nextIndex
-        );
-        wideCache = renderList(
-          wideRows,
-          wideCache,
-          matches,
-          'wide',
-          layout,
-          fullNames,
-          visible,
-          nextIndex
-        );
-        fitCurrentNames();
-        if (visible) animateRows();
-      }
-
-      function renderTournamentLogo(url) {
-        const candidates = imageCandidates(url);
-        const key = candidates[0] || '';
-        const visible = Boolean(key);
-        tournamentLogos.forEach((logo) => {
-          logo.classList.toggle('fgc-downtime__tlogo--hidden', !visible);
-          if (!visible) {
-            delete logo.dataset.src;
-            logo.removeAttribute('src');
-            logo.onerror = null;
-            return;
-          }
-          if (logo.dataset.src === key && logo.getAttribute('src')) return;
-          logo.dataset.src = key;
-          let attempt = 0;
-          logo.onerror = () => {
-            if (!logo.isConnected) return;
-            attempt += 1;
-            if (attempt < candidates.length) {
-              logo.src = candidates[attempt];
-              return;
-            }
-            delete logo.dataset.src;
-            logo.removeAttribute('src');
-            logo.classList.add('fgc-downtime__tlogo--hidden');
-          };
-          logo.src = candidates[0];
-        });
-      }
-
-      function fillBrandTile(tile, url) {
-        const candidates = imageCandidates(url);
-        const key = candidates[0] || '';
-        const visible = Boolean(key);
-        tile.classList.toggle('fgc-downtime__branding-tile--hidden', !visible);
+        const visible = list.length > 0;
+        advert.classList.toggle('downtime__advert--hidden', !visible);
         if (!visible) {
-          delete tile.dataset.src;
-          tile.replaceChildren();
+          advertSlot.replaceChildren();
+          advertProgress.classList.remove('downtime__advert-progress--run');
           return;
         }
-        if (tile.dataset.src === key && tile.querySelector('img')) return;
-        tile.dataset.src = key;
-        const img = document.createElement('img');
-        let attempt = 0;
-        img.alt = '';
-        img.addEventListener('error', () => {
-          if (!img.isConnected) return;
-          attempt += 1;
-          if (attempt < candidates.length) {
-            img.src = candidates[attempt];
-            return;
-          }
-          delete tile.dataset.src;
-          tile.replaceChildren();
-          tile.classList.add('fgc-downtime__branding-tile--hidden');
-          syncBrandingVisibility();
-        });
-        img.src = candidates[0];
-        tile.replaceChildren(img);
+        mountAdvert(list[0], false);
+        restartProgress();
+        advertTimer = setInterval(() => {
+          if (!advertList.length) return;
+          advertIndex = (advertIndex + 1) % advertList.length;
+          if (advertList.length > 1) mountAdvert(advertList[advertIndex], true);
+          restartProgress();
+        }, ROTATION_MS);
       }
 
-      function syncFooterVisibility() {
-        const showBranding = brandingBlocks.some(
-          (block) => !block.classList.contains('fgc-downtime__branding--hidden')
-        );
-        footer.classList.toggle(
-          'fgc-downtime__footer--hidden',
-          !currentMatchVisible && !showBranding
-        );
+      function tickerName(entry, side) {
+        const full = textValue(side === 'home' ? entry.home : entry.away);
+        const abbr = textValue(side === 'home' ? entry.homeAbbr : entry.awayAbbr);
+        return full || abbr || 'TBD';
       }
 
-      function syncBrandingVisibility() {
-        const hasTournament = brandingTiles.tournament.some(
-          (tile) => !tile.classList.contains('fgc-downtime__branding-tile--hidden')
-        );
-        const hasSponsor = brandingTiles.sponsor.some(
-          (tile) => !tile.classList.contains('fgc-downtime__branding-tile--hidden')
-        );
-        const visible = hasTournament || hasSponsor;
-        brandingBlocks.forEach((block) => {
-          block.classList.toggle('fgc-downtime__branding--hidden', !visible);
-        });
-        if (visible) {
-          const label = hasSponsor && !hasTournament ? 'OFFICIAL SPONSOR' : 'BROADCAST';
-          brandingLabels.forEach((node) => {
-            node.textContent = label;
-          });
+      function buildTicker() {
+        const rows = scheduleData && Array.isArray(scheduleData.matches)
+          ? scheduleData.matches.filter((entry) => entry && typeof entry === 'object').slice(0, MAX_ROWS)
+          : [];
+        const visible = screen.showSchedule === true && rows.length > 0;
+        ticker.classList.toggle('downtime__ticker--hidden', !visible);
+        if (!visible) {
+          tickerSignature = '';
+          tickerTrack.replaceChildren();
+          return;
         }
-        syncFooterVisibility();
-        fitCurrentNames();
-        syncApertureClock();
-      }
-
-      function renderBranding(data) {
-        const payload = data && typeof data === 'object' ? data : {};
-        brandingTiles.tournament.forEach((tile) => {
-          fillBrandTile(tile, payload.tournamentLogoUrl);
-        });
-        brandingTiles.sponsor.forEach((tile) => {
-          fillBrandTile(tile, payload.watermarkLogoUrl);
-        });
-        syncBrandingVisibility();
-      }
-
-      function scoreNumber(value) {
-        const number = Number(value);
-        return Number.isFinite(number) ? Math.max(0, Math.floor(number)) : 0;
-      }
-
-      function applyNameText(node, preferFull) {
-        const full = node.dataset.full || '';
-        const tag = node.dataset.tag || '';
-        if (!full && !tag) return;
-        if (preferFull) {
-          node.textContent = full || tag;
-          if (tag && full && node.scrollWidth > node.clientWidth + 1) node.textContent = tag;
-        } else {
-          node.textContent = tag || full;
-        }
-      }
-
-      function fitCurrentNames() {
-        currentFields.forEach((field) => {
-          const preferFull = !field.closest('.fgc-downtime__footer');
-          field.querySelectorAll('.fgc-downtime__current-name').forEach((node) => {
-            applyNameText(node, preferFull);
-          });
-        });
-        wideRows.querySelectorAll('.fgc-downtime__row-name').forEach((node) => {
-          applyNameText(node, node.dataset.fullMode === 'true');
-        });
-        syncApertureClock();
-      }
-
-      function syncApertureClock() {
-        if (!clock || !apcard || !panel) return;
-        const band = apcard.querySelector('.fgc-downtime__band');
-        if (!band) return;
-        if (document.documentElement.dataset.layout === 'aperture') {
-          if (clock.parentNode !== band) band.appendChild(clock);
-        } else if (clock.parentNode !== panel) {
-          panel.appendChild(clock);
-        }
-      }
-
-      function renderScoreboard(data) {
-        if (!data || typeof data !== 'object') return;
-        const status = typeof data.status === 'string' ? data.status.toLowerCase() : '';
-        const teamA = data.teamA && typeof data.teamA === 'object' ? data.teamA : null;
-        const teamB = data.teamB && typeof data.teamB === 'object' ? data.teamB : null;
-        if (statusLabel) statusLabel.textContent = status === 'live' ? 'LIVE NOW' : 'UP NEXT';
-        const visible = (status === 'live' || status === 'pre') && Boolean(teamA || teamB);
-        currentMatchVisible = visible;
-        currentCards.forEach((card) => {
-          card.classList.toggle('fgc-downtime__currentcard--hidden', !visible);
-        });
-        currentFields.forEach((field) => {
-          field.classList.toggle('fgc-downtime__current--hidden', !visible);
-          if (!visible) return;
-          const homeFull = textValue(teamA && teamA.name);
-          const awayFull = textValue(teamB && teamB.name);
-          const homeTag = textValue(teamA && teamA.tag);
-          const awayTag = textValue(teamB && teamB.tag);
-          const homeName = homeFull || homeTag || 'TBD';
-          const awayName = awayFull || awayTag || 'TBD';
-          const homeShort = homeTag || homeFull || 'TBD';
-          const awayShort = awayTag || awayFull || 'TBD';
-          fillBadge(field.querySelector('[data-current-home-logo]'), teamA && teamA.logoUrl, homeName);
-          fillBadge(field.querySelector('[data-current-away-logo]'), teamB && teamB.logoUrl, awayName);
-          const homeNameEl = field.querySelector('[data-current-home-name]');
-          if (homeNameEl) {
-            homeNameEl.dataset.full = homeName;
-            homeNameEl.dataset.tag = homeShort;
-            homeNameEl.textContent = homeShort;
+        const upcoming = rows.filter((entry) => entry.completed !== true);
+        const items = upcoming.length ? upcoming : rows;
+        const signature = items.map((entry) => [
+          textValue(entry.time),
+          tickerName(entry, 'home'),
+          tickerName(entry, 'away'),
+        ].join('|')).join('\n');
+        if (signature === tickerSignature) return;
+        tickerSignature = signature;
+        const sequence = document.createElement('span');
+        sequence.className = 'downtime__ticker-sequence';
+        sequence.style.display = 'inline-flex';
+        sequence.style.flex = '0 0 auto';
+        items.forEach((entry) => {
+          const item = document.createElement('span');
+          item.className = 'downtime__ticker-item';
+          const time = textValue(entry.time);
+          if (time) {
+            const timeEl = document.createElement('span');
+            timeEl.className = 'downtime__ticker-time';
+            timeEl.textContent = time;
+            item.appendChild(timeEl);
           }
-          const awayNameEl = field.querySelector('[data-current-away-name]');
-          if (awayNameEl) {
-            awayNameEl.dataset.full = awayName;
-            awayNameEl.dataset.tag = awayShort;
-            awayNameEl.textContent = awayShort;
-          }
-          const homeTagEl = field.querySelector('[data-current-home-tag]');
-          if (homeTagEl) homeTagEl.textContent = homeShort;
-          const awayTagEl = field.querySelector('[data-current-away-tag]');
-          if (awayTagEl) awayTagEl.textContent = awayShort;
-          field.querySelector('[data-current-score]').textContent =
-            `${scoreNumber(data.scoreA)} - ${scoreNumber(data.scoreB)}`;
-          const homeColor = safeColor(teamA && teamA.color);
-          const awayColor = safeColor(teamB && teamB.color);
-          if (homeColor) field.style.setProperty('--fgc-current-home', homeColor);
-          else field.style.removeProperty('--fgc-current-home');
-          if (awayColor) field.style.setProperty('--fgc-current-away', awayColor);
-          else field.style.removeProperty('--fgc-current-away');
+          const home = document.createElement('span');
+          home.className = 'downtime__ticker-team';
+          home.textContent = tickerName(entry, 'home');
+          item.appendChild(home);
+          const vs = document.createElement('span');
+          vs.className = 'downtime__ticker-vs';
+          vs.textContent = 'VS';
+          item.appendChild(vs);
+          const away = document.createElement('span');
+          away.className = 'downtime__ticker-team';
+          away.textContent = tickerName(entry, 'away');
+          item.appendChild(away);
+          sequence.appendChild(item);
         });
-        syncFooterVisibility();
-        fitCurrentNames();
-        syncApertureClock();
+        const nodes = [];
+        for (let copy = 0; copy < 4; copy += 1) {
+          nodes.push(copy === 0 ? sequence : sequence.cloneNode(true));
+        }
+        tickerTrack.replaceChildren(...nodes);
+        tickerTrack.style.setProperty('--ticker-duration', `${Math.max(10, items.length * 9)}s`);
+        // Restart the scroll from the left after a new sequence is mounted.
+        tickerTrack.style.animation = 'none';
+        void tickerTrack.offsetWidth;
+        tickerTrack.style.animation = '';
       }
 
       function nonNegativeInteger(input) {
@@ -1689,31 +1064,29 @@
         }
       }
 
+      function renderSchedule(data) {
+        scheduleData = data && typeof data === 'object' ? data : null;
+        buildTicker();
+      }
+
       function renderScreen(data) {
         if (!data || typeof data !== 'object') return;
-        const text = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : DEFAULT_TITLE;
-        const titleChanged = text !== screen.title;
-        screen.title = text;
+        const nextTitle = textValue(data.title) || DEFAULT_TITLE;
+        const titleChanged = nextTitle !== screenTitle;
+        screenTitle = nextTitle;
         screen.showTimer = data.showTimer === true;
         screen.showSchedule = data.showSchedule === true;
         screen.showAdverts = data.showAdverts === true;
         screen.adverts = Array.isArray(data.adverts) ? data.adverts : [];
-        screen.layoutField = typeof data.layout === 'string' ? data.layout : '';
-
         if (titleChanged) {
-          titles.forEach((node) => {
-            node.textContent = text;
-          });
+          headline.textContent = screenTitle;
+          fitHeadline();
+          replayWipe();
         }
-        clock.classList.toggle('fgc-downtime__clock--hidden', !screen.showTimer);
-        applyLayout(resolveLayout());
-        if (titleChanged) {
-          titles.forEach((node) => {
-            replayClass(node, 'fgc-downtime__title--in');
-          });
-        }
-        fitCurrentNames();
-        syncApertureClock();
+        renderHeading();
+        countdown.classList.toggle('downtime__countdown--hidden', !screen.showTimer);
+        renderAdverts();
+        buildTicker();
       }
 
       // === OVERLAY THEME ===
@@ -1739,26 +1112,29 @@
       }
 
       function handleMessage(data) {
-        if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
         if (!data || typeof data !== 'object') return;
+        if (window.fgcUpdateBackground) window.fgcUpdateBackground(data);
 
         if (data.type === 'theme') {
           applyTheme(data.data);
           return;
         }
         if (data.type === 'show' && typeof data.visible === 'boolean') {
-          root.classList.toggle('fgc-downtime--hidden', !data.visible);
+          overlayVisible = data.visible;
+          root.classList.toggle('slug--hidden', !data.visible);
+          if (data.visible) fitHeadline();
           return;
         }
         if (data.type === 'init') {
-          if (data.data && data.data.theme) applyTheme(data.data.theme);
-          if (data.data && data.data.scheduleOverlay) renderSchedule(data.data.scheduleOverlay);
-          if (data.data && data.data.scoreboard) renderScoreboard(data.data.scoreboard);
-          if (data.data && data.data.matchTimer) renderTimerValue(data.data.matchTimer);
-          if (data.data && data.data.downtimeOverlay) {
-            const nextScreen = data.data.downtimeOverlay[slotName];
+          const snapshot = data.data && typeof data.data === 'object' ? data.data : {};
+          if (snapshot.theme) applyTheme(snapshot.theme);
+          if (snapshot.downtimeChrome) renderChrome(snapshot.downtimeChrome);
+          if (snapshot.downtimeOverlay) {
+            const nextScreen = snapshot.downtimeOverlay[slotName];
             if (nextScreen) renderScreen(nextScreen);
           }
+          if (snapshot.matchTimer) renderTimerValue(snapshot.matchTimer);
+          if (snapshot.scheduleOverlay) renderSchedule(snapshot.scheduleOverlay);
           return;
         }
         if (data.type === 'downtimeOverlay') {
@@ -1766,12 +1142,12 @@
           if (nextScreen) renderScreen(nextScreen);
           return;
         }
-        if (data.type === 'scheduleOverlay') {
-          renderSchedule(data.data);
+        if (data.type === 'downtimeChrome') {
+          renderChrome(data.data);
           return;
         }
-        if (data.type === 'scoreboard') {
-          renderScoreboard(data.data);
+        if (data.type === 'scheduleOverlay') {
+          renderSchedule(data.data);
           return;
         }
         if (data.type === 'matchTimer') {
@@ -1782,6 +1158,10 @@
           ) {
             renderTimerValue(data.data);
           }
+          return;
+        }
+        if (data.type === 'scoreboard') {
+          return;
         }
       }
 
@@ -1790,7 +1170,7 @@
         const port = query.get('port');
         const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
         const target = host || port
-          ? `${host || location.hostname || 'localhost'}:${port || location.port || '3001'}`
+          ? `${host || 'localhost'}:${port || '3001'}`
           : (location.host || 'localhost:3001');
         const ws = new WebSocket(`${scheme}://${target}`);
 
@@ -1807,28 +1187,15 @@
       }
 
       function start() {
-        root.classList.remove('fgc-downtime--hidden');
-        applyLayout(urlLayout || 'aperture');
-        fitCurrentNames();
-        syncApertureClock();
+        if (overlayVisible) root.classList.remove('slug--hidden');
+        fitHeadline();
         connect();
       }
 
-      if (apcard) apcard.addEventListener('animationend', syncApertureClock);
-      window.addEventListener('resize', () => {
-        fitCurrentNames();
-        syncApertureClock();
-      });
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-          fitCurrentNames();
-          syncApertureClock();
-        });
-      }
-
-      titles.forEach((node) => {
-        node.textContent = DEFAULT_TITLE;
-      });
+      timerLabel.textContent = COUNTDOWN_LABEL;
+      headline.textContent = DEFAULT_TITLE;
+      heading.textContent = DEFAULT_TITLE;
+      window.addEventListener('resize', fitHeadline);
       if (document.fonts && document.fonts.load) {
         Promise.all([
           document.fonts.load('300 16px "FGC Display Light"'),

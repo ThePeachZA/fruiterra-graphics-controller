@@ -1317,6 +1317,17 @@ pub struct DisplaySettings {
     /// Text shown by the stream ending overlay.
     #[serde(default = "default_ending_text")]
     pub ending_text: String,
+    /// Whether the downtime screens use the tournament name instead of their own
+    /// title as the top line.
+    #[serde(default)]
+    pub use_tournament_heading: bool,
+    /// The tournament whose name is used as the heading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading_tournament_id: Option<TournamentId>,
+    /// Partner logos shown in the sponsor strip at the bottom of the downtime
+    /// screens.
+    #[serde(default)]
+    pub sponsors: Vec<Sponsor>,
     /// Upcoming matches shown by the schedule overlay.
     #[serde(default)]
     pub schedule: ScheduleSettings,
@@ -1336,10 +1347,28 @@ impl Default for DisplaySettings {
             tournament_logo: None,
             watermark_logo: None,
             ending_text: default_ending_text(),
+            use_tournament_heading: false,
+            heading_tournament_id: None,
+            sponsors: Vec::new(),
             schedule: ScheduleSettings::default(),
             downtime: DowntimeSettings::default(),
         }
     }
+}
+
+/// Largest number of partner logos the sponsor strip shows.
+pub const MAX_SPONSORS: usize = 5;
+
+/// One partner logo in the sponsor strip.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sponsor {
+    /// Partner name, used when the logo has no readable wordmark.
+    #[serde(default)]
+    pub name: String,
+    /// Partner logo asset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<AssetId>,
 }
 
 /// Winner marker for a completed schedule match.
@@ -1460,41 +1489,6 @@ pub const MAX_SCHEDULE_MATCHES: usize = 5;
 /// Seconds each 16:9 advert stays on screen before rotating to the next one.
 pub const ADVERT_ROTATION_SECS: u64 = 15;
 
-/// Layout used by a downtime screen.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum DowntimeLayout {
-    /// Picks Spine when the screen shows a video, Aperture otherwise.
-    #[default]
-    Auto,
-    /// Left-column layout.
-    Spine,
-    /// Centred-card layout.
-    Aperture,
-}
-
-impl DowntimeLayout {
-    /// The stable name used on the wire.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Spine => "spine",
-            Self::Aperture => "aperture",
-        }
-    }
-
-    /// The human-readable name shown in the app.
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Auto => "Auto",
-            Self::Spine => "Spine",
-            Self::Aperture => "Aperture",
-        }
-    }
-}
-
 /// Configuration for one downtime screen (`starting.html` or `intermission.html`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1502,9 +1496,6 @@ pub struct DowntimeScreen {
     /// Heading shown above the optional blocks.
     #[serde(default = "default_downtime_title")]
     pub title: String,
-    /// Layout choice for this screen.
-    #[serde(default)]
-    pub layout: DowntimeLayout,
     /// Whether the existing `matchTimer` countdown is shown.
     #[serde(default = "default_true")]
     pub show_timer: bool,
@@ -1524,7 +1515,6 @@ impl DowntimeScreen {
     fn with_title(title: &str) -> Self {
         Self {
             title: title.to_owned(),
-            layout: DowntimeLayout::Auto,
             show_timer: true,
             show_schedule: true,
             show_adverts: false,
@@ -1909,20 +1899,6 @@ mod tests {
         let round_trip: DisplaySettings =
             serde_json::from_str(&json).expect("round-trip display settings");
         assert_eq!(round_trip.downtime, custom.downtime);
-    }
-
-    #[test]
-    fn downtime_layout_defaults_to_auto_and_round_trips() {
-        let legacy: DowntimeScreen =
-            serde_json::from_str(r#"{"title":"Warmup"}"#).expect("legacy downtime screen");
-        assert_eq!(legacy.layout, DowntimeLayout::Auto);
-
-        let json =
-            serde_json::to_string(&DowntimeLayout::Aperture).expect("serialise downtime layout");
-        assert_eq!(json, "\"aperture\"");
-        let round_trip: DowntimeLayout =
-            serde_json::from_str(&json).expect("round-trip downtime layout");
-        assert_eq!(round_trip, DowntimeLayout::Aperture);
     }
 
     #[test]

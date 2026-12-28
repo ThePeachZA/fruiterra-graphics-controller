@@ -1,6 +1,6 @@
 use fgc_core::{
-    DowntimeLayout, MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide,
-    TimerAlignment, TimerSettings,
+    MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide, TimerAlignment,
+    TimerSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -211,8 +211,6 @@ pub const DOWNTIME_OVERLAY_SECTION: &str = "downtimeOverlay";
 pub struct DowntimeScreenDto {
     /// Heading shown above the optional blocks.
     pub title: String,
-    /// Layout choice for this screen: `"auto"`, `"spine"` or `"aperture"`.
-    pub layout: DowntimeLayout,
     /// Whether the `matchTimer` countdown block is shown.
     pub show_timer: bool,
     /// Whether the `scheduleOverlay` block is shown.
@@ -241,6 +239,44 @@ impl DowntimeOverlayDto {
             starting,
             intermission,
         }
+    }
+}
+
+/// Section key for the chrome shared by the four downtime screens.
+pub const DOWNTIME_CHROME_SECTION: &str = "downtimeChrome";
+
+/// One partner logo in the sponsor strip.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SponsorDto {
+    /// Partner name, used when the logo carries no readable wordmark.
+    pub name: String,
+    /// Resolved logo URL, when the partner has a logo asset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo_url: Option<String>,
+}
+
+/// Chrome shared by the ending, schedule, starting and intermission screens.
+///
+/// The heading replaces each screen's own title when the operator turns the
+/// tournament-name switch on. The sponsor strip sits along the bottom edge of
+/// every downtime screen.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DowntimeChromeDto {
+    /// Tournament name used as the top line, when one is selected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
+    /// Partner logos shown in the sponsor strip, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sponsors: Vec<SponsorDto>,
+}
+
+impl DowntimeChromeDto {
+    /// Creates a chrome payload.
+    #[must_use]
+    pub fn new(heading: Option<String>, sponsors: Vec<SponsorDto>) -> Self {
+        Self { heading, sponsors }
     }
 }
 

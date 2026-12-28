@@ -4,7 +4,9 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_core::{AssetCategory, AssetId, DowntimeLayout, DowntimeScreen, ThemePreset};
+use fgc_core::{
+    AssetCategory, AssetId, DowntimeScreen, MAX_SPONSORS, Sponsor, ThemePreset, TournamentId,
+};
 use fgc_server::{AssetMode, ServerStatus};
 
 use crate::assets_io::{open_browser, open_overlays_folder};
@@ -62,6 +64,13 @@ pub fn OverlayView() -> Element {
     let ending_text = settings.display.ending_text;
     let starting_screen = settings.display.downtime.starting.clone();
     let intermission_screen = settings.display.downtime.intermission.clone();
+    let use_tournament_heading = settings.display.use_tournament_heading;
+    let heading_tournament_id = settings.display.heading_tournament_id.clone();
+    let sponsors = settings.display.sponsors.clone();
+    let tournaments = {
+        let snapshot = state.read();
+        snapshot.tournaments.clone()
+    };
 
     let running = matches!(&status, ServerStatus::Running { .. });
     let tone = status_tone(&status);
@@ -306,8 +315,116 @@ pub fn OverlayView() -> Element {
                 description: "Shown by intermission.html during a break.".to_owned(),
                 screen: intermission_screen,
             }
+            Panel {
+                title: "Screen heading".to_owned(),
+                description: "The top line shown on the ending, schedule, starting and intermission overlays.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--heading".to_owned(),
+                ToggleRow {
+                    title: "Use the tournament name".to_owned(),
+                    hint: Some("Replaces each screen's own title with the tournament name.".to_owned()),
+                    Switch {
+                        checked: use_tournament_heading,
+                        aria_label: "Use the tournament name as the screen heading",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.use_tournament_heading = checked;
+                            });
+                        }
+                    }
+                }
+                Field {
+                    label: "Tournament".to_owned(),
+                    hint: Some("Which tournament name the overlays show.".to_owned()),
+                    select {
+                        class: "fgc-native-select",
+                        aria_label: "Heading tournament",
+                        value: heading_tournament_id.as_ref().map(ToString::to_string).unwrap_or_default(),
+                        onchange: move |event| {
+                            let next = event.value();
+                            let chosen = (!next.is_empty()).then(|| TournamentId::from_raw(next));
+                            store.mutate(|state| {
+                                state.settings.display.heading_tournament_id = chosen;
+                            });
+                        },
+                        option { value: "", "No tournament" }
+                        for tournament in tournaments.iter() {
+                            option {
+                                key: "{tournament.id}",
+                                value: "{tournament.id}",
+                                selected: heading_tournament_id.as_ref() == Some(&tournament.id),
+                                "{tournament.name}"
+                            }
+                        }
+                    }
+                }
+            }
+            Panel {
+                title: "Sponsors".to_owned(),
+                description: "Sponsor logos shown along the bottom of the four downtime overlays.".to_owned(),
+                class: "fgc-overlay__panel fgc-overlay__panel--sponsors".to_owned(),
+                for (index, sponsor) in sponsors.iter().enumerate() {
+                    div {
+                        key: "{index}",
+                        class: "fgc-overlay__sponsor-row",
+                        Field {
+                            label: "Sponsor name".to_owned(),
+                            Input {
+                                r#type: "text",
+                                value: "{sponsor.name}",
+                                aria_label: "Sponsor {index + 1} name",
+                                oninput: move |event: FormEvent| {
+                                    let value = event.value();
+                                    store.mutate(|state| {
+                                        if let Some(target) = state.settings.display.sponsors.get_mut(index) {
+                                            target.name = value;
+                                        }
+                                    });
+                                },
+                            }
+                        }
+                        AssetPicker {
+                            label: "Logo".to_owned(),
+                            category: AssetCategory::Logo,
+                            value: sponsor.logo.clone(),
+                            on_change: move |value: Option<AssetId>| {
+                                store.mutate(|state| {
+                                    if let Some(target) = state.settings.display.sponsors.get_mut(index) {
+                                        target.logo = value;
+                                    }
+                                });
+                            },
+                        }
+                        Button {
+                            variant: ButtonVariant::Ghost,
+                            onclick: move |_| {
+                                store.mutate(|state| {
+                                    if index < state.settings.display.sponsors.len() {
+                                        state.settings.display.sponsors.remove(index);
+                                    }
+                                });
+                            },
+                            "Remove"
+                        }
+                    }
+                }
+                if sponsors.len() < MAX_SPONSORS {
+                    Button {
+                        onclick: move |_| {
+                            store.mutate(|state| {
+                                if state.settings.display.sponsors.len() < MAX_SPONSORS {
+                                    state.settings.display.sponsors.push(Sponsor {
+                                        name: String::new(),
+                                        logo: None,
+                                    });
+                                }
+                            });
+                        },
+                        "Add sponsor"
+                    }
+                }
             }
             OverlayUrls {}
+            }
             } else {
             div { class: "fgc-overlay__grid fgc-overlay__grid--appearance",
             Panel {
@@ -742,7 +859,6 @@ fn DowntimeScreenPanel(
         "starting" => "Folder path or http(s) URL for starting adverts",
         _ => "Folder path or http(s) URL for intermission adverts",
     };
-    let layout = screen.layout;
 
     rsx! {
         Panel {
@@ -765,47 +881,6 @@ fn DowntimeScreenPanel(
                             target.title = value;
                         });
                     },
-                }
-            }
-            Field {
-                label: "Layout".to_owned(),
-                select {
-                    class: "fgc-native-select",
-                    aria_label: "{title} layout",
-                    value: layout.as_str(),
-                    onchange: move |event| {
-                        let next = match event.value().as_str() {
-                            "spine" => DowntimeLayout::Spine,
-                            "aperture" => DowntimeLayout::Aperture,
-                            _ => DowntimeLayout::Auto,
-                        };
-                        store.mutate(|state| {
-                            let target = if slot == "starting" {
-                                &mut state.settings.display.downtime.starting
-                            } else {
-                                &mut state.settings.display.downtime.intermission
-                            };
-                            target.layout = next;
-                        });
-                    },
-                    option {
-                        value: "auto",
-                        selected: layout == DowntimeLayout::Auto,
-                        "{DowntimeLayout::Auto.label()}"
-                    }
-                    option {
-                        value: "spine",
-                        selected: layout == DowntimeLayout::Spine,
-                        "{DowntimeLayout::Spine.label()}"
-                    }
-                    option {
-                        value: "aperture",
-                        selected: layout == DowntimeLayout::Aperture,
-                        "{DowntimeLayout::Aperture.label()}"
-                    }
-                }
-                span { class: "fgc-field__hint",
-                    "Auto picks Spine when this screen shows a video and Aperture when it does not. Spine always uses the left column. Aperture always uses the centred card."
                 }
             }
             ToggleRow {
