@@ -352,6 +352,11 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 - `homeAbbr` and `awayAbbr` carry the team's short tag, the same value the match
   overlays use when Team abbreviations is on. They are omitted when the team has
   no tag, so an overlay falls back to the full name.
+- `roundLabel` carries the round or group name of a fixture - "UB FINALS", a
+  group name - and is present only on bracket and group rows. It is the one
+  schedule label that is safe to show, because it is never the tournament name.
+  The older `stage` field still carries the stage of every row, including the
+  match title on the current and saved rows, and no bundled overlay draws it.
 - `fullNames` is the operator's choice for the schedule board: `true` shows the
   full team name, `false` shows the short tag. It has no effect on the minimal
   table in the break screens, which always uses the short tag.

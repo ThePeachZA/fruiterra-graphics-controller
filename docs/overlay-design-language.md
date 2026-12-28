@@ -135,8 +135,10 @@ everywhere is wallpaper, not identity.
 | 1px hairline | every divider, rule and plate border | - |
 
 The hexagon is gone from the downtime screens. It was the identity mark and
-the Aperture iris, and the mark read as a random shape above a title; the
-package's identity is now the wordmark and the operator's own logos. The iris
+the Aperture iris, and the mark read as a random shape above a title. The live
+screens now carry the operator's own branding - the tournament logo and the
+sponsor logo - in the branding section of the bottom strip, and the ending
+card, which carries nothing else, closes on the `FRUITERRA` wordmark. The iris
 survives as inline SVG, not as a clip path, so a hexagon can never quietly
 multiply down a list of matches.
 
@@ -301,37 +303,35 @@ jobs depending on what the operator has put in them: a screen with a video in
 it needs a frame for the video, and a screen without one needs to own the
 whole frame.
 
-**THE SPINE.** A narrow column down the left edge, 520px wide inside the 43px
-margin, holds the wordmark, the title, a hairline, the list of what is
-next, a one-line footer strip carrying the next match, and the countdown pinned
-to the very bottom of the column. To the right of it a 16:9 video rectangle is
-centred in the space that is left over. There is no wide band along the bottom
-any more: the list of matches belongs in the column, and the bottom of the
-frame is the game's own picture.
+**THE SPINE.** A narrow column down the left edge, 429px wide inside the 43px
+margin, holds the title at its top and the list of what is next below it. Beside
+it a 16:9 video rectangle is much larger than the column, because in this
+composition the picture is the event and the column is the chrome. Below both,
+a bottom row is split in two: the countdown sits under the column, and a
+full-width strip runs under the video.
 
-The column reads in one direction, top to bottom: who and what is this screen
-(the wordmark and the title), what is coming (the list), what is next (the footer
-strip), and how long (the countdown, pinned to the bottom edge so it never
-moves when the list changes length). The next match is its own footer strip
-rather than a highlighted row inside the list, because the list is a list and
-the next match is a separate fact.
+The column reads in one direction, top to bottom: what this screen is (the
+title), what is coming (the list). The list is four cells wide - the home
+logo, the time and the round label, the result, the away logo - because a
+429px column cannot hold a team name and four facts at once; the names live in
+the wide table and in the bottom strip.
 
-**THE FOOTER BAR.** Along the bottom of the frame, full width and square, a bar
-carries the current match on one side and the branding on the other. The
-current match is the two team logos, the two names and the live score on the
-inverse chip, read from the `scoreboard` frame. The branding is a dedicated
-section: the tournament logo and the sponsor logo in their own tiles, under
-one small letterspaced label. The bar is square and bleeds to the frame edge
-because it is a bar, and its segments are cut by fill colour rather than by
-borders. In the Aperture the same block sits at the foot of the centred card,
-because the two shapes carry the same information and only its place changes.
+**THE BOTTOM ROW.** The countdown is its own block under the column, the digits
+alone with the live dot beside them and no label. The strip under the video is
+a square bar - a bar is square and bleeds to the frame edge, a card is rounded
+- and it carries three things: a label block reading `UP NEXT` or `LIVE NOW`
+depending on the match's status, the current match (the two logos, the two
+names and the live score on the inverse chip, read from the `scoreboard`
+frame), and the branding section with the tournament logo and the sponsor logo
+in their own tiles under one small letterspaced label.
 
-**THE APERTURE.** The same information in one centred stack: the wordmark, the
-title, a hairline, the countdown, a hairline, the list of what is
-next and the footer block. There is no video rectangle - the media element is emptied and the
-rotation is stopped - because a screen with nothing to show should not have a
-hole in the middle of it. A hexagon outline opens like an iris as the scene
-opens and fades out once it has done its job.
+**THE APERTURE.** Two columns, because a screen with no picture to give the
+frame to should not have a hole in the middle of it. The title and the
+countdown share a card on the left; the current match and the schedule list
+share a column on the right, with the heading right-aligned to the column's
+edge. There is no video rectangle - the media element is emptied and the
+rotation is stopped. A hexagon outline opens like an iris as the scene opens
+and fades out once it has done its job.
 
 **THE SWITCH.** An operator chooses Auto, Spine or Aperture. Auto means Spine
 when the screen has a video to play and Aperture when it does not. A
@@ -1042,4 +1042,5 @@ it has shipped.
 | 2026-11-25 | A91 kept dense mode queues readable with 22px icons and three-letter labels while normal queues kept full names, and centred team names inside their fixed bar sections. |
 | 2026-12-28 | A101 rebuilt the four downtime screens around two compositions - a left column "Spine" and a centred "Aperture" - with an Auto/Spine/Aperture operator switch, square plates, one hexagon cut per file, team colour on row edges only, and a motion contract where nothing loops except the live indicator. |
 | 2026-12-28 | A102 cut every schedule down to date and time, logos and names, and the result - no stage, no tournament name - moved the break screens' list into the Spine column with the next match in a footer strip and the countdown pinned to the bottom, and gave the operator a **Full team names** switch, a Complete button in the row card header, conditional row fields, a drag-and-drop organiser that only applies on Save, and bracket overrides. |
-| 2026-12-28 | A103 gave the downtime screens the match overlays' card language - rounded cards with a matching clip path, a raised surface, a hairline border, a floating shadow, the inverse score chip, the inverse logo tile, the header plate and the radius and spacing tokens - replaced the identity hexagon with the wordmark and the operator's own logos, moved the current match and the branding into a square footer bar that bleeds to the frame edge, fixed the image gate that was silently dropping every logo, took the label off the countdown, and crossfaded the advert. |
+| 2026-12-28 | A103 gave the downtime screens the match overlays' card language - rounded cards with a matching clip path, a raised surface, a hairline border, a floating shadow, the inverse score chip, the inverse logo tile, the header plate and the radius and spacing tokens - replaced the identity hexagon with the operator's own branding logos in the footer's branding section and, on the ending card, the wordmark, moved the current match and the branding into a square footer bar that bleeds to the frame edge, fixed the image gate that was silently dropping every logo, took the label off the countdown, and crossfaded the advert. |
+| 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

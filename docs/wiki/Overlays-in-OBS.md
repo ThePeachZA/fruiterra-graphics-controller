@@ -60,14 +60,14 @@ needs an http(s) URL. These two sources are not part of the auto-overlay scene
 switcher; add each as its own Browser Source.
 
 **Layout** picks the shape of these two screens. *Auto* uses the left column
-when the screen has a video to play and the centred card when it does not.
-*Spine* always uses the left column: the wordmark and the title at the top, the
-list of upcoming matches beneath them, the next match in a one-line strip
-under the list, the countdown pinned to the bottom of the column, and the video
-beside them. *Aperture* always uses the centred card: the same information in
-one block in the middle of the frame, opened by a hexagon iris, and no video.
-You can also force either shape from the address: `?layout=spine` or
-`?layout=aperture` on the URL beats the panel setting.
+when the screen has a video to play and the two-column shape when it does not.
+*Spine* always uses the left column: the title at the top with the list of
+upcoming matches beneath it, a much larger video beside them, and a bottom row
+split in two - the countdown under the column, and a full-width strip under the
+video. *Aperture* always uses the two-column shape: the title and the countdown
+in a card on the left, the current match and the schedule list in a column on
+the right, and no video. You can also force either shape from the address:
+`?layout=spine` or `?layout=aperture` on the URL beats the panel setting.
 
 A bar runs across the bottom of both break screens. On one side it carries the
 current match - the two team logos, the two names and the live score - and on

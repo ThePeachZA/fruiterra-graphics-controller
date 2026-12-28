@@ -188,19 +188,26 @@ Rules worth knowing before you bind these to your DOM:
 
 The four downtime screens - `ending.html`, `schedule.html`, `starting.html` and
 `intermission.html` - ship in two shapes. The **Spine** is a narrow column down
-the left edge holding the wordmark and the title at the top, the list of what
-is next beneath them, the next match in a one-line strip under the list, and
-the countdown pinned to the bottom of the column, with a video rectangle beside
-it. The **Aperture** is the same information in one centred stack with no
-video rectangle, opened by a hexagon iris.
+the left edge holding the title at the top and the list of what is next beneath
+it, a much larger 16:9 video beside it, and a bottom row split in two: the
+countdown under the column, and a full-width strip under the video. The
+**Aperture** is two columns with no video: the title and the countdown in a card
+on the left, the current match and the schedule list in a column on the right,
+opened by a hexagon iris.
 
-Both shapes carry a footer. On the two break screens it is a square bar across
-the bottom of the frame, full width: the current match on one side - the two
-logos, the two names and the live score - and a dedicated branding section on
-the other, holding the tournament logo and the sponsor logo. In the Aperture
-the same block sits at the foot of the centred card. The current match is
-read from the `scoreboard` message; the branding comes from the
+Both shapes carry the branding. On the two break screens it is a square bar
+across the bottom of the frame, full width: the current match on one side - the
+two logos, the two names and the live score - and a dedicated branding section
+on the other, holding the tournament logo and the sponsor logo. In the Aperture
+the branding sits at the foot of the left-hand card instead. The current match
+is read from the `scoreboard` message; the branding comes from the
 `scheduleOverlay` message as `tournamentLogoUrl` and `watermarkLogoUrl`.
+
+A schedule row may carry `roundLabel` - a round or group name such as
+"UB FINALS" - which is the only stage label a bundled overlay draws. The
+`stage` field is left on the wire for third parties and is never drawn by the
+bundled overlays, because on the current and saved rows it can hold the
+tournament name.
 
 The shape is chosen in this order:
 

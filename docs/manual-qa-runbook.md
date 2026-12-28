@@ -6361,3 +6361,49 @@ files owned by another lane), `cargo clippy --workspace --all-targets -- -D
 warnings`, `cargo test --workspace` and `git diff --check` all passed, the
 overlay suite standing at 70 tests. The release installer built. The frames
 have not been looked at in OBS, so the visual pass remains with the owner.
+
+### A104 - The downtime screens rebuilt to the owner's layout mockups
+
+1. Build and install the release build, restart the app, and confirm the
+   overlay server answers on `127.0.0.1:3001`.
+2. Open `http://127.0.0.1:3001/overlays/starting.html`. **Spine**: the column
+   down the left holds the title at the top and the match list beneath it; the
+   video beside it is much larger than the column and exactly 16:9; the bottom
+   row is split in two, with the countdown under the column and the full-width
+   strip under the video.
+3. The countdown block shows the digits and the live dot and NO label - no
+   "starting in", no "back in".
+4. The bottom strip shows the label block reading `UP NEXT` (or `LIVE NOW` when
+   the match is live), then the current match - two logos, two names, the live
+   score on the inverse chip - then the branding tiles.
+5. The narrow list shows the two logos, the time, the small round label under
+   the time and the result - and NO team names.
+6. Set and unset the tournament logo and the sponsor logo under **Overlay →
+   Appearance → Branding** and confirm the branding section appears and
+   disappears cleanly and that the strip hides when it has nothing to show.
+7. Open the same screen with `?layout=aperture`. **Aperture**: the title and
+   the countdown are in a card on the left; the current match and the schedule
+   list are in a column on the right, with the heading right-aligned; there is
+   no video and the advert rotation is stopped.
+8. Open `http://127.0.0.1:3001/overlays/schedule.html`. The board has the same
+   two columns with the current match in the left card and the list on the
+   right, and no countdown.
+9. Check a bracket fixture that has a round name: the small label under the
+   time reads the round or group name. Check a current match: no tournament
+   name appears anywhere on the schedule.
+10. Leave the screen idle for two minutes: only the live dot breathes and the
+    background lattice drifts. Nothing else moves.
+11. Switch to the Light theme while the screen is up and confirm every plate,
+    hairline and word repaints live.
+12. Turn on the operating system's reduced-motion setting and confirm the
+    screen still reads - every block present, nothing blank.
+13. Sweep the states: no matches, one match, five matches, a long team name, a
+    missing logo, a completed match with a score, and no current match loaded.
+14. Owner sign-off.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.**
+On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
+files owned by another lane), `cargo clippy --workspace --all-targets -- -D
+warnings`, `cargo test --workspace` and `git diff --check` all passed. The
+release installer built. The frames have not been looked at in OBS, so the
+visual pass remains with the owner.

@@ -2545,7 +2545,8 @@ and a completed match - is still outstanding and is not recorded as done.
 A103 gave the four downtime screens the visual language the match overlays
 already use, so that a break screen and a score bug read as one broadcast. It
 added a footer bar carrying the current match and the operator's branding, it
-replaced the identity hexagon with a wordmark, it took the label off the
+replaced the identity hexagon with the operator's branding logos and, on the
+ending card, the wordmark, it took the label off the
 countdown, and it fixed the image gate that was silently dropping every logo.
 
 Wire:
@@ -2567,7 +2568,7 @@ Wire:
 |---|---|
 | card | `background: var(--fgc-surface-raised); border: 1px solid var(--fgc-line); border-radius: var(--fgc-radius-lg); clip-path: inset(0 round var(--fgc-radius-lg)); overflow: hidden; box-shadow: 0 24px 64px rgb(0 0 0 / 32%);` |
 | card header | `min-height: 62px; padding: 8px 12px; background: var(--fgc-surface); border-bottom: 1px solid var(--fgc-line);` |
-| wordmark | `FRUITERRA`, Archivo Medium 12px, `letter-spacing: .28em`, uppercase, `--fgc-text-muted`, `text-shadow: 0 2px 10px rgb(0 0 0 / 70%)` |
+| wordmark (the ending card only) | `FRUITERRA`, Archivo Medium 12px, `letter-spacing: .28em`, uppercase, `--fgc-text-muted`, `text-shadow: 0 2px 10px rgb(0 0 0 / 70%)` |
 | logo tile | inverse surface, 12px inner padding, image `object-fit: contain`; the monogram fallback is a `--fgc-surface-muted` plate |
 | score chip | `height: 26px; padding: 0 8px; border-radius: var(--fgc-radius-sm); background: var(--fgc-surface-inverse); color: var(--fgc-text-inverse);` Archivo SemiBold 18px tabular (15px in the small table) |
 | footer bar | square corners, full width, bleeding to the frame edge, `--fgc-footer-h: 96px`; current match on one side, branding on the other, segments cut by fill colour |
@@ -2635,7 +2636,7 @@ animation of its own: it appears with the scene.
 
 | Retired | Replaced by |
 |---|---|
-| the 40x45 hexagon identity mark in all four files | the wordmark |
+| the 40x45 hexagon identity mark in all four files | the branding logos in the footer's branding section, and the wordmark on the ending card |
 | the pointy-top polygon clip path | rounded cards with a matching `inset(0 round …)` |
 | `safeImageUrl` | `imageCandidates` |
 | the clock label ("Starting in" / "Back in") | the bare value and the live dot |
@@ -2649,3 +2650,110 @@ warnings`, `cargo test --workspace` and `git diff --check`. The overlay suite
 stands at 70 tests. The frames still have not been rendered in OBS, so the
 visual pass - both compositions, both themes, the footer with and without a
 current match, the logos on every access point - remains outstanding.
+
+## 27. The downtime screens rebuilt to the owner's layout mockups (A104)
+
+### 27.1 Purpose and wire
+
+The owner drew two layout mockups for the two compositions and told the
+package to follow them. The mockups set the LAYOUT. The type scale, the
+spacing tokens and the card recipe set the sizes, and every colour comes from
+the token block.
+
+The Spine is a narrow column on the left, a much larger video beside it, and
+a bottom row split in two: the countdown sits under the column and a square
+strip runs under the video. The Aperture is two columns: a card on the left
+holding the title, the countdown and the branding, and a column on the right
+holding the current match and the schedule list.
+
+The wire gains one optional row field, `roundLabel`, which carries a round or
+group name. `stage` stays on the wire and is not drawn, because on the current
+and saved rows it can hold the tournament name, and the owner asked for no
+tournament name on the schedules.
+
+### 27.2 Surface plan
+
+The Spine (1920x1080, `--fgc-margin: 43px`):
+
+| Region | Box | Contents |
+|---|---|---|
+| Column card | x 43, w 429, y 43, h 766 | the title (Archivo Black 64px, uppercase, wraps) over the match list |
+| Match list | inside the column, up to five rows of 74px | grid `56px minmax(0, 1fr) auto 56px`, gap 12: logo tile 56, time (Archivo Black 22px, tabular) with the round label (Archivo Light 12px, muted) under it, the inverse score chip (22px, 15px), logo tile 56 |
+| Video card | x 515, w 1362, y 43, h 766 | 16:9, media contained, 240ms crossfade on a change |
+| Countdown card | x 43, w 429, y 852, h 185 | Archivo Black 72px, tabular, `--fgc-accent`, the 6px live dot beside it, no label |
+| Bottom strip | x 515, w 1362, y 852, h 185 | square, `--fgc-surface`, 1px `--fgc-line-strong` top border |
+
+The bottom strip carries three blocks, each of which hides on its own:
+
+| Block | Treatment |
+|---|---|
+| Label | 176px wide, `--fgc-surface-raised`, 1px `--fgc-line-strong` border, "UP NEXT" in Archivo Black 20px, `letter-spacing: .14em`; "LIVE NOW" when the scoreboard status is live |
+| Current match | centred: logo tile 64, name Archivo SemiBold 28px, the inverse chip at 38px, the other name, the other logo tile; the 3px team-colour ticks on the outer edge of each name |
+| Branding | the tournament logo and the sponsor logo in their own tiles (1px `--fgc-line` border, `--fgc-surface-raised` fill, 10px padding, logo contained), under one small letterspaced label - "BROADCAST" when both are present, "OFFICIAL SPONSOR" when only the sponsor is |
+
+The strip hides entirely when both the current match and the branding are
+empty. The label block is never accent-coloured: orange belongs to the
+countdown.
+
+The narrow list draws NO team names. A 429px column holding a logo, a time, a
+round label and a result has no room for names as well, and the next match
+block already names the teams.
+
+The Aperture:
+
+| Region | Box | Contents |
+|---|---|---|
+| Left card | x 43, w 547, y 158, h 764, vertically centred | the title (Archivo Black 48px) with 32px of inner padding |
+| Left card footer | 200px tall, `--fgc-surface` | the countdown (Archivo Black 128px, tabular, `--fgc-accent`) with the live dot, centred, no label, and the branding section under it |
+| Right column | x 640, w 1237 | the current match strip in a card, then "UPCOMING" in Archivo Black 48px right-aligned to the column's edge, then up to five schedule rows of 104px |
+| Schedule row | inside the right column | the logos, the names and the chip in the left two thirds (logo 40, name Archivo SemiBold 22px, the chip), the time (Archivo Black 22px, tabular) with the round label (Archivo Light 14px, muted) under it at the right end |
+
+The video is hidden in the Aperture and its rotation is stopped. The
+schedule board takes the right column on its own, at x 43, w 1237, with no
+countdown; `?layout=spine` gives it the 429px column with the narrow list and
+the NEXT-UP card beside it.
+
+### 27.3 The round label and the stage
+
+`roundLabel` is present only on the bracket and group rows, and it carries the
+round or group name. The current match, the saved matches and the manual rows
+omit it. `stage` still carries every row's stage - the match title, the round
+name, the group name or nothing - and no bundled overlay draws it. The reason
+is the owner's: the stage on a current or saved row is the tournament name,
+and the tournament name does not go on a schedule.
+
+### 27.4 Motion contract
+
+Unchanged from A103 and D38: everything moves when something changes, one
+element carries one movement, the only infinite motion is the live dot on a
+four-second cycle and the 72-second lattice, a changed row animates and an
+unchanged row does not, and under `prefers-reduced-motion: reduce` every
+animation stops with the composition still fully readable. The advert
+crossfades over 240ms and swaps instantly under reduced motion.
+
+### 27.5 Source guards
+
+The overlay suite asserts the shape budget (a radius token with a matching
+`inset(0 round …)` clip, and the bottom strip left square), one accent job per
+screen, the presence of the bottom strip and its blocks, the shared image
+candidate gate, the presence of `roundLabel` and the absence of `stage`, and
+that the narrow list draws no team name.
+
+### 27.6 Retired-value purge map
+
+| Retired | Replaced by |
+|---|---|
+| the wide band under the video | the two-part bottom row |
+| the identity hexagon mark | the operator's branding logos, and the FRUITERRA wordmark on the ending card |
+| the clock label | the bare countdown with its live dot |
+| the stage cell | the round label, present only on bracket and group rows |
+| the team names in the narrow list | the logos, the time and the result only |
+
+### 27.7 Verification
+
+Mechanical: `cargo fmt --all -- --check` (red only in two files owned by
+another lane), `cargo clippy --workspace --all-targets -- -D warnings`,
+`cargo test --workspace` and `git diff --check`. The overlay suite stands at
+70 tests. The frames still have not been rendered in OBS, so the visual pass -
+the Spine geometry, the two-part bottom row, the Aperture's two columns, the
+board - remains outstanding.
