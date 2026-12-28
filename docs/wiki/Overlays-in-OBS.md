@@ -28,12 +28,12 @@ show-hours settings. With **Show hours** off, hours are added to the minutes
 add it as its own Browser Source.
 
 The ending overlay is another plain source: `<base>/overlays/ending.html`. It
-shows the centred text set under **Overlay → Setup → Stream ending** (default
+shows the text set under **Overlay → Setup → Stream ending** (default
 `Thanks for watching!`) in the active theme; clear the text for a blank ending
 screen. Edits reach the source live. It is also the tenth scene in the
-**Auto-overlay scenes** switcher, on key `0`. The card is the centred shape by
-default; add `?layout=spine` to the URL to move the same text into the left
-column.
+**Auto-overlay scenes** switcher, on key `0`. The screen is a poster: the
+Fruiterra mark, the message in large type, a hairline rule under it, and the
+sponsor strip along the bottom edge.
 
 The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
 It shows up to five matches: the current match in Match Controller first, then
@@ -45,40 +45,31 @@ stage, no round and no tournament name. The date follows the **Show dates**
 switch, and the names are full names or short tags depending on the **Full
 team names** switch in the Schedule tab. With no matches from any source, the
 source stays blank. It is not part of the auto-overlay scene switcher; add it
-as its own Browser Source. The board is the centred card by default; add
-`?layout=spine` to the URL to move it into the left column with a next-up
-card beside it.
+as its own Browser Source. The screen is a poster too: the mark and the
+heading at the top, the rows under a hairline rule, and the sponsor strip
+along the bottom edge.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
-its own panel under **Overlay → Setup** with an editable title, a **Layout**
-choice, switches to show the existing match timer, the schedule, and rotating
-images or 16:9 videos every 15 seconds. Adverts come from a local folder path
-or an http(s) URL entered in that screen's **Advert folder or URL** box; a local
-folder is served only by the machine running the app, so a remote OBS machine
-needs an http(s) URL. These two sources are not part of the auto-overlay scene
-switcher; add each as its own Browser Source.
+its own panel under **Overlay → Setup** with an editable title, switches to show
+the existing match timer, the schedule, and rotating images or 16:9 videos every
+15 seconds. Adverts come from a local folder path or an http(s) URL entered in
+that screen's **Advert folder or URL** box; a local folder is served only by the
+machine running the app, so a remote OBS machine needs an http(s) URL. These two
+sources are not part of the auto-overlay scene switcher; add each as its own
+Browser Source.
 
-**Layout** picks the shape of these two screens. Both shapes are built as a
-poster that fills the frame: the tournament logo is the hero at the top of the
-left column, and everything else is quiet. *Auto* uses the left column
-when the screen has a video to play and the two-column shape when it does not.
-*Spine* always uses the left column: the tournament logo and the title at the
-top with the list of
-upcoming matches beneath it, a much larger video beside them, and a bottom row
-split in two - the countdown under the column, and a full-width strip under the
-video. *Aperture* always uses the two-column shape: the tournament logo at the
-top of a transparent column on the left with the countdown under it, and the
-current match and the schedule list in a column on the right. No video plays.
-You can also force either shape from the address: `?layout=spine` or
-`?layout=aperture` on the URL beats the panel setting.
+Both break screens follow the same poster style: the mark and the title at the
+top, the countdown in large neutral digits under a small **STARTING IN** or
+**BACK IN** label, the advert stage, a thin ticker along the bottom that
+scrolls the next match and then the one after it, and the sponsor strip along
+the very bottom edge.
 
-A bar runs across the bottom of both break screens. On one side it carries the
-current match - the two team logos, the two short names and the live score -
-and on the other a branding section holding the tournament logo and the sponsor
-logo set under **Overlay → Appearance → Branding**. The current match appears
-only while a match is loaded; without one, the branding section is drawn on
-its own.
+**Screen heading** in **Overlay → Setup** swaps the title at the top of all four
+downtime screens for the name of a tournament you pick there. With the switch
+off, each screen keeps its own title. **Sponsors** in the same panel adds up to
+five partner logos, picked from the Assets library and shown in the order you
+add them; with no sponsors picked the strip is not drawn at all.
 
 The ending, schedule, Starting and Intermission overlays follow the same
 **Opaque background** switch as the match overlays: opaque adds the theme plate

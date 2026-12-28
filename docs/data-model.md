@@ -347,7 +347,10 @@ into the same `IntervieweeDto` used by the overlays.
       "tournamentLogo": null,
       "watermarkLogo": null,
       "endingText": "Thanks for watching!",
-      "schedule": { "showDate": false, "matches": [] },
+      "useTournamentHeading": false,
+      "headingTournamentId": null,
+      "sponsors": [],
+      "schedule": { "showDate": false, "fullNames": true, "matches": [] },
       "downtime": { "starting": { ... }, "intermission": { ... } }
     },
     "timer": {
@@ -372,7 +375,8 @@ into the same `IntervieweeDto` used by the overlays.
 - `settings.display.endingText` defaults to `"Thanks for watching!"`, so an older state file keeps that text for `ending.html`. It is editable in **Overlay → Setup → Stream ending** and can be empty.
 - `settings.display.schedule` stores the standalone schedule overlay: `showDate` (default `false`), `fullNames` (default `true`, the operator's choice between the full team name and the short tag on the schedule board) and up to five manual `matches`. Each match holds `time`, `date`, `home`, `away`, optional `homeTeamId`/`awayTeamId` referencing stored teams, optional `homeScore`/`awayScore`, `completed` and `winner` (`none`/`home`/`away`). When a team is attached, the projected schedule row resolves its name, logo and colour from the team library; the `home`/`away` text remains a custom-name override. Manual rows are the fallback when the current match, saved matches and tournament fixtures supply no rows. Older state files load an empty schedule.
 - `settings.display.schedule.bracketOverrides` and `settings.display.schedule.bracketOrder` customise the schedule when it is fed by a tournament: each override carries a fixture id with an optional `time`, an optional `date` and a `hidden` flag, and `bracketOrder` lists fixture ids in the operator's chosen order. The projection applies the overrides and the order to the bracket and group fixtures before the rows are sent, so the board shows what the operator decided. Both lists default to empty, which leaves the bracket in its natural order.
-- `settings.display.downtime` stores separate `starting` and `intermission` screens. Each holds `title` (defaults `Starting Soon` and `Be Right Back`), `showTimer` (`true`), `showSchedule` (`true`), `showAdverts` (`false`), `advert_source` (`advertSource`, default `""`: a local folder path or an http(s) URL) and `layout` (`auto`, `spine` or `aperture`, default `auto`: the composition the screen uses - the left column, the centred card, or the automatic choice between them). Older state files load the defaults.
+- `settings.display.downtime` stores separate `starting` and `intermission` screens. Each holds `title` (defaults `Starting Soon` and `Be Right Back`), `showTimer` (`true`), `showSchedule` (`true`), `showAdverts` (`false`) and `advert_source` (`advertSource`, default `""`: a local folder path or an http(s) URL). Older state files load the defaults.
+- `settings.display.useTournamentHeading` (default `false`) is the shared switch that puts the picked tournament's name at the top of the four downtime screens instead of their own titles. `settings.display.headingTournamentId` names the tournament to use; it is `null` until one is picked, and the heading stays empty until the switch is on. `settings.display.sponsors` holds up to five partners in operator order, each with a `name` and an optional `logo` asset id. Older state files load the defaults.
 - `settings.display.themeTokens` holds the imported theme overrides as a map of CSS custom property names to values. It is omitted when empty. The values are layered over the selected preset's tokens.
 - A talent assignment is `{ "talentId": "…uuid…", "role": "caster" }`. The role belongs to the assignment, not the person, so the same talent can have a different role in another match. Accepted role slugs are `caster`, `host`, `analyst`, `interviewer` and `other`.
 

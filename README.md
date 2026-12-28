@@ -86,20 +86,20 @@ overlays are served from the overlay server and embedded in the executable.
 | Starting (standalone) | `/overlays/starting.html` |
 | Intermission (standalone) | `/overlays/intermission.html` |
 
-The ending overlay shows the centred text set under **Overlay → Setup → Stream
+The ending overlay shows the text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
-auto-overlay switcher on key `0`. It draws as one centred card — the identity
-mark, the text and a single hairline — and can be switched to the column layout
-by adding `?layout=spine` to the address.
+auto-overlay switcher on key `0`. It draws as a poster — the identity mark, the
+message in large type, a hairline rule under it, and the sponsor strip along the
+bottom edge.
 
 The schedule overlay shows up to five upcoming matches from Match Controller
 (current match first, then saved matches), then tournament fixtures; the rows
 set in **Schedule** are the fallback when no match or tournament data exists.
 Each row shows the date and the time, the two team logos with their names, and
 `VS` when no score is entered or a score such as `0-0` when it is - no stage
-and no tournament name. It draws as one centred card with the rows beneath the
-heading, and can be switched to the column layout by adding `?layout=spine` to
-the address.
+and no tournament name. It draws as a poster as well: the mark and the heading
+at the top, the rows under a hairline rule, and the sponsor strip along the
+bottom edge.
 
 The **Schedule** tab builds that board. **Show dates** adds the date to each
 row, and **Full team names** chooses between the full team name and the short
@@ -113,24 +113,18 @@ fixtures the board draws from and lets you set a time and a date on a fixture,
 hide one from the board, and drag the fixtures into the order they should air.
 
 The Starting and Intermission downtime overlays each have their own panel under
-**Overlay → Setup**: editable title, a **Layout** choice, switches to show the
-existing match timer, the schedule, and rotating images or 16:9 videos (every
-15 seconds) from a local folder path or an http(s) URL. A local folder is served
-only by this machine's overlay server; a remote OBS machine needs an http(s)
-URL.
+**Overlay → Setup**: editable title, switches to show the existing match timer,
+the schedule, and rotating images or 16:9 videos (every 15 seconds) from a local
+folder path or an http(s) URL. A local folder is served only by this machine's
+overlay server; a remote OBS machine needs an http(s) URL.
 
-Each downtime screen has two layouts, and both are built as a poster that fills
-the frame: one hero at the top - the tournament logo - and everything else
-quiet. **Spine** puts that logo and the title at the top of a narrow column
-down the left edge with the upcoming matches beneath it, a much
-larger 16:9 video beside them, and a bottom row split in two - the countdown
-under the column and a full-width strip under the video. **Aperture** puts the
-tournament logo at the top of a transparent column on the left with the
-countdown under it, and the current match with the schedule list in a column on
-the right, and never plays video. **Auto** picks
-Spine when the screen has a video to show and Aperture when it does not. Add
-`?layout=spine` or `?layout=aperture` to the address to force one layout
-regardless of the panel setting.
+All four downtime screens draw in the same poster style: the identity mark and
+the title at the top, hairline rules instead of boxes, the countdown in large
+neutral digits, a thin ticker along the bottom that scrolls the next match and
+then the one after it, and the sponsor strip along the very bottom edge.
+**Screen heading** swaps the top title for the name of a tournament you pick in
+**Overlay → Setup**, and **Sponsors** adds up to five partner logos picked from
+the Assets library.
 
 A bar runs across the bottom of the two break screens. It carries the current
 match on one side - the two team logos, the two short names and the live score -

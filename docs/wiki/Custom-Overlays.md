@@ -135,7 +135,8 @@ no `data` object.
 | `matchTimer` | A tick (`hours`, `minutes`, `seconds`, `settings.showHours`) or an action (`start`, `pause`, `reset`) | The standalone `timer.html` renders ticks and folds hours into minutes when `showHours` is `false`; third-party timer overlays use the same frames. |
 | `endingOverlay` | `{ "text": "Thanks for watching!" }` | Operator-editable ending text from **Overlay → Setup → Stream ending**. Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
 | `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "scoreText", "winner", "completed" }] }` | Up to five matches drawn from the current match, saved matches, then tournament fixtures; hand-entered **Schedule** tab rows are the fallback. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding images from **Overlay → Appearance → Branding**; they are always present and may be null, and a null means draw nothing. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
-| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...], "layout" }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. `layout` is `auto`, `spine` or `aperture`: the composition the screen uses - the left column, the centred card, or the automatic choice between them. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
+| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...] }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
+| `downtimeChrome` | `{ "heading": "Fruiterra Cup", "sponsors": [{ "name": "Acme", "logoUrl": "..." }] }` | The shared chrome of the four downtime screens. `heading` is the operator's tournament name and is omitted unless **Overlay → Setup → Use the tournament name** is on and a tournament is picked; otherwise each screen falls back to its own title. `sponsors` holds up to five partners in operator order, each with a `name` and an optional `logoUrl`. Also in `init` as `data.downtimeChrome`, broadcast even with no match loaded. |
 | `show` | No `data`; top-level `visible` | Supported by the seven bundled match overlays, `timer.html`, `ending.html`, `schedule.html`, `starting.html` and `intermission.html`; added after v1. A86 makes the three row overlays replay their card load-in reveal when `visible` changes from `false` to `true`; a duplicate `true` frame does not replay it. |
 
 Unchanged sections are not re-sent. If you join late or miss an update, use
@@ -184,68 +185,46 @@ Rules worth knowing before you bind these to your DOM:
 - **Force Update** in the app resends the projected sections; timer frames are
   separate and are not replayed by it.
 
-## The downtime composition switch
+## The downtime screens
 
 The four downtime screens - `ending.html`, `schedule.html`, `starting.html` and
-`intermission.html` - ship in two shapes. The **Spine** is a narrow column down
-the left edge holding the title at the top and the list of what is next beneath
-it, a much larger 16:9 video beside it, and a bottom row split in two: the
-countdown under the column, and a full-width strip under the video. The
-**Aperture** is two columns with no video: the title and the countdown in a card
-on the left, the current match and the schedule list in a column on the right,
-opened by a hexagon iris.
+`intermission.html` - share one composition: a full frame with no panels. A small
+hexagon mark sits in the top-left corner, a hairline rule runs under the header,
+the headline sits centred in the frame, and a second hairline rule sits near the
+bottom. Everything else is optional.
 
-Both shapes carry the branding. On the two break screens it is a square bar
-across the bottom of the frame, full width: the current match on one side - the
-two logos, the two names and the live score - and a dedicated branding section
-on the other, holding the tournament logo and the sponsor logo. In the Aperture
-the branding sits at the foot of the left-hand card instead. The current match
-is read from the `scoreboard` message; the branding comes from the
-`scheduleOverlay` message as `tournamentLogoUrl` and `watermarkLogoUrl`.
+- `ending.html` shows the operator's ending message, with the small meta line
+  `FRUITERRA` above it.
+- `schedule.html` shows up to five matches as thin rows separated by hairline
+  dividers: the time, the date when the operator asked for it, the two team
+  names with their plain logos, the result, and the stage or round label on the
+  right when the row carries one.
+- `starting.html` and `intermission.html` show a big neutral countdown clock
+  with a small uppercase label above it (`STARTING IN` or `BACK IN`), and a thin
+  ticker line along the bottom that scrolls the next match - its time and its
+  two teams - and then the match after it.
 
-A schedule row may carry `roundLabel` - a round or group name such as
-"UB FINALS" - which is the only stage label a bundled overlay draws. The
-`stage` field is left on the wire for third parties and is never drawn by the
-bundled overlays, because on the current and saved rows it can hold the
-tournament name.
+Two elements are shared by all four screens and arrive in the `downtimeChrome`
+message:
 
-The shape is chosen in this order:
+- `heading` replaces the screen's own title with the operator's tournament name
+  when **Overlay → Setup → Use the tournament name** is on and a tournament is
+  picked. It is omitted when the switch is off.
+- `sponsors` holds up to five partners in operator order, each with a `name` and
+  an optional `logoUrl`. The bundled overlays draw them as a thin strip along
+  the very bottom at reduced opacity, and draw nothing when the list is empty.
 
-1. the address parameter `?layout=spine` or `?layout=aperture`, which wins;
-2. the `layout` value in the `downtimeOverlay` message, `auto`, `spine` or
-   `aperture`;
-3. otherwise `auto`, which means Spine when the screen has adverts to play and
-   Aperture when it does not.
-
-The ending screen and the schedule board have no advert and no operator choice,
-so they follow the address parameter and otherwise use the centred card. The two
-break screens carry the operator's choice in the `downtimeOverlay` message.
-
-If you write your own overlay for these screens, read
-`downtimeOverlay.starting.layout` or `downtimeOverlay.intermission.layout` and
-honour the same order. The bundled overlays put the resolved shape on the
-document element as `data-layout`, with the value `spine` or `aperture` - never
-`auto`, because `auto` is a rule and not a shape.
+Adverts play in a 16:9 stage on the two break screens and rotate every 15
+seconds. The ad URLs arrive in the `downtimeOverlay` message as http(s) URLs or
+as `/media/{starting|intermission}/{file}` URLs served from a local folder.
 
 ## The schedule table
 
-The bundled overlays draw one schedule in three sizes, and the table carries
-three facts and nothing else: the date and the time, the two team logos with
-their names, and the result - `VS` until the match is played, then the
-scoreline.
-
-- the board's centred card and the break screens' centred card use the **large
-  table**: date, time, logos, and the full name or the short tag depending on
-  the operator's **Full team names** switch, which reaches the overlay as
-  `fullNames`;
-- the break screens' left column and the board's left column use the
-  **minimal table**: date, time, logos and the short tag, because a 448px
-  column cannot hold a full name next to a date, a logo and a result.
-
-`stage` still arrives on the wire for a third party that wants it, but no
-bundled overlay draws it: a table that names the tournament takes the eye away
-from the teams and the time.
-
+A bundled overlay draws one schedule per screen, and the row carries the date
+and the time, the two team names with their logos, and the result - `VS` until
+the match is played, then the scoreline. The `fullNames` flag carries the
+operator's **Full team names** switch, which chooses the full name or the short
+tag. `stage` and `roundLabel` arrive on the wire for third parties.
 ## Images and fonts
 
 By default image fields contain absolute URLs such as

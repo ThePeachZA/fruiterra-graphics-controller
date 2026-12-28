@@ -43,6 +43,9 @@ On connect the server sends:
 - `downtimeOverlay` holds both downtime screen configurations, described in §3.9.
   All three are present as soon as the overlay server starts, even with no
   match loaded.
+- `downtimeChrome` holds the shared heading and sponsor strip for the four
+  downtime screens, described in §3.10. It is present as soon as the overlay
+  server starts, even with no match loaded.
 - When the app's auto-overlay controller is active, `autoOverlay` holds the
   session-only scene selection described in §3.6.
 - `requestInit` triggers the same message again at any time.
@@ -61,10 +64,10 @@ On connect the server sends:
 | `row-hosts.html` | `data.casters.castersData` |
 | `row-interviews.html` | `data.casters.castersData` and `data.casters.interviewee` |
 | `timer.html` | `data.matchTimer` (if the timer has run) and `data.theme` |
-| `ending.html` | `data.endingOverlay` and `data.theme` |
-| `schedule.html` | `data.scheduleOverlay` and `data.theme` |
-| `starting.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
-| `intermission.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
+| `ending.html` | `data.endingOverlay`, `data.downtimeChrome` and `data.theme` |
+| `schedule.html` | `data.scheduleOverlay`, `data.downtimeChrome` and `data.theme` |
+| `starting.html` | `data.downtimeOverlay`, `data.downtimeChrome`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
+| `intermission.html` | `data.downtimeOverlay`, `data.downtimeChrome`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
 
 If any of those keys is missing on connect, the corresponding overlay renders blank until the next live broadcast. Our `init` is therefore built from current state and always includes every key the current match can populate.
 
@@ -393,16 +396,14 @@ match is loaded. Both screens reuse the existing `matchTimer` and
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": [],
-      "layout": "auto"
+      "adverts": []
     },
     "intermission": {
       "title": "Be Right Back",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": [],
-      "layout": "auto"
+      "adverts": []
     }
   }
 }
@@ -412,17 +413,38 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
   a local folder served at `/media/{starting|intermission}/{file}` by the local
   overlay server. The overlays rotate adverts every 15 seconds.
-- `layout` is the operator's composition choice for that screen: `auto`, `spine`
-  or `aperture`. `auto` means the overlay decides - the Spine when the screen
-  has a video to play, the Aperture when it does not. `spine` and `aperture`
-  force one composition. The overlay also accepts a `?layout=spine` or
-  `?layout=aperture` address parameter, which overrides the value in this
-  message. The value is always present on the wire; a saved settings file that
-  predates the choice loads as `auto`.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast
   live on every edit.
+
+### 3.10 `downtimeChrome`
+
+Shared chrome for the four downtime screens: `ending.html`, `schedule.html`,
+`starting.html` and `intermission.html`. Projected even when no match is loaded.
+
+```jsonc
+{
+  "type": "downtimeChrome",
+  "data": {
+    "heading": "Fruiterra Cup",
+    "sponsors": [
+      { "name": "Acme", "logoUrl": "http://127.0.0.1:3001/assets/<hash>.png" },
+      { "name": "Bolt" }
+    ]
+  }
+}
+```
+
+- `heading` is the tournament name the operator picked in Overlay → Setup with
+  **Use the tournament name** switched on. It is omitted when the switch is off
+  or no tournament is picked; each screen then shows its own title.
+- `sponsors` holds up to five partners, in the operator's order, picked from the
+  Assets library. `logoUrl` is the served URL of the picked image and is omitted
+  when the partner has no logo. The list is omitted when no partner is picked.
+- The key is also present in `init` as `data.downtimeChrome` and is re-broadcast
+  live on every edit, so switching the heading or changing a sponsor reaches the
+  source without an OBS refresh.
 
 ---
 
