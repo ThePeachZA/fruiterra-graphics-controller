@@ -61,13 +61,19 @@ switcher; add each as its own Browser Source.
 
 **Layout** picks the shape of these two screens. *Auto* uses the left column
 when the screen has a video to play and the centred card when it does not.
-*Spine* always uses the left column: the identity and the title at the top, the
+*Spine* always uses the left column: the wordmark and the title at the top, the
 list of upcoming matches beneath them, the next match in a one-line strip
 under the list, the countdown pinned to the bottom of the column, and the video
 beside them. *Aperture* always uses the centred card: the same information in
 one block in the middle of the frame, opened by a hexagon iris, and no video.
 You can also force either shape from the address: `?layout=spine` or
 `?layout=aperture` on the URL beats the panel setting.
+
+A bar runs across the bottom of both break screens. On one side it carries the
+current match - the two team logos, the two names and the live score - and on
+the other a branding section holding the tournament logo and the sponsor logo
+set under **Overlay → Appearance → Branding**. The current match appears only
+while a match is loaded; without one, the branding section is drawn on its own.
 
 The ending, schedule, Starting and Intermission overlays follow the same
 **Opaque background** switch as the match overlays: opaque adds the theme plate

@@ -2537,3 +2537,115 @@ briefs, but the frames have not been rendered in OBS, so a visual pass on the
 owner's machine - both compositions, both themes, opaque and transparent, the
 reduced-motion setting, a five-row schedule, a long team name, a missing logo
 and a completed match - is still outstanding and is not recorded as done.
+
+## 26. The card language, the footer bar and the image candidate chain (A103)
+
+### 26.1 Purpose and wire
+
+A103 gave the four downtime screens the visual language the match overlays
+already use, so that a break screen and a score bug read as one broadcast. It
+added a footer bar carrying the current match and the operator's branding, it
+replaced the identity hexagon with a wordmark, it took the label off the
+countdown, and it fixed the image gate that was silently dropping every logo.
+
+Wire:
+
+- The two break screens now subscribe to `scoreboard`. In the `init` frame the
+  payload is the raw scoreboard object at `data.scoreboard`; live frames arrive
+  as `{ type: "scoreboard", data: { … } }`. The overlay reads `teamA`/`teamB`
+  (`name`, `tag`, `color`, `logoUrl`), `scoreA`, `scoreB` and `status`.
+- `scheduleOverlay` gained two always-present fields: `tournamentLogoUrl` and
+  `watermarkLogoUrl`. The first is null when no tournament logo is set; the
+  second falls back to the bundled sponsor image and is null when that asset is
+  not in the library either. A null means "draw nothing".
+- Nothing else changed on the wire. `downtimeOverlay`, `endingOverlay`,
+  `matchTimer`, `theme` and `show` are untouched.
+
+### 26.2 Surface plan
+
+| Element | Rule |
+|---|---|
+| card | `background: var(--fgc-surface-raised); border: 1px solid var(--fgc-line); border-radius: var(--fgc-radius-lg); clip-path: inset(0 round var(--fgc-radius-lg)); overflow: hidden; box-shadow: 0 24px 64px rgb(0 0 0 / 32%);` |
+| card header | `min-height: 62px; padding: 8px 12px; background: var(--fgc-surface); border-bottom: 1px solid var(--fgc-line);` |
+| wordmark | `FRUITERRA`, Archivo Medium 12px, `letter-spacing: .28em`, uppercase, `--fgc-text-muted`, `text-shadow: 0 2px 10px rgb(0 0 0 / 70%)` |
+| logo tile | inverse surface, 12px inner padding, image `object-fit: contain`; the monogram fallback is a `--fgc-surface-muted` plate |
+| score chip | `height: 26px; padding: 0 8px; border-radius: var(--fgc-radius-sm); background: var(--fgc-surface-inverse); color: var(--fgc-text-inverse);` Archivo SemiBold 18px tabular (15px in the small table) |
+| footer bar | square corners, full width, bleeding to the frame edge, `--fgc-footer-h: 96px`; current match on one side, branding on the other, segments cut by fill colour |
+| branding section | one small letterspaced label ("OFFICIAL SPONSOR" or "BROADCAST") above separate square tiles for the tournament logo and the sponsor logo |
+| countdown | bare 64px Archivo Black tabular value in `--fgc-accent`, with the 6px live dot beside it; no label, no pill |
+| tables | minimal table 44px rows, large table 56px rows; date on a muted line above the heavy time; result chip in the middle; logos outside |
+| spacing | every gap comes from `--fgc-space-1..4` |
+
+The footer bar appears in both compositions of the break screens: in the Spine
+it is the bar along the bottom of the frame with the video above it; in the
+Aperture it is the bottom section of the centred card. The information is the
+same; only its place changes.
+
+### 26.3 The image candidate chain
+
+The app reports its assets as absolute URLs, and with the remote-access path
+enabled they carry a `/fgc` prefix. The overlays therefore do not pick one
+path and hope: `imageCandidates(url)` returns an ordered list of candidates and
+the element tries each in turn on `error` before it falls back to a monogram.
+
+The rule:
+
+1. `data:image/` is accepted as itself.
+2. A path under the app's own routes - `/assets/`, `/media/`, optionally
+   prefixed `/fgc/` - is accepted. Any other path is rejected outright, so a
+   third-party URL can never be drawn as a team logo.
+3. The candidates, in order: the path exactly as reported; the same path with
+   `/fgc` added if it had none; the same path with `/fgc` removed if it had
+   one; the absolute URL exactly as reported.
+
+`fillBadge`, `fillLogo`, `fillBrandTile` and `makeMedia` walk the list. The
+cache key for a badge is the first candidate, so a re-render never rebuilds a
+tile that has not changed. `advertCandidates` adds one case: a remote http(s)
+URL is kept as a single candidate, because a remote advert is a documented
+feature.
+
+`crates/server/src/routes.rs` answers `/fgc/assets/…`, `/fgc/media/…`,
+`/fgc/overlays/…` and `/fgc/assets/fonts/…` as well as the unprefixed paths,
+so a loopback or LAN viewer can load a URL the app reported with the Tailscale
+prefix. Tailscale Serve strips the matched prefix when it proxies, so the
+prefixed URL already resolves there.
+
+### 26.4 Motion contract
+
+One scene open per composition change, the 240ms advert crossfade, the 4s live
+dot, and the 72s lattice. Nothing else loops. The advert crossfade swaps
+instantly under `prefers-reduced-motion: reduce`. The footer bar has no
+animation of its own: it appears with the scene.
+
+### 26.5 Source guards
+
+- `the_downtime_overlays_keep_the_shape_budget`: every `border-radius` is one
+  of the four radius tokens, every `clip-path` is `inset(0 round …)`, and the
+  pointy-top hexagon polygon appears in none of the four files.
+- `the_downtime_overlays_keep_one_accent_job`: on the break screens
+  `--fgc-accent` is spent on the countdown value and the live dot; on the board
+  it is spent inside `.fgc-schedule__time`.
+- `the_break_screens_carry_a_footer_with_the_current_match_and_branding`.
+- `schedule_overlays_share_one_image_gate` and
+  `schedule_overlays_try_each_image_candidate_before_falling_back`.
+- `serves_assets_and_media_under_the_remote_access_prefix` in
+  `crates/server/tests/routes.rs`.
+
+### 26.6 Retired-value purge map
+
+| Retired | Replaced by |
+|---|---|
+| the 40x45 hexagon identity mark in all four files | the wordmark |
+| the pointy-top polygon clip path | rounded cards with a matching `inset(0 round …)` |
+| `safeImageUrl` | `imageCandidates` |
+| the clock label ("Starting in" / "Back in") | the bare value and the live dot |
+| the hard advert cut | the 240ms crossfade |
+
+### 26.7 Verification
+
+Mechanical checks: `cargo fmt --all -- --check` (the only diffs are in two files
+another lane is editing), `cargo clippy --workspace --all-targets -- -D
+warnings`, `cargo test --workspace` and `git diff --check`. The overlay suite
+stands at 70 tests. The frames still have not been rendered in OBS, so the
+visual pass - both compositions, both themes, the footer with and without a
+current match, the logos on every access point - remains outstanding.

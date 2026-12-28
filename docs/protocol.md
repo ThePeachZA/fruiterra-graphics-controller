@@ -63,8 +63,8 @@ On connect the server sends:
 | `timer.html` | `data.matchTimer` (if the timer has run) and `data.theme` |
 | `ending.html` | `data.endingOverlay` and `data.theme` |
 | `schedule.html` | `data.scheduleOverlay` and `data.theme` |
-| `starting.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay` and `data.theme` |
-| `intermission.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay` and `data.theme` |
+| `starting.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
+| `intermission.html` | `data.downtimeOverlay`, `data.matchTimer`, `data.scheduleOverlay`, `data.scoreboard` and `data.theme` |
 
 If any of those keys is missing on connect, the corresponding overlay renders blank until the next live broadcast. Our `init` is therefore built from current state and always includes every key the current match can populate.
 
@@ -330,6 +330,8 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   "data": {
     "showDate": true,
     "fullNames": true,
+    "tournamentLogoUrl": "http://127.0.0.1:3001/assets/<hash>.png",
+    "watermarkLogoUrl": "http://127.0.0.1:3001/assets/<hash>.png",
     "matches": [
       { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "homeAbbr": "ALP", "awayAbbr": "BET", "homeLogo": "http://127.0.0.1:3001/assets/<hash>.png", "homeColor": "#ff0000", "stage": "Upper Final", "scoreText": "VS", "winner": "none", "completed": false },
       { "time": "20:30", "date": "Dec 24", "home": "Gamma", "away": "Delta", "awayLogo": "http://127.0.0.1:3001/assets/<hash>.png", "awayColor": "#00ff00", "scoreText": "2-1", "winner": "home", "completed": true }
@@ -353,6 +355,12 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 - `fullNames` is the operator's choice for the schedule board: `true` shows the
   full team name, `false` shows the short tag. It has no effect on the minimal
   table in the break screens, which always uses the short tag.
+- `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding
+  images - the tournament logo and the sponsor logo set in Overlay →
+  Appearance → Branding. `tournamentLogoUrl` is null when no tournament logo is
+  set. `watermarkLogoUrl` falls back to the bundled sponsor image when none is
+  set, and is null when that asset is not in the library either. Both are always
+  present in the payload; a null means "draw nothing".
 - `stage` carries the match title or the tournament round/group name when known.
   The downtime tables do not show it.
 - `time` and `date` come from the match's scheduled date/time (`YYYY-MM-DDTHH:MM`

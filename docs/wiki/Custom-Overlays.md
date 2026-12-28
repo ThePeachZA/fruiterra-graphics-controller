@@ -134,7 +134,7 @@ no `data` object.
 | `casters` | `{ "castersData": [...], "interviewee": { ... } }` | The same array is also embedded in the scoreboard payload. Each entry carries the on-air `role` (`caster`, `host`, `analyst`, `interviewer`, `other`). The interviewee is composed from a talent, a player on a current match team, or a custom entry, but always arrives as `displayName`, `subtext` and `portraitUrl`. |
 | `matchTimer` | A tick (`hours`, `minutes`, `seconds`, `settings.showHours`) or an action (`start`, `pause`, `reset`) | The standalone `timer.html` renders ticks and folds hours into minutes when `showHours` is `false`; third-party timer overlays use the same frames. |
 | `endingOverlay` | `{ "text": "Thanks for watching!" }` | Operator-editable ending text from **Overlay → Setup → Stream ending**. Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
-| `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "scoreText", "winner", "completed" }] }` | Up to five matches drawn from the current match, saved matches, then tournament fixtures; hand-entered **Schedule** tab rows are the fallback. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
+| `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "scoreText", "winner", "completed" }] }` | Up to five matches drawn from the current match, saved matches, then tournament fixtures; hand-entered **Schedule** tab rows are the fallback. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding images from **Overlay → Appearance → Branding**; they are always present and may be null, and a null means draw nothing. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
 | `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...], "layout" }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. `layout` is `auto`, `spine` or `aperture`: the composition the screen uses - the left column, the centred card, or the automatic choice between them. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
 | `show` | No `data`; top-level `visible` | Supported by the seven bundled match overlays, `timer.html`, `ending.html`, `schedule.html`, `starting.html` and `intermission.html`; added after v1. A86 makes the three row overlays replay their card load-in reveal when `visible` changes from `false` to `true`; a duplicate `true` frame does not replay it. |
 
@@ -188,11 +188,19 @@ Rules worth knowing before you bind these to your DOM:
 
 The four downtime screens - `ending.html`, `schedule.html`, `starting.html` and
 `intermission.html` - ship in two shapes. The **Spine** is a narrow column down
-the left edge holding the identity and the title at the top, the list of what
+the left edge holding the wordmark and the title at the top, the list of what
 is next beneath them, the next match in a one-line strip under the list, and
 the countdown pinned to the bottom of the column, with a video rectangle beside
 it. The **Aperture** is the same information in one centred stack with no
 video rectangle, opened by a hexagon iris.
+
+Both shapes carry a footer. On the two break screens it is a square bar across
+the bottom of the frame, full width: the current match on one side - the two
+logos, the two names and the live score - and a dedicated branding section on
+the other, holding the tournament logo and the sponsor logo. In the Aperture
+the same block sits at the foot of the centred card. The current match is
+read from the `scoreboard` message; the branding comes from the
+`scheduleOverlay` message as `tournamentLogoUrl` and `watermarkLogoUrl`.
 
 The shape is chosen in this order:
 

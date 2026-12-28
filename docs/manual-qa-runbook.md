@@ -6301,3 +6301,63 @@ outstanding.** On 2026-12-28 the static guards, `cargo fmt --all -- --check`
 all passed, the overlay suite standing at 69 tests. The release installer
 built. Neither the OBS frames nor the reworked Schedule tab have been looked
 at, so the visual pass remains with the owner.
+
+### A103 - The card language, the footer bar and the image candidate chain
+
+Covers: the four downtime overlays (ending, schedule, starting, intermission),
+the new footer bar on the two break screens, the branding section, the image
+candidate chain and the remote-access route prefixes.
+
+Steps:
+
+1. Build and install the release build, restart the app, and confirm the
+   overlay server serves the new files before judging anything on screen.
+2. Open `starting.html` in an OBS Browser Source at 1920x1080. Confirm the
+   Spine column is a rounded card with a hairline border and a floating
+   shadow, that its header plate carries the wordmark and the title, and that
+   the hexagon is gone.
+3. Confirm the card language against a match overlay on screen: the cards,
+   the column and the rows must carry the same rounded corners, the same
+   raised surface and the same hairline as the Roster and Map Select screens.
+4. Load a match so the current match is available and confirm a square bar
+   runs across the bottom of the frame carrying the two team logos, the two
+   names and the live score on the inverse chip, with a branding section
+   holding the tournament logo and the sponsor logo.
+5. Set the tournament logo and the sponsor logo under Overlay -> Appearance ->
+   Branding and confirm both appear in the branding section under one small
+   label. Remove them and confirm the section hides without leaving an empty
+   frame behind.
+6. Add `?layout=aperture` and confirm the same two blocks appear at the foot
+   of the centred card, with the video no longer playing.
+7. Confirm the countdown shows its value and the live dot, and that the
+   "Starting in" and "Back in" labels are gone.
+8. Confirm the schedule tables are larger than they were and that the date
+   and the time sit in one cell with no separator glyph between them, and
+   that the logos sit on an inverse tile rather than in a hexagon badge.
+9. Let the advert run past a rotation boundary and confirm the new advert
+   fades in over the old one rather than cutting, and that the video does not
+   restart from its first frame.
+10. Open the four screens through each access point in turn - loopback, the
+    LAN address and the Tailscale address - and confirm every team logo, the
+    branding logos and the adverts load on all three, with no monogram
+    fallback where a logo should be.
+11. Leave every screen idle for two minutes and confirm that the only thing
+    that breathes is the live dot beside the countdown.
+12. Switch the overlay theme to Light and confirm the four screens repaint
+    live with no reload and that the card borders and the table hairlines
+    stay visible.
+13. Turn on the operating system's reduce-motion setting and reload the four
+    screens. Everything must freeze in its final state and each screen must
+    still read - a frozen screen may not be blank.
+14. Run the screens with an empty schedule, one row, five rows, a long team
+    name, a missing logo and a completed match with a winner, and record
+    anything that clips, overlaps or runs off the frame.
+15. Ask the owner to sign off the card language, the footer bar and the
+    logos before recording A103.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.**
+On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
+files owned by another lane), `cargo clippy --workspace --all-targets -- -D
+warnings`, `cargo test --workspace` and `git diff --check` all passed, the
+overlay suite standing at 70 tests. The release installer built. The frames
+have not been looked at in OBS, so the visual pass remains with the owner.

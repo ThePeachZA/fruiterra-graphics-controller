@@ -130,22 +130,32 @@ everywhere is wallpaper, not identity.
 
 | Shape | Allowed on | Forbidden on |
 |---|---|---|
-| pointy-top hexagon | the identity mark; the Aperture iris | table rows, map thumbnails, team logos inside rows |
-| square-cornered plate | every panel, card and band | - |
+| rounded card | every card, column and row plate | - |
+| square bar | every bar that bleeds to the frame edge | - |
 | 1px hairline | every divider, rule and plate border | - |
 
-The downtime screens are held to this in source text: the hexagon is cut once
-per file, and the iris is inline SVG rather than a clip path, so a hexagon can
-never quietly multiply down a list of matches.
+The hexagon is gone from the downtime screens. It was the identity mark and
+the Aperture iris, and the mark read as a random shape above a title; the
+package's identity is now the wordmark and the operator's own logos. The iris
+survives as inline SVG, not as a clip path, so a hexagon can never quietly
+multiply down a list of matches.
 
-Team logos inside a match row are plain square badges - 24x24, a 1px
-`--fgc-line` border, a `--fgc-surface-raised` fill and 12px of inner padding.
-A hexagon badge repeated down a column of rows reads as a pattern rather than
-as identity, and it breaks the horizontal scan rhythm a table depends on.
+Team logos inside a match row sit on an inverse tile - the surface inverted,
+with 12px of inner padding and the image contained inside it - the same
+treatment the roster gives a team logo. A hexagon badge repeated down a column
+of rows reads as a pattern rather than as identity, and it breaks the
+horizontal scan rhythm a table depends on.
 
-There is no `border-radius` anywhere in the downtime overlays. The corner of a
-broadcast plate is square, and a rounded one softens the frame without adding
-information.
+A card is rounded and carries a matching `clip-path: inset(0 round …)` so the
+corners stay clean against the picture behind them, plus a hairline border and
+a floating shadow. A bar is square and bleeds to the edge of the frame. That
+is the split the real broadcast frames make: the bottom strip of a casters
+row is a square band with its segments cut by fill colour, while the schedule
+cards and their rows are rounded plates.
+
+`border-radius` is therefore allowed in the downtime overlays, but only with
+the radius tokens, and only paired with the matching clip path. A radius
+typed in by hand is a shape nobody chose.
 
 ## 3. Colour
 
@@ -292,7 +302,7 @@ it needs a frame for the video, and a screen without one needs to own the
 whole frame.
 
 **THE SPINE.** A narrow column down the left edge, 520px wide inside the 43px
-margin, holds the identity mark, the title, a hairline, the list of what is
+margin, holds the wordmark, the title, a hairline, the list of what is
 next, a one-line footer strip carrying the next match, and the countdown pinned
 to the very bottom of the column. To the right of it a 16:9 video rectangle is
 centred in the space that is left over. There is no wide band along the bottom
@@ -300,15 +310,25 @@ any more: the list of matches belongs in the column, and the bottom of the
 frame is the game's own picture.
 
 The column reads in one direction, top to bottom: who and what is this screen
-(the mark and the title), what is coming (the list), what is next (the footer
+(the wordmark and the title), what is coming (the list), what is next (the footer
 strip), and how long (the countdown, pinned to the bottom edge so it never
 moves when the list changes length). The next match is its own footer strip
 rather than a highlighted row inside the list, because the list is a list and
 the next match is a separate fact.
 
-**THE APERTURE.** The same information in one centred stack: the identity
-mark, the title, a hairline, the countdown, a hairline, and the list of what
-is next. There is no video rectangle - the media element is emptied and the
+**THE FOOTER BAR.** Along the bottom of the frame, full width and square, a bar
+carries the current match on one side and the branding on the other. The
+current match is the two team logos, the two names and the live score on the
+inverse chip, read from the `scoreboard` frame. The branding is a dedicated
+section: the tournament logo and the sponsor logo in their own tiles, under
+one small letterspaced label. The bar is square and bleeds to the frame edge
+because it is a bar, and its segments are cut by fill colour rather than by
+borders. In the Aperture the same block sits at the foot of the centred card,
+because the two shapes carry the same information and only its place changes.
+
+**THE APERTURE.** The same information in one centred stack: the wordmark, the
+title, a hairline, the countdown, a hairline, the list of what is
+next and the footer block. There is no video rectangle - the media element is emptied and the
 rotation is stopped - because a screen with nothing to show should not have a
 hole in the middle of it. A hexagon outline opens like an iris as the scene
 opens and fades out once it has done its job.
@@ -1022,3 +1042,4 @@ it has shipped.
 | 2026-11-25 | A91 kept dense mode queues readable with 22px icons and three-letter labels while normal queues kept full names, and centred team names inside their fixed bar sections. |
 | 2026-12-28 | A101 rebuilt the four downtime screens around two compositions - a left column "Spine" and a centred "Aperture" - with an Auto/Spine/Aperture operator switch, square plates, one hexagon cut per file, team colour on row edges only, and a motion contract where nothing loops except the live indicator. |
 | 2026-12-28 | A102 cut every schedule down to date and time, logos and names, and the result - no stage, no tournament name - moved the break screens' list into the Spine column with the next match in a footer strip and the countdown pinned to the bottom, and gave the operator a **Full team names** switch, a Complete button in the row card header, conditional row fields, a drag-and-drop organiser that only applies on Save, and bracket overrides. |
+| 2026-12-28 | A103 gave the downtime screens the match overlays' card language - rounded cards with a matching clip path, a raised surface, a hairline border, a floating shadow, the inverse score chip, the inverse logo tile, the header plate and the radius and spacing tokens - replaced the identity hexagon with the wordmark and the operator's own logos, moved the current match and the branding into a square footer bar that bleeds to the frame edge, fixed the image gate that was silently dropping every logo, took the label off the countdown, and crossfaded the advert. |

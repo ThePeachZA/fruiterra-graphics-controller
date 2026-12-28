@@ -119,7 +119,7 @@ existing match timer, the schedule, and rotating images or 16:9 videos (every
 only by this machine's overlay server; a remote OBS machine needs an http(s)
 URL.
 
-Each downtime screen has two layouts. **Spine** puts the identity and the
+Each downtime screen has two layouts. **Spine** puts the wordmark and the
 title at the top of a narrow column down the left edge, the upcoming matches
 beneath them, the next match in a one-line strip under that, and the countdown
 pinned to the bottom of the column, with the video in a 16:9 frame to the
@@ -127,6 +127,12 @@ right. **Aperture** puts everything in one centred card and never plays video.
 **Auto** picks Spine when the screen has a video to show and Aperture when it
 does not. Add `?layout=spine` or `?layout=aperture` to the address to force one
 layout regardless of the panel setting.
+
+A bar runs across the bottom of the two break screens. It carries the current
+match on one side - the two team logos, the two names and the live score - and
+a branding section on the other, holding the tournament logo and the sponsor
+logo set under **Overlay → Appearance → Branding**. The bar needs a current
+match to be loaded; with none, only the branding is drawn.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque
 background** switch alongside the match overlays: opaque paints the theme plate
