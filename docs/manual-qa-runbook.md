@@ -6499,3 +6499,24 @@ files owned by another lane), `cargo clippy --workspace --all-targets -- -D
 warnings`, `cargo test --workspace` and `git diff --check` all passed, and the
 overlay suite stands at 75 tests. The frames have not been looked at in OBS,
 so the visual pass remains with the owner.
+
+### A107 - The downtime screens rebuilt as a poster
+
+1. Build and install the release build, then open `http://127.0.0.1:3001/overlays/starting.html` in a Browser Source and confirm the served file carries the tournament-logo block (`__tlogo`) and no `row--next` accent rule.
+2. Look at the **Spine** at 1920x1080. The left column should be a flat plate - square corners, a hairline on its right edge, no shadow - with the tournament logo big at the top, the state title under it, the match list below that, and the countdown at the very bottom of the column.
+3. The match list in the Spine should be four cells wide: the date and the label, the home logo, the result, the away logo. No team names, no abbreviations. A row with no time shows a blank cell, never a dash.
+4. Look at the **Aperture** (`?layout=aperture`). The left column should sit straight on the picture - no plate, no card, no shadow - carrying the tournament logo at the full width of the column with the countdown block under it.
+5. On the right of the Aperture, the current match should sit between two hairlines under the right-aligned "UPCOMING" heading, and the rows below it should read as a list: name, score, name, with the date and time at the far right.
+6. Compare the look with a match overlay (the Roster or Map Select). The downtime screens should no longer look like the same rounded card as those - the structure is plates, rules and type.
+7. Check the **schedule board** (`schedule.html`): the same hero logo on the left, the heading, the current match and the list on the right, with no countdown.
+8. Check the **ending screen** (`ending.html`): no card. The FRUITERRA wordmark, then the message on the field, wrapping onto more than one line before it shrinks.
+9. Set a tournament logo and a sponsor logo under **Overlay -> Appearance -> Branding** and confirm both appear - the hero logo on the left and the partners on the field - with one small label above them. Remove one and confirm its block disappears cleanly.
+10. Switch the layout between Auto, Spine and Aperture in **Overlay -> Setup** and confirm the screen crossfades and rebuilds in the new shape without an OBS source refresh.
+11. Confirm orange marks exactly one thing per frame: the countdown and its live dot on the break screens, the row time on the board. The next-match row should be a quiet raised surface, not an orange rule.
+12. Leave the screen idle for two minutes and confirm nothing moves except the live dot.
+13. Switch to the Light theme while the screen is live and confirm every surface, rule and piece of type repaints.
+14. Turn on reduced motion and confirm the screen freezes in its final state and still reads.
+15. Sweep the states: no schedule rows, one row, five rows, a long team name, a missing team logo, a completed match, a live match, no theme at all.
+16. Owner sign-off.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.** On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two files owned by another lane), `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` and `git diff --check` all passed, with the overlay suite standing at 79 tests, and the frames were opened in the in-app browser at 1920x1080 and measured. The frames have not been looked at in OBS, so the visual pass remains with the owner.

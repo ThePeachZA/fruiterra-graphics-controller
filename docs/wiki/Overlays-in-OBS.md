@@ -59,9 +59,12 @@ folder is served only by the machine running the app, so a remote OBS machine
 needs an http(s) URL. These two sources are not part of the auto-overlay scene
 switcher; add each as its own Browser Source.
 
-**Layout** picks the shape of these two screens. *Auto* uses the left column
+**Layout** picks the shape of these two screens. Both shapes are built as a
+poster that fills the frame: the tournament logo is the hero at the top of the
+left column, and everything else is quiet. *Auto* uses the left column
 when the screen has a video to play and the two-column shape when it does not.
-*Spine* always uses the left column: the title at the top with the list of
+*Spine* always uses the left column: the tournament logo and the title at the
+top with the list of
 upcoming matches beneath it, a much larger video beside them, and a bottom row
 split in two - the countdown under the column, and a full-width strip under the
 video. *Aperture* always uses the two-column shape: the tournament logo at the

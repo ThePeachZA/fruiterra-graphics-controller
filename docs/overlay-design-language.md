@@ -130,8 +130,9 @@ everywhere is wallpaper, not identity.
 
 | Shape | Allowed on | Forbidden on |
 |---|---|---|
-| rounded card | every card, column and row plate | - |
+| square plate | every column, strip, block and row | - |
 | square bar | every bar that bleeds to the frame edge | - |
+| rounded tile | the inverse logo tile, and nothing else | every panel, column and row |
 | 1px hairline | every divider, rule and plate border | - |
 
 The hexagon is gone from the downtime screens. It was the identity mark and
@@ -148,16 +149,14 @@ treatment the roster gives a team logo. A hexagon badge repeated down a column
 of rows reads as a pattern rather than as identity, and it breaks the
 horizontal scan rhythm a table depends on.
 
-A card is rounded and carries a matching `clip-path: inset(0 round …)` so the
-corners stay clean against the picture behind them, plus a hairline border and
-a floating shadow. A bar is square and bleeds to the edge of the frame. That
-is the split the real broadcast frames make: the bottom strip of a casters
-row is a square band with its segments cut by fill colour, while the schedule
-cards and their rows are rounded plates.
-
-`border-radius` is therefore allowed in the downtime overlays, but only with
-the radius tokens, and only paired with the matching clip path. A radius
-typed in by hand is a shape nobody chose.
+A card is a plate with a radius and a shadow, and the package has neither: the
+downtime screens use solid plates with square corners, a 1px hairline edge and
+no shadow, so the structure is carried by rules and fills rather than by a
+stack of floating boxes. The only rounded thing left is the inverse logo tile,
+and it keeps `border-radius: var(--fgc-radius-sm)` paired with the matching
+`clip-path: inset(0 round var(--fgc-radius-sm))` so the corners stay clean
+against the picture behind them. A radius typed in by hand is a shape nobody
+chose.
 
 ## 3. Colour
 
@@ -303,37 +302,36 @@ jobs depending on what the operator has put in them: a screen with a video in
 it needs a frame for the video, and a screen without one needs to own the
 whole frame.
 
-**THE SPINE.** A narrow column down the left edge, 429px wide inside the 43px
-margin, holds the title at its top and the list of what is next below it. Beside
-it a 16:9 video rectangle is much larger than the column, because in this
+**THE POSTER.** Both compositions are built as a poster, not as a set of boxes.
+A poster fills the frame, it has one hero, and everything else is quiet. Its
+structure comes from solid plates - filled rectangles with square corners and a
+1px hairline edge - from hairline rules and from type. There is no rounded card
+with a drop shadow anywhere in these screens, and the only radius left in the
+package is the small one on the inverse logo tile. A composition that pools in
+one corner of the frame is a dashboard; one that spans the frame is a graphic.
+
+**THE SPINE.** A narrow column down the left edge, 520px wide inside the 43px
+margin, holds the tournament logo at its top - the hero, at the full width of
+the column - then the state title, then the list of what is next. Beside it a
+16:9 video rectangle is much larger than the column, because in this
 composition the picture is the event and the column is the chrome. Below both, a
 bottom row is split in two: the countdown sits under the column, and a
 full-width strip runs under the video.
 
-The column reads in one direction, top to bottom: what this screen is (the
-title), what is coming (the list). The list is four cells wide - the date and
-the label, the home logo, the result, the away logo - because a 429px column
-cannot hold a name and four facts at once, and a logo says who is playing
-faster than a name at that size. The logos flank the result and the two are
-close together. A row with no time shows a blank cell rather than a
+The column reads in one direction, top to bottom: who this is (the tournament
+logo), what this screen is (the title), what is coming (the list), how long
+(the countdown, at the column's bottom edge). The list is four cells wide - the
+date and the label, the home logo, the result, the away logo - because a 520px
+column cannot hold a name and four facts at once, and a logo says who is
+playing faster than a name at that size. The logos flank the result and the two
+are close together. A row with no time shows a blank cell rather than a
 placeholder. The column keeps the height it shares with the video, so the
 space under the list is the open column.
 
-**THE FITTED CARD.** A card's height is its content's height plus its padding.
-Only two boxes in these screens have a fixed height: the Spine column card,
-which aligns with the video beside it, and the bottom row, which aligns with
-the strip under the video. Everything else is fitted, and the content inside
-the Spine column sits at the top with the column open below it. A void in a
-broadcast frame is a hole the eye falls into, but an open column is the
-frame's own shape.
-
-**THE TIGHT MATCH GROUP.** The two teams in any match block - a row, the
-current match strip - form ONE group: logo, name, score, name, logo, set close
-together with a fixed gap between a name and the score. The group is centred
-in its field. In the wide table the date and time are pinned to the far right
-and right-aligned; in the narrow list the date and the label come first and the
-logos flank the result. A field too narrow for a full name takes the short tag
-rather than cutting the name short.
+**THE TYPE CARRIES IT.** The names in a row are 32px, the countdown 96px in the
+Spine and 128px in the Aperture, the state title 64px, the column heading 56px,
+the times 28px, the small labels 11-13px. A row of 22px names inside a 104px
+box reads as clutter at 1080p; the same names at 32px read as a schedule.
 
 **THE BOTTOM ROW.** The countdown is its own block under the column, the digits
 alone with the live dot beside them and no label. The strip under the video is
@@ -342,7 +340,7 @@ a square bar - a bar is square and bleeds to the frame edge, a card is rounded
 depending on the match's status, the current match (the two logos, the two
 short names and the live score on the inverse chip, read from the `scoreboard`
 frame), and the branding section with the tournament logo and the sponsor logo
-in their own tiles under one small letterspaced label.
+drawn on the field under one small letterspaced label.
 
 **THE APERTURE.** Two columns, because a screen with no picture to give the
 frame to should not have a hole in the middle of it. The left column is
@@ -1070,4 +1068,5 @@ it has shipped.
 | 2026-12-28 | A103 gave the downtime screens the match overlays' card language - rounded cards with a matching clip path, a raised surface, a hairline border, a floating shadow, the inverse score chip, the inverse logo tile, the header plate and the radius and spacing tokens - replaced the identity hexagon with the operator's own branding logos in the footer's branding section and, on the ending card, the wordmark, moved the current match and the branding into a square footer bar that bleeds to the frame edge, fixed the image gate that was silently dropping every logo, took the label off the countdown, and crossfaded the advert. |
 | 2026-12-28 | A105 measured the four downtime screens in a browser at 1920x1080 and rebuilt them to fit: no stretched cards, one tight match group with the time pinned to the right, the short tag in the narrow list, no placeholder dashes, a fitted Aperture card with the current match moved into it, and an ending card whose text wraps before it shrinks. |
 | 2026-12-28 | A106 redrew the two compositions again from the owner's own sketch: the Aperture's left column is transparent and carries the tournament logo drawn large with the watermark left out, the current match joins the right column, the narrow list reads the date and the label, the home logo, the result and the away logo with no name at all, the next-match band at the bottom of the column is gone, and the bottom strip shows the teams by their short names. |
+| 2026-12-28 | A107 retired the card kit. The rounded card with the drop shadow is gone from the four downtime screens; the structure is solid plates, hairline rules and type; the frame is treated as a poster that spans 1920x1080 with one hero (the tournament logo, big, at the top of the left column); the type carries the personality (names 32px, the countdown 96-128px, the heading 56px, the times 28px, the labels 11-13px); and the ending screen lost its card altogether. |
 | 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

@@ -2843,3 +2843,55 @@ another lane), `cargo clippy --workspace --all-targets -- -D warnings`,
 70 tests. The frames have been captured in the browser at 1920x1080 and
 measured, but the OBS visual pass - the Spine geometry, the two-part bottom
 row, the Aperture's two columns, the board - remains outstanding.
+
+## 29. The downtime screens as posters (A107)
+
+### 29.1 Purpose and wire
+
+No wire change. The owner reported that the four downtime screens looked messy and disorganised with the wrong placement and spacing, and traced that back to the instruction to copy the Roster and Map Select card designs. That instruction is retired: the rounded card with a drop shadow is gone from the package, and the screens are rebuilt as posters - compositions that span 1920x1080 with one hero and everything else quiet.
+
+### 29.2 Surface plan
+
+| Element | Rule |
+|---|---|
+| the hero | the tournament logo from `scheduleOverlay.tournamentLogoUrl`, at the full width of the left column - 520px in the Spine, 597px in the Aperture - up to 300px tall in the Spine and 420px in the Aperture, `object-fit: contain`, centred. Absent when there is no logo: the block disappears and nothing takes its place. |
+| the Spine column | x43, 520 wide, a solid `--fgc-surface` plate, square corners, a 1px `--fgc-line-strong` right edge, no radius, no shadow |
+| the state title | Archivo Black 64px uppercase, wrapping, never ellipsised, never below 40px |
+| the Spine list row | 92px, four cells: the WHEN cell (the date 12px Light muted above the time 22px Black tabular, the round label 12px Light muted under it, blank when there is no time), the home logo 56x56 on the inverse tile, the result chip 22px tall with the score in Archivo SemiBold 15px tabular on `--fgc-surface-inverse`, the away logo 56x56. No names, no abbreviations. |
+| the Spine clock | Archivo Black 96px tabular `--fgc-accent` with the 6px `--fgc-accent` live dot beside it, no label, pinned to the column's bottom edge with `margin-top: auto` |
+| the video frame | x603, 1274 wide, 16:9, a 1px `--fgc-line-strong` border on `--fgc-surface-raised`, square corners, the media contained and centred, a 240ms crossfade on a change. Hidden when there are no adverts. |
+| the bottom strip | x515, 1362 wide, 185 tall, a solid `--fgc-surface-raised` field with a 1px `--fgc-line-strong` top edge. Three independently hiding blocks: the 176px label block reading `UP NEXT` or `LIVE NOW` in Archivo Black 20px `letter-spacing: .14em` in `--fgc-text`; the current match as one tight group (logo 64x64, the SHORT name 28px, the score on the inverse chip 48px, the SHORT name, logo 64x64) with the 3px team-colour ticks; the partner logos drawn on the field under one small letterspaced label. |
+| the Aperture left column | x43, 597 wide, TRANSPARENT - no plate, no card, no background - carrying the hero logo, then a solid `--fgc-surface` clock block 200px tall holding the 128px countdown |
+| the Aperture right column | x700, 1177 wide, starting on the same top line as the left column |
+| the heading | `UPCOMING` Archivo Black 56px uppercase, right-aligned to the column's edge, with a 1px `--fgc-line-strong` rule under it |
+| the current-match row | one row between two hairlines: logo 64x64, the name 32px, the score on the inverse chip 48px, the name 32px, logo 64x64 |
+| the wide row | 120px, the match group (logo 64x64, the name 32px, the result chip 26px tall with the score in Archivo SemiBold 18px tabular on `--fgc-surface-inverse`, the name 32px, logo 64x64) in the left two thirds, and the WHEN cell right-aligned at the far end: the time 28px Black tabular, the date 13px Light muted above it, the round label 13px Light muted below it |
+| the ending screen | the `FRUITERRA` wordmark centred 180px above the message, the message in Archivo Black 128px uppercase wrapping before it shrinks, no card, no plate, no radius, no shadow |
+
+### 29.3 The shape budget
+
+A card is a plate with a radius and a shadow, and the package has neither. Structure is solid plates with square corners and a 1px hairline edge, hairline rules and type. The only radius left is the small one on the inverse logo tile, paired with its matching `clip-path: inset(0 round var(--fgc-radius-sm))`.
+
+### 29.4 The colour and motion discipline
+
+Orange still marks exactly one thing per frame: the countdown and its live dot on the break screens, the row time on the board, and nothing at all on the ending screen. The next-match marker is a quiet raised surface (`--fgc-surface-muted`), never an accent rule.
+
+One orchestrated moment opens the frame - the hero settles (opacity 0 to 1 with a 0.98 to 1 scale, 620ms), the clock arrives 120ms later, the rows step in 60ms apart - and then the screen rests. The live dot breathes on a 4s cycle and the canonical lattice drifts on its 72s cycle.
+
+### 29.5 The source guards
+
+`the_downtime_overlays_do_not_repeat_one_card_recipe` (at most one drop shadow and at most six radii per file), `the_ending_screen_is_a_full_frame_message` (no shadow, the wordmark present), `the_board_left_column_is_transparent_and_carries_the_tournament_logo`, `the_next_match_marker_never_spends_the_accent`, and the existing `the_downtime_overlays_keep_one_accent_job` (0 accent usages on the ending screen, 2 on the break screens, 1 on the board).
+
+### 29.6 Retired-value purge map
+
+| Retired | Replaced by |
+|---|---|
+| the rounded card with the drop shadow | a solid plate with square corners and a 1px hairline edge |
+| the 22px team names in a 104px row | 32px names in a 120px row |
+| the accent rule on the next-match row | a quiet raised surface |
+| the `--fgc-row-accent` alias | nothing - the accent is used once per frame and named |
+| the ending card | the message on the field |
+
+### 29.7 Verification
+
+`cargo fmt --all -- --check` (red only in two files owned by another lane), `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` and `git diff --check` all pass, with the overlay suite standing at 79 tests. The frames were opened in the in-app browser at 1920x1080 and measured. They have not been looked at in OBS, so the visual pass remains with the owner.

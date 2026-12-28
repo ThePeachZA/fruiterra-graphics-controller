@@ -119,8 +119,10 @@ existing match timer, the schedule, and rotating images or 16:9 videos (every
 only by this machine's overlay server; a remote OBS machine needs an http(s)
 URL.
 
-Each downtime screen has two layouts. **Spine** puts the title at the top of a
-narrow column down the left edge with the upcoming matches beneath it, a much
+Each downtime screen has two layouts, and both are built as a poster that fills
+the frame: one hero at the top - the tournament logo - and everything else
+quiet. **Spine** puts that logo and the title at the top of a narrow column
+down the left edge with the upcoming matches beneath it, a much
 larger 16:9 video beside them, and a bottom row split in two - the countdown
 under the column and a full-width strip under the video. **Aperture** puts the
 tournament logo at the top of a transparent column on the left with the
