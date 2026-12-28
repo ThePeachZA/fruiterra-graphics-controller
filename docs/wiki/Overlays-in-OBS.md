@@ -64,16 +64,18 @@ when the screen has a video to play and the two-column shape when it does not.
 *Spine* always uses the left column: the title at the top with the list of
 upcoming matches beneath it, a much larger video beside them, and a bottom row
 split in two - the countdown under the column, and a full-width strip under the
-video. *Aperture* always uses the two-column shape: the title and the countdown
-in a card on the left, the current match and the schedule list in a column on
-the right, and no video. You can also force either shape from the address:
-`?layout=spine` or `?layout=aperture` on the URL beats the panel setting.
+video. *Aperture* always uses the two-column shape: the tournament logo at the
+top of a transparent column on the left with the countdown under it, and the
+current match and the schedule list in a column on the right. No video plays.
+You can also force either shape from the address: `?layout=spine` or
+`?layout=aperture` on the URL beats the panel setting.
 
 A bar runs across the bottom of both break screens. On one side it carries the
-current match - the two team logos, the two names and the live score - and on
-the other a branding section holding the tournament logo and the sponsor logo
-set under **Overlay → Appearance → Branding**. The current match appears only
-while a match is loaded; without one, the branding section is drawn on its own.
+current match - the two team logos, the two short names and the live score -
+and on the other a branding section holding the tournament logo and the sponsor
+logo set under **Overlay → Appearance → Branding**. The current match appears
+only while a match is loaded; without one, the branding section is drawn on
+its own.
 
 The ending, schedule, Starting and Intermission overlays follow the same
 **Opaque background** switch as the match overlays: opaque adds the theme plate

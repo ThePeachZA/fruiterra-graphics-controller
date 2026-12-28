@@ -6459,3 +6459,43 @@ files owned by another lane), `cargo clippy --workspace --all-targets -- -D
 warnings`, `cargo test --workspace` and `git diff --check` all passed, and the
 four screens were opened in a browser at 1920x1080 and measured. The frames
 have not been looked at in OBS, so the visual pass remains with the owner.
+### A106 - The compositions redrawn from the owner's sketch
+
+Covers: the two compositions after the owner redrew them in their own sketch -
+the tournament logo filling a transparent column in the centred composition,
+and a Spine list cut to four cells.
+
+1. Build and install the release build, restart the app, and confirm the
+   overlay server answers on `127.0.0.1:3001`.
+2. Open the centred composition. Confirm the tournament logo sits at the top
+   of the left column, fills its width, is contained and is not taller than
+   about 480px.
+3. Confirm the left column has no card behind it: the picture shows through
+   around the logo, the countdown and the type.
+4. Confirm the sponsor watermark logo is NOT drawn in the centred
+   composition.
+5. Confirm the current match sits in the RIGHT column, under the heading and
+   above the list, and that the left column holds only the logo, the title
+   and the countdown.
+6. Open the Spine. Confirm the sidebar holds the title and the list and
+   nothing else - there is no next-match strip at the bottom of it.
+7. Confirm each list row reads, left to right: the date and the round label,
+   the home logo, the result, the away logo. No team name, no abbreviation.
+8. Confirm the two logos flank the result and that the result chip shows `VS`
+   until the match is played.
+9. Open the bottom strip and confirm it reads `UP NEXT` (or `LIVE NOW` while
+   the match is live) and that the two teams are named by their short tags,
+   not their full names.
+10. Load `schedule.html` and confirm the board follows the same shape: the
+    tournament logo in a transparent left column and the current match and the
+    list in the right column.
+11. Switch to the Light theme and confirm every card, tile and rule repaints.
+12. Turn on reduced motion and confirm every screen still reads.
+13. Owner sign-off.
+
+**Result: Partial - mechanical checks pass, OBS visual sign-off outstanding.**
+On 2026-12-28 the static guards, `cargo fmt --all -- --check` (red only in two
+files owned by another lane), `cargo clippy --workspace --all-targets -- -D
+warnings`, `cargo test --workspace` and `git diff --check` all passed, and the
+overlay suite stands at 75 tests. The frames have not been looked at in OBS,
+so the visual pass remains with the owner.

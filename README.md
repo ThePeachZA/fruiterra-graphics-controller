@@ -123,14 +123,16 @@ Each downtime screen has two layouts. **Spine** puts the title at the top of a
 narrow column down the left edge with the upcoming matches beneath it, a much
 larger 16:9 video beside them, and a bottom row split in two - the countdown
 under the column and a full-width strip under the video. **Aperture** puts the
-title and the countdown in a card on the left and the current match with the
-schedule list in a column on the right, and never plays video. **Auto** picks
+tournament logo at the top of a transparent column on the left with the
+countdown under it, and the current match with the schedule list in a column on
+the right, and never plays video. **Auto** picks
 Spine when the screen has a video to show and Aperture when it does not. Add
 `?layout=spine` or `?layout=aperture` to the address to force one layout
 regardless of the panel setting.
 
 A bar runs across the bottom of the two break screens. It carries the current
-match on one side - the two team logos, the two names and the live score - and
+match on one side - the two team logos, the two short names and the live score -
+and
 a branding section on the other, holding the tournament logo and the sponsor
 logo set under **Overlay → Appearance → Branding**. The bar needs a current
 match to be loaded; with none, only the branding is drawn.
