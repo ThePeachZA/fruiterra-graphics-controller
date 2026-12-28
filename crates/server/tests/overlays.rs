@@ -2481,3 +2481,35 @@ fn the_type_scale_gives_each_role_one_weight() {
         "the hero bans hero name should be Display"
     );
 }
+
+#[test]
+fn downtime_overlays_are_minimal_animated_and_reduced_motion_safe() {
+    for file in [
+        "ending.html",
+        "schedule.html",
+        "starting.html",
+        "intermission.html",
+    ] {
+        let text = overlay_text(file);
+        assert!(
+            !text.contains("requestAnimationFrame"),
+            "{file} must animate on the compositor rather than a per-frame JS loop"
+        );
+        assert!(
+            text.contains("@keyframes "),
+            "{file} should declare the moving components it uses"
+        );
+        assert!(
+            text.contains("@media (prefers-reduced-motion: reduce)"),
+            "{file} should freeze its motion when reduced motion is requested"
+        );
+        assert!(
+            text.contains("animation: none;"),
+            "{file} should turn animations off under reduced motion"
+        );
+        assert!(
+            !text.contains("transition: all"),
+            "{file} should not use blanket paint-heavy transitions"
+        );
+    }
+}
