@@ -2,6 +2,7 @@
   "type": "scheduleOverlay",
   "data": {
     "showDate": true,
+    "fullNames": true,
     "matches": [
       {
         "time": "19:00",

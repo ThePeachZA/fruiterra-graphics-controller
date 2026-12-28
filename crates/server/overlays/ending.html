@@ -436,6 +436,7 @@
       const root = document.documentElement;
       const overlay = document.getElementById('ending-root');
       const stack = document.getElementById('ending-stack');
+      const mark = overlay.querySelector('.ending__mark');
       const text = document.getElementById('ending-text');
 
       const MIN_TEXT_SIZE = 28;
@@ -473,20 +474,31 @@
       }
 
       // Start at the full size and step down until the wrapped sentence fits
-      // the stack's available width and height. If the floor still overflows,
-      // the stack gives up its gap rather than clipping the text.
+      // the frame's available width and height, after the mark and the row gap
+      // have taken their share. If the floor still overflows, the stack gives
+      // up its gap rather than clipping the text.
       function fitEndingText() {
         if (!overlayVisible) return;
         stack.style.gap = '';
         let size = maxTextSize();
         let fits = false;
+        const overlayStyle = getComputedStyle(overlay);
+        const frameHeight =
+          overlay.clientHeight
+          - parseFloat(overlayStyle.paddingTop)
+          - parseFloat(overlayStyle.paddingBottom);
         while (size >= MIN_TEXT_SIZE) {
           text.style.fontSize = `${size}px`;
           const style = getComputedStyle(stack);
           const availableWidth =
             stack.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          const rowGap = parseFloat(style.rowGap) || 0;
           const availableHeight =
-            stack.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            frameHeight
+            - parseFloat(style.paddingTop)
+            - parseFloat(style.paddingBottom)
+            - mark.offsetHeight
+            - rowGap;
           if (!(availableWidth > 0) || !(availableHeight > 0)) return;
           const metrics = measureText(text);
           if (metrics.width <= availableWidth && metrics.height <= availableHeight) {

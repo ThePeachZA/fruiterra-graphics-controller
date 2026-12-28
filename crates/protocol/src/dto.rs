@@ -120,6 +120,12 @@ pub struct ScheduleOverlayMatchDto {
     /// Away team colour, resolved from stored team data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub away_color: Option<String>,
+    /// Home team short tag, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_abbr: Option<String>,
+    /// Away team short tag, resolved from stored team data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub away_abbr: Option<String>,
     /// Stage, round or match label, when available from the match controller or tournament.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
@@ -152,6 +158,8 @@ impl ScheduleOverlayMatchDto {
             away_logo: None,
             home_color: None,
             away_color: None,
+            home_abbr: None,
+            away_abbr: None,
             stage: None,
             score_text: score_text.into(),
             winner: winner.into(),
@@ -166,6 +174,8 @@ impl ScheduleOverlayMatchDto {
 pub struct ScheduleOverlayDto {
     /// Whether dates are shown beside match times.
     pub show_date: bool,
+    /// Whether the board shows full team names (`true`) or short tags (`false`).
+    pub full_names: bool,
     /// Visible match rows, at most five.
     pub matches: Vec<ScheduleOverlayMatchDto>,
 }
@@ -173,8 +183,12 @@ pub struct ScheduleOverlayDto {
 impl ScheduleOverlayDto {
     /// Creates a schedule-overlay payload.
     #[must_use]
-    pub fn new(show_date: bool, matches: Vec<ScheduleOverlayMatchDto>) -> Self {
-        Self { show_date, matches }
+    pub fn new(show_date: bool, full_names: bool, matches: Vec<ScheduleOverlayMatchDto>) -> Self {
+        Self {
+            show_date,
+            full_names,
+            matches,
+        }
     }
 }
 

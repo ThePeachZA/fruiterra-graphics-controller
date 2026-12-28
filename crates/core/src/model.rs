@@ -1404,15 +1404,54 @@ pub struct ScheduleMatch {
 }
 
 /// Configuration for the standalone schedule overlay.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleSettings {
     /// Whether dates are shown beside match times.
     #[serde(default)]
     pub show_date: bool,
+    /// Whether the board shows full team names (`true`) or short tags (`false`).
+    #[serde(default = "default_true")]
+    pub full_names: bool,
     /// Up to five visible matches.
     #[serde(default)]
     pub matches: Vec<ScheduleMatch>,
+    /// Operator's explicit order for bracket-derived schedule rows.
+    #[serde(default)]
+    pub bracket_order: Vec<MatchId>,
+    /// Per-fixture overrides for bracket rows shown on the schedule board.
+    #[serde(default)]
+    pub bracket_overrides: Vec<ScheduleOverride>,
+}
+
+impl Default for ScheduleSettings {
+    fn default() -> Self {
+        Self {
+            show_date: false,
+            full_names: true,
+            matches: Vec::new(),
+            bracket_order: Vec::new(),
+            bracket_overrides: Vec::new(),
+        }
+    }
+}
+
+/// Per-fixture override for a bracket row shown on the schedule board.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleOverride {
+    /// The bracket fixture this override applies to.
+    #[serde(default)]
+    pub match_id: MatchId,
+    /// Custom start time, e.g. "19:30".
+    #[serde(default)]
+    pub time: String,
+    /// Custom date, e.g. "Dec 26".
+    #[serde(default)]
+    pub date: String,
+    /// Whether the fixture is hidden from the board.
+    #[serde(default)]
+    pub hidden: bool,
 }
 
 /// Largest number of matches the schedule overlay displays.

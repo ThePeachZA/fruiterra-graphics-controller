@@ -2,7 +2,9 @@
 
 mod support;
 
-use fgc_core::{AssetId, MatchId, ScheduleMatch, ScheduleWinner, Team, TeamId, Tournament};
+use fgc_core::{
+    AssetId, MatchId, ScheduleMatch, ScheduleOverride, ScheduleWinner, Team, TeamId, Tournament,
+};
 use fgc_protocol::{SCHEDULE_OVERLAY_SECTION, schedule_overlay_for_state};
 use serde_json::json;
 
@@ -61,6 +63,8 @@ fn current_and_saved_matches_win_over_manual_rows_and_resolve_stored_teams() {
 
     assert_eq!(rows[1].home, "Charlie");
     assert_eq!(rows[1].away, "Alpha");
+    assert_eq!(rows[1].home_abbr.as_deref(), Some("CHR"));
+    assert_eq!(rows[1].away_abbr.as_deref(), Some("ALP"));
     assert_eq!(rows[1].time, "19:30");
     assert_eq!(rows[1].date, "Dec 26");
     assert_eq!(rows[1].stage.as_deref(), Some("Upper Final"));
@@ -162,4 +166,120 @@ fn manual_rows_resolve_stored_team_names_logos_and_colours() {
     );
     assert_eq!(rows[0].score_text, "0-3");
     assert_eq!(rows[0].winner, "away");
+    assert_eq!(rows[0].home_abbr.as_deref(), Some("ALP"));
+    assert_eq!(rows[0].away_abbr.as_deref(), Some("BRV"));
+}
+
+fn bracket_tournament(matches: Vec<serde_json::Value>) -> Tournament {
+    serde_json::from_value(json!({
+        "id": "tournament-1",
+        "name": "Cup",
+        "winners": [{ "name": "Semifinals", "matches": matches }],
+        "groups": [],
+        "groupMatches": []
+    }))
+    .expect("tournament fixture")
+}
+
+#[test]
+fn manual_row_without_library_team_has_no_abbreviation() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.matches.clear();
+    state.settings.display.schedule.matches = vec![ScheduleMatch {
+        time: "18:00".to_owned(),
+        date: "Dec 27".to_owned(),
+        home: "Typed Home".to_owned(),
+        away: "Typed Away".to_owned(),
+        ..ScheduleMatch::default()
+    }];
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    let rows = &message.data.matches;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].home, "Typed Home");
+    assert_eq!(rows[0].away, "Typed Away");
+    assert_eq!(rows[0].home_abbr, None);
+    assert_eq!(rows[0].away_abbr, None);
+    assert!(message.data.full_names);
+}
+
+#[test]
+fn bracket_override_sets_row_time_and_date() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.matches.clear();
+    state.tournaments.push(bracket_tournament(vec![json!({
+        "id": "fixture-1",
+        "slot1": "team-a",
+        "slot2": "team-b"
+    })]));
+    state.settings.display.schedule.bracket_overrides = vec![ScheduleOverride {
+        match_id: MatchId::from_raw("fixture-1"),
+        time: "19:30".to_owned(),
+        date: "Dec 26".to_owned(),
+        hidden: false,
+    }];
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    let rows = &message.data.matches;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].time, "19:30");
+    assert_eq!(rows[0].date, "Dec 26");
+    assert_eq!(rows[0].home_abbr.as_deref(), Some("ALP"));
+    assert_eq!(rows[0].away_abbr.as_deref(), Some("BRV"));
+}
+
+#[test]
+fn hidden_bracket_override_skips_fixture() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.matches.clear();
+    state.tournaments.push(bracket_tournament(vec![json!({
+        "id": "fixture-1",
+        "slot1": "team-a",
+        "slot2": "team-b"
+    })]));
+    state.settings.display.schedule.bracket_overrides = vec![ScheduleOverride {
+        match_id: MatchId::from_raw("fixture-1"),
+        hidden: true,
+        ..ScheduleOverride::default()
+    }];
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    assert!(message.data.matches.is_empty());
+}
+
+#[test]
+fn bracket_order_reorders_bracket_fixtures() {
+    let mut state = support::fixture_state();
+    state.teams.push(second_team());
+    state.current_match = None;
+    state.matches.clear();
+    state.tournaments.push(bracket_tournament(vec![
+        json!({
+            "id": "fixture-1",
+            "slot1": "team-a",
+            "slot2": "team-b"
+        }),
+        json!({
+            "id": "fixture-2",
+            "slot1": "team-c",
+            "slot2": "team-a"
+        }),
+    ]));
+    state.settings.display.schedule.bracket_order = vec![
+        MatchId::from_raw("fixture-2"),
+        MatchId::from_raw("fixture-1"),
+    ];
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    let rows = &message.data.matches;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].home, "Charlie");
+    assert_eq!(rows[1].home, "Alpha");
 }

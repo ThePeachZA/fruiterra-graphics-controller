@@ -2838,3 +2838,230 @@ fn the_downtime_overlays_share_one_identity_mark() {
         );
     }
 }
+
+/// Returns the inner markup of the first element carrying `marker`.
+fn element_inner<'a>(html: &'a str, marker: &str) -> &'a str {
+    let marker_start = html
+        .find(marker)
+        .unwrap_or_else(|| panic!("{marker} should exist"));
+    let open_end = html[marker_start..]
+        .find('>')
+        .map(|offset| marker_start + offset + 1)
+        .expect("the element should have an opening tag");
+    let mut depth = 1usize;
+    let mut cursor = open_end;
+    while cursor < html.len() {
+        let next_open = html[cursor..].find("<div").map(|offset| cursor + offset);
+        let next_close = html[cursor..].find("</div>").map(|offset| cursor + offset);
+        match (next_open, next_close) {
+            (Some(open), Some(close)) if open < close => {
+                depth += 1;
+                cursor = open + "<div".len();
+            }
+            (_, Some(close)) => {
+                depth -= 1;
+                if depth == 0 {
+                    return &html[open_end..close];
+                }
+                cursor = close + "</div>".len();
+            }
+            _ => break,
+        }
+    }
+    panic!("{marker} should close");
+}
+
+/// Returns the opening tag of the last top-level element in `inner`.
+fn last_top_level_tag(inner: &str) -> &str {
+    let bytes = inner.as_bytes();
+    let mut depth = 0usize;
+    let mut last = "";
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] != b'<' {
+            index += 1;
+            continue;
+        }
+        let end = inner[index..]
+            .find('>')
+            .map(|offset| index + offset + 1)
+            .unwrap_or(bytes.len());
+        let tag = &inner[index..end];
+        if tag.starts_with("</") {
+            depth = depth.saturating_sub(1);
+        } else {
+            if depth == 0 {
+                last = tag;
+            }
+            if !tag.ends_with("/>") {
+                depth += 1;
+            }
+        }
+        index = end;
+    }
+    last
+}
+
+#[test]
+fn schedule_tables_drop_the_stage_label() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            !text.to_lowercase().contains("stage"),
+            "{file} should not render a stage label in any schedule table"
+        );
+    }
+}
+
+#[test]
+fn schedule_tables_use_team_abbreviations_and_honour_full_names() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("homeAbbr") && text.contains("awayAbbr"),
+            "{file} should read the short team tags for the minimal table"
+        );
+        assert!(
+            text.contains("fullNames") && text.contains("data.fullNames"),
+            "{file} should honour the fullNames switch for the large table"
+        );
+        assert!(
+            text.contains("layout === 'aperture' && fullNames === true"),
+            "{file} should use full names only in the large Aperture table"
+        );
+    }
+}
+
+#[test]
+fn spine_columns_hold_a_next_up_strip_and_a_bottom_countdown() {
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("fgc-downtime__nextup") && text.contains("fgc-downtime__nextup--hidden"),
+            "{file} should render the next-up footer strip"
+        );
+        let body_start = text
+            .find("<body>")
+            .expect("the document should have a body");
+        let body_end = text[body_start..]
+            .find("\n  <script>")
+            .map(|offset| body_start + offset)
+            .expect("the document should have an inline script after the body");
+        let body = &text[body_start..body_end];
+        let column = element_inner(body, "id=\"downtime-column\"");
+        assert!(
+            column.contains("fgc-downtime__nextup"),
+            "{file} should place the next-up strip inside the column"
+        );
+        let last_tag = last_top_level_tag(column);
+        assert!(
+            last_tag.contains("fgc-downtime__clock"),
+            "{file} should keep the countdown as the last child of the column, found {last_tag}"
+        );
+        let css = style_block(&text);
+        let nextup_rule = rule_body(css, ".fgc-downtime__nextup").expect("the next-up rule");
+        assert!(
+            nextup_rule.contains("margin-top: auto;"),
+            "{file} should pin the next-up strip and countdown to the bottom of the column"
+        );
+    }
+}
+
+#[test]
+fn schedule_board_has_a_next_up_card_for_the_spine() {
+    let text = overlay_text("schedule.html");
+    assert!(
+        text.contains("fgc-schedule__nextup")
+            && text.contains("fgc-schedule__nextup-match")
+            && text.contains("fgc-schedule__nextup-when")
+            && text.contains("fgc-schedule__logo--large"),
+        "the schedule board should carry the next-up card beside the spine column"
+    );
+    assert!(
+        text.contains("fgc-schedule__row--next") && text.contains("var(--fgc-surface-muted)"),
+        "the schedule board should keep the next-match marker row"
+    );
+}
+
+/// Returns the body of the first JavaScript function named `name`, braces included.
+fn function_body<'a>(text: &'a str, name: &str) -> &'a str {
+    let marker = format!("function {name}(");
+    let start = text
+        .find(&marker)
+        .unwrap_or_else(|| panic!("{name} should be defined"));
+    let open = start
+        + text[start..]
+            .find('{')
+            .expect("function should have a body");
+    let bytes = text.as_bytes();
+    let mut depth = 0usize;
+    let mut index = open;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &text[open..=index];
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    panic!("{name} should close");
+}
+
+#[test]
+fn schedule_overlays_share_one_image_gate() {
+    let mut shared: Option<String> = None;
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        let body = function_body(&text, "safeImageUrl");
+        assert!(
+            body.contains(r"/^\/(assets|media)\//") && body.contains(r"data:image\/"),
+            "{file} should accept relative or absolute asset and media paths and data images"
+        );
+        assert!(
+            !body.contains(r"/^https?:\/\//i.test("),
+            "{file} must not accept any http(s) URL regardless of its path"
+        );
+        assert!(
+            body.contains(r".replace(/^https?:\/\/[^/]+/i, '')"),
+            "{file} should strip the origin before testing the path"
+        );
+        match &shared {
+            Some(expected) => assert_eq!(
+                body, expected,
+                "{file} should use the shared safeImageUrl gate"
+            ),
+            None => shared = Some(body.to_owned()),
+        }
+    }
+}
+
+#[test]
+fn schedule_overlays_drop_the_date_separator() {
+    for file in ["starting.html", "intermission.html", "schedule.html"] {
+        let text = overlay_text(file);
+        assert!(
+            !text.contains("content: '·'") && !text.contains("content: \"·\""),
+            "{file} should stack date and time instead of drawing a separator glyph"
+        );
+    }
+}
+
+#[test]
+fn every_overlay_that_validates_colour_uses_the_strict_hex_gate() {
+    for file in ALL_OVERLAYS {
+        let text = overlay_text(file);
+        if !text.contains("function safeColor(") {
+            continue;
+        }
+        let body = function_body(&text, "safeColor");
+        assert!(
+            body.contains(r"/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i"),
+            "{file} should accept only 3, 6 or 8 digit hex colours"
+        );
+    }
+}

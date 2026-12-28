@@ -15,7 +15,7 @@
     padding: var(--fgc-space-4);
     border: 1px solid var(--fgc-line);
     border-radius: var(--fgc-radius-md);
-    background: var(--fgc-surface-muted);
+    background: var(--fgc-bg-elevated);
 }
 
 .fgc-schedule-row__head {
@@ -32,13 +32,194 @@
     font-weight: 700;
 }
 
+/* Two form rows per match: time/date and teams, then names and scores. */
 .fgc-schedule-row__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
     gap: var(--fgc-space-3);
     align-items: end;
 }
 
+.fgc-schedule-row__grid--dated {
+    grid-template-columns:
+        minmax(5rem, 0.7fr)
+        minmax(5rem, 0.7fr)
+        minmax(0, 1.5fr)
+        minmax(0, 1.5fr);
+}
+
 .fgc-schedule-row__grid--score {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fgc-space-3);
+    align-items: end;
+}
+
+.fgc-schedule-row__grid--score > .fgc-field {
+    flex: 1 1 7.5rem;
+    min-width: 0;
+}
+
+/* Drag-and-drop reorder organiser shared by matches and bracket fixtures. */
+.fgc-schedule-organizer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-1);
+}
+
+.fgc-schedule-organizer__row {
+    display: flex;
+    align-items: center;
+    gap: var(--fgc-space-2);
+    padding: var(--fgc-space-2) var(--fgc-space-3);
+    border: 1px solid var(--fgc-line);
+    border-radius: var(--fgc-radius-md);
+    background: var(--fgc-bg-elevated);
+    color: var(--fgc-text);
+    cursor: grab;
+    user-select: none;
+}
+
+.fgc-schedule-organizer__row:active {
+    cursor: grabbing;
+}
+
+.fgc-schedule-organizer__row--dragging {
+    border-color: var(--fgc-accent);
+    background: var(--fgc-accent-soft);
+    opacity: 0.75;
+}
+
+.fgc-schedule-organizer__row--drop-before {
+    border-color: var(--fgc-accent);
+    box-shadow: inset 0 2px 0 var(--fgc-accent);
+}
+
+.fgc-schedule-organizer__handle {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    place-items: center;
+    color: var(--fgc-text-muted);
+    font-size: var(--fgc-text-sm);
+    line-height: 1;
+}
+
+.fgc-schedule-organizer__label {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--fgc-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Bracket schedule customisation: quiet rows separated by hairline rules. */
+.fgc-schedule-bracket__tournament {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fgc-space-2);
+}
+
+.fgc-schedule-bracket__tournament + .fgc-schedule-bracket__tournament {
+    padding-top: var(--fgc-space-3);
+    border-top: 1px solid var(--fgc-line);
+}
+
+.fgc-schedule-bracket__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fgc-space-3);
+}
+
+.fgc-schedule-bracket__name {
+    margin: 0;
+    color: var(--fgc-text);
+    font-size: var(--fgc-text-sm);
+    font-weight: 700;
+}
+
+.fgc-schedule-bracket__list {
+    display: flex;
+    flex-direction: column;
+}
+
+.fgc-schedule-bracket__row {
+    display: grid;
+    grid-template-columns:
+        minmax(5.5rem, 0.9fr)
+        minmax(8rem, 1.4fr)
+        minmax(4.5rem, 0.6fr)
+        minmax(4.5rem, 0.6fr)
+        auto
+        auto;
+    gap: var(--fgc-space-2) var(--fgc-space-3);
+    align-items: end;
+    padding: var(--fgc-space-2) 0;
+    border-bottom: 1px solid var(--fgc-line);
+}
+
+.fgc-schedule-bracket__row:last-child {
+    border-bottom: 0;
+}
+
+.fgc-schedule-bracket__meta {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.fgc-schedule-bracket__stage {
+    overflow: hidden;
+    color: var(--fgc-text);
+    font-size: var(--fgc-text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fgc-schedule-bracket__number {
+    color: var(--fgc-text-faint);
+    font-family: var(--fgc-font-mono);
+    font-size: var(--fgc-text-xs);
+}
+
+.fgc-schedule-bracket__teams {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fgc-text-muted);
+    font-size: var(--fgc-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fgc-schedule-bracket__hidden {
+    display: flex;
+    align-items: center;
+    gap: var(--fgc-space-1);
+    min-height: 2.25rem;
+}
+
+.fgc-schedule-bracket__hidden-label {
+    color: var(--fgc-text-muted);
+    font-size: var(--fgc-text-xs);
+}
+
+@media (max-width: 1100px) {
+    .fgc-schedule-row__grid,
+    .fgc-schedule-row__grid--dated {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fgc-schedule-bracket__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fgc-schedule-bracket__meta,
+    .fgc-schedule-bracket__teams {
+        grid-column: 1 / -1;
+    }
 }

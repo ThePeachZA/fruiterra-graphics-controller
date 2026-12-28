@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fgc_core::{
     AppState, AssetCategory, AssetId, DowntimeScreen, DowntimeSettings, MAX_SCHEDULE_MATCHES,
-    Match, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
+    Match, MatchId, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
     team_record as core_team_record,
 };
 
@@ -718,15 +718,21 @@ pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayD
         .collect();
     Message::new(
         SCHEDULE_OVERLAY_SECTION,
-        ScheduleOverlayDto::new(settings.show_date, matches),
+        ScheduleOverlayDto::new(settings.show_date, settings.full_names, matches),
     )
 }
 
 #[derive(Clone, Debug, Default)]
 struct ScheduleTeam {
     name: String,
+    tag: String,
     logo: Option<String>,
     color: Option<String>,
+}
+
+/// Returns the team's short tag when it has one.
+fn schedule_tag(team: &ScheduleTeam) -> Option<String> {
+    (!team.tag.trim().is_empty()).then(|| team.tag.clone())
 }
 
 struct ScheduleContext<'a> {
@@ -743,6 +749,7 @@ impl ScheduleContext<'_> {
         };
         ScheduleTeam {
             name: team.name.clone(),
+            tag: team.tag.clone(),
             logo: team
                 .logo
                 .as_ref()
@@ -809,6 +816,8 @@ fn match_schedule_row(
     } else {
         "none"
     };
+    let home_abbr = schedule_tag(&home);
+    let away_abbr = schedule_tag(&away);
     Some(ScheduleOverlayMatchDto {
         time,
         date,
@@ -818,6 +827,8 @@ fn match_schedule_row(
         away_logo: away.logo,
         home_color: home.color,
         away_color: away.color,
+        home_abbr,
+        away_abbr,
         stage: (!match_state.title.trim().is_empty()).then(|| match_state.title.clone()),
         score_text: if show_score {
             format!("{home_score}-{away_score}")
@@ -857,6 +868,8 @@ fn fixture_schedule_row(
             std::cmp::Ordering::Equal => "none",
         }
     };
+    let home_abbr = schedule_tag(&home);
+    let away_abbr = schedule_tag(&away);
     Some(ScheduleOverlayMatchDto {
         time: time.to_owned(),
         date: date.to_owned(),
@@ -866,6 +879,8 @@ fn fixture_schedule_row(
         away_logo: away.logo,
         home_color: home.color,
         away_color: away.color,
+        home_abbr,
+        away_abbr,
         stage: (!stage.trim().is_empty()).then(|| stage.to_owned()),
         score_text: if outcome.completed {
             format!("{}-{}", outcome.home_score, outcome.away_score)
@@ -914,10 +929,16 @@ pub fn schedule_overlay_for_state(
             rows.push(row);
         }
     }
+
+    let schedule = &state.settings.display.schedule;
+    let override_for = |id: &MatchId| {
+        schedule
+            .bracket_overrides
+            .iter()
+            .find(|entry| &entry.match_id == id)
+    };
+    let mut fixtures: Vec<(MatchId, ScheduleOverlayMatchDto)> = Vec::new();
     for tournament in &state.tournaments {
-        if rows.len() >= MAX_SCHEDULE_MATCHES {
-            break;
-        }
         for round in tournament
             .winners
             .iter()
@@ -925,9 +946,12 @@ pub fn schedule_overlay_for_state(
             .chain(&tournament.grand_final)
         {
             for fixture in &round.matches {
-                if rows.len() >= MAX_SCHEDULE_MATCHES {
-                    break;
+                let override_entry = override_for(&fixture.id);
+                if override_entry.is_some_and(|entry| entry.hidden) {
+                    continue;
                 }
+                let (time, date) = override_entry
+                    .map_or(("", ""), |entry| (entry.time.as_str(), entry.date.as_str()));
                 let outcome = FixtureOutcome {
                     home_score: fixture.score1,
                     away_score: fixture.score2,
@@ -935,22 +959,25 @@ pub fn schedule_overlay_for_state(
                     completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
                 };
                 if let Some(row) = fixture_schedule_row(
-                    "",
-                    "",
+                    time,
+                    date,
                     &round.name,
                     fixture.slot1.as_ref(),
                     fixture.slot2.as_ref(),
                     &outcome,
                     &ctx,
                 ) {
-                    rows.push(row);
+                    fixtures.push((fixture.id.clone(), row));
                 }
             }
         }
         for fixture in &tournament.group_matches {
-            if rows.len() >= MAX_SCHEDULE_MATCHES {
-                break;
+            let override_entry = override_for(&fixture.id);
+            if override_entry.is_some_and(|entry| entry.hidden) {
+                continue;
             }
+            let (time, date) =
+                override_entry.map_or(("", ""), |entry| (entry.time.as_str(), entry.date.as_str()));
             let group = tournament
                 .groups
                 .iter()
@@ -963,30 +990,38 @@ pub fn schedule_overlay_for_state(
                 completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
             };
             if let Some(row) = fixture_schedule_row(
-                "",
-                "",
+                time,
+                date,
                 &group,
                 fixture.team1.as_ref(),
                 fixture.team2.as_ref(),
                 &outcome,
                 &ctx,
             ) {
-                rows.push(row);
+                fixtures.push((fixture.id.clone(), row));
             }
         }
     }
+    fixtures.sort_by_key(|(fixture_id, _)| {
+        schedule
+            .bracket_order
+            .iter()
+            .position(|ordered| ordered == fixture_id)
+            .map_or((1usize, 0usize), |position| (0usize, position))
+    });
+    for (_, row) in fixtures {
+        if rows.len() >= MAX_SCHEDULE_MATCHES {
+            break;
+        }
+        rows.push(row);
+    }
 
     if rows.is_empty() {
-        for entry in state
-            .settings
-            .display
-            .schedule
-            .matches
-            .iter()
-            .take(MAX_SCHEDULE_MATCHES)
-        {
+        for entry in schedule.matches.iter().take(MAX_SCHEDULE_MATCHES) {
             let home = ctx.team(entry.home_team_id.as_ref());
             let away = ctx.team(entry.away_team_id.as_ref());
+            let home_abbr = schedule_tag(&home);
+            let away_abbr = schedule_tag(&away);
             let score_text = match (entry.home_score, entry.away_score) {
                 (Some(home_score), Some(away_score)) => format!("{home_score}-{away_score}"),
                 _ => "VS".to_owned(),
@@ -1008,6 +1043,8 @@ pub fn schedule_overlay_for_state(
                 away_logo: away.logo,
                 home_color: home.color,
                 away_color: away.color,
+                home_abbr,
+                away_abbr,
                 stage: None,
                 score_text,
                 winner: entry.winner.as_str().to_owned(),
@@ -1018,7 +1055,7 @@ pub fn schedule_overlay_for_state(
 
     Message::new(
         SCHEDULE_OVERLAY_SECTION,
-        ScheduleOverlayDto::new(state.settings.display.schedule.show_date, rows),
+        ScheduleOverlayDto::new(schedule.show_date, schedule.full_names, rows),
     )
 }
 
