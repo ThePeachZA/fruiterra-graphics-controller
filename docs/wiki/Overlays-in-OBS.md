@@ -38,15 +38,16 @@ column.
 The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
 It shows up to five matches: the current match in Match Controller first, then
 saved matches, then tournament bracket and group fixtures. When none of those
-exist, it uses the rows set under the **Schedule** tab. Each row shows time,
-optional date (shown with the **Show dates** switch), home and away team names
-and logos from the stored team library, a stage or round label when available,
-`VS` until both scores are entered, and a numeric score line with the winner
-highlighted once the match is marked completed. With no matches from any source,
-the source stays blank. It is not part of the auto-overlay scene switcher; add it
+exist, it uses the rows set under the **Schedule** tab. Each row shows the date
+and the time, the two team logos with their names, and `VS` until both scores
+are entered or a numeric score line once the match is marked completed - no
+stage, no round and no tournament name. The date follows the **Show dates**
+switch, and the names are full names or short tags depending on the **Full
+team names** switch in the Schedule tab. With no matches from any source, the
+source stays blank. It is not part of the auto-overlay scene switcher; add it
 as its own Browser Source. The board is the centred card by default; add
-`?layout=spine` to the URL to move it into the left column with the matches in
-a wide panel beside it.
+`?layout=spine` to the URL to move it into the left column with a next-up
+card beside it.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
@@ -60,11 +61,12 @@ switcher; add each as its own Browser Source.
 
 **Layout** picks the shape of these two screens. *Auto* uses the left column
 when the screen has a video to play and the centred card when it does not.
-*Spine* always uses the left column: the identity, the title and the countdown
-down the left edge, the video beside them, and the matches in a band along the
-bottom. *Aperture* always uses the centred card: the same information in one
-block in the middle of the frame, opened by a hexagon iris, and no video. You
-can also force either shape from the address: `?layout=spine` or
+*Spine* always uses the left column: the identity and the title at the top, the
+list of upcoming matches beneath them, the next match in a one-line strip
+under the list, the countdown pinned to the bottom of the column, and the video
+beside them. *Aperture* always uses the centred card: the same information in
+one block in the middle of the frame, opened by a hexagon iris, and no video.
+You can also force either shape from the address: `?layout=spine` or
 `?layout=aperture` on the URL beats the panel setting.
 
 The ending, schedule, Starting and Intermission overlays follow the same

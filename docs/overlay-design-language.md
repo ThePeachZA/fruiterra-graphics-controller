@@ -292,10 +292,19 @@ it needs a frame for the video, and a screen without one needs to own the
 whole frame.
 
 **THE SPINE.** A narrow column down the left edge, 520px wide inside the 43px
-margin, holds the identity mark, the title, a hairline, the countdown label
-and the countdown value, and a second hairline. To the right of it a 16:9
-video rectangle takes the space above a wide band along the bottom, and that
-band lists what is next: time, the two teams, the stage and the score.
+margin, holds the identity mark, the title, a hairline, the list of what is
+next, a one-line footer strip carrying the next match, and the countdown pinned
+to the very bottom of the column. To the right of it a 16:9 video rectangle is
+centred in the space that is left over. There is no wide band along the bottom
+any more: the list of matches belongs in the column, and the bottom of the
+frame is the game's own picture.
+
+The column reads in one direction, top to bottom: who and what is this screen
+(the mark and the title), what is coming (the list), what is next (the footer
+strip), and how long (the countdown, pinned to the bottom edge so it never
+moves when the list changes length). The next match is its own footer strip
+rather than a highlighted row inside the list, because the list is a list and
+the next match is a separate fact.
 
 **THE APERTURE.** The same information in one centred stack: the identity
 mark, the title, a hairline, the countdown, a hairline, and the list of what
@@ -315,6 +324,36 @@ One DOM tree serves both compositions; CSS does the switching on
 `html[data-layout="spine"]` and `html[data-layout="aperture"]`. The document
 element never carries `auto` as its layout value, because `auto` is a rule
 and not a shape.
+
+### 4.2 The schedule table
+
+Three schedules appear in the package: the board in `schedule.html`, the list in
+the break screens' Spine column, and the large table in the Aperture card.
+All three are the same table at three sizes, and they carry the same facts and
+nothing else:
+
+| Cell | What it shows |
+|---|---|
+| When | the date and the time |
+| Who | the two team logos and their names |
+| Result | `VS` until the match is played, then the scoreline |
+
+Nothing else earns a column. The stage, the round and the tournament name are
+gone. A viewer does not need the name of the bracket to know when the match is
+on, and a table that names the tournament takes the eye away from the teams.
+The wire still carries the stage label for a third party that wants it; the
+overlays simply do not show it.
+
+The break screens' list uses the team's short tag, because a 448px column
+cannot hold a full team name and still hold a date, a logo and a result. The
+large table uses the full name or the short tag, chosen by the operator with
+the **Full team names** switch in the Schedule tab; the board and the Aperture
+card read that choice from the wire as `fullNames`.
+
+A row is read left to right: when, who, who, result. The score cell is the
+only cell that changes state - it reads `VS` in muted text until the match is
+played and then sits on the inverse surface with the scoreline in inverse ink,
+so a finished match is the one thing in the table that is bright.
 
 ## 5. The cut-out technique
 
@@ -756,7 +795,7 @@ Four screens carry the composition pair from §4.1.
 | Overlay | What it shows | Its one job |
 |---|---|---|
 | `ending.html` | the ending text and nothing else | hold the frame while the stream signs off |
-| `schedule.html` | up to five matches | tell the viewer what is coming |
+| `schedule.html` | up to five matches, as the board | tell the viewer what is coming |
 | `starting.html` | a title, a countdown and the next matches | hold before a match starts |
 | `intermission.html` | a title, a countdown and the next matches | hold through a break |
 
@@ -766,6 +805,27 @@ column when the address asks for it. The two break screens default to Auto,
 which means Spine when a video is playing and Aperture when it is not. The
 Schedule board has no video and no operator choice, so it is the centred card
 unless the address asks for the Spine column.
+
+Every schedule in the package is the table from §4.2: date and time, team
+logos and names, and the result. The board shows the large table in its
+centred card and the minimal table in its Spine column; the break screens show
+the minimal table in the Spine column and the large table in the Aperture
+card. The board's Spine variant puts a NEXT-UP card in the space to the
+right, because the board's own job is the list and the next match is the one
+fact a viewer wants first.
+
+The operator side lives in the Schedule tab. **Full team names** chooses
+between the full name and the short tag on the large table. Each row card
+carries a Complete or Reopen button in its header, and the fields a row does
+not need are hidden: the score and the winner only appear once the match is
+marked completed, and the custom name fields only appear when no team was
+picked from the library. Reordering is deliberately a separate mode: the
+editor opens an organiser where rows are dragged into a new order, and only
+a Save applies it, so a stray drag can never change what the board shows.
+The bracket feeds the same board, so it gets the same treatment: a Bracket
+schedule panel lets the operator set a time and a date on a fixture, hide a
+fixture from the board, and drag the fixtures into the order they want to
+air.
 
 The countdown label carries the state: "Starting in" on the starting screen
 and "Back in" on the intermission screen. There is no separate state word, and
@@ -961,3 +1021,4 @@ it has shipped.
 | 2026-11-25 | A90 made the centre ban chips follow Team A and Team B colours when team colours are enabled, falling back to the fixed blue-left/red-right accents when disabled, while preserving the exact chip boxes and entrance. |
 | 2026-11-25 | A91 kept dense mode queues readable with 22px icons and three-letter labels while normal queues kept full names, and centred team names inside their fixed bar sections. |
 | 2026-12-28 | A101 rebuilt the four downtime screens around two compositions - a left column "Spine" and a centred "Aperture" - with an Auto/Spine/Aperture operator switch, square plates, one hexagon cut per file, team colour on row edges only, and a motion contract where nothing loops except the live indicator. |
+| 2026-12-28 | A102 cut every schedule down to date and time, logos and names, and the result - no stage, no tournament name - moved the break screens' list into the Spine column with the next match in a footer strip and the countdown pinned to the bottom, and gave the operator a **Full team names** switch, a Complete button in the row card header, conditional row fields, a drag-and-drop organiser that only applies on Save, and bracket overrides. |

@@ -2285,12 +2285,19 @@ section A91.
 ### 25.1 Purpose and wire
 
 The four downtime screens - ending, schedule, starting and intermission - were
-rebuilt around two compositions. **Spine** puts the identity, the title and the
-countdown in a narrow column down the left edge, the advert in a 16:9 frame to
-the right and the upcoming matches in a band along the bottom. **Aperture** puts
-the same information in one centred card and never plays a video. Both are the
-same DOM tree and the same stylesheet, selected by a document-level attribute,
-so the switch costs nothing at runtime.
+rebuilt around two compositions. **Spine** puts the identity and the title at
+the top of a narrow column down the left edge, the list of upcoming matches
+beneath them, the next match in a one-line strip under the list and the
+countdown pinned to the bottom of the column, with the advert in a 16:9 frame
+to the right. **Aperture** puts the same information in one centred card and
+never plays a video. Both are the same DOM tree and the same stylesheet,
+selected by a document-level attribute, so the switch costs nothing at runtime.
+
+In A102 the schedule table itself was cut down to three facts - the date and
+the time, the two team logos with their names, and the result - and the stage,
+round and tournament name were dropped from every table. The break screens'
+list moved into the Spine column and the wide band along the bottom of the
+frame is gone.
 
 Wire:
 
@@ -2300,10 +2307,14 @@ Wire:
   and a settings file written before A101 loads as `"auto"`.
 - `endingOverlay` still carries `{ text }` and nothing else. The ending screen
   has no timer, no schedule and no advert, so it never needs a layout of its own.
-- `scheduleOverlay` is unchanged: `{ showDate, matches[] }`, at most five rows,
-  each with `time`, `date`, `home`, `away`, optional `homeLogo`/`awayLogo` and
-  `homeColor`/`awayColor`, optional `stage`, `scoreText`, `winner` and
-  `completed`.
+- `scheduleOverlay` is `{ showDate, fullNames, matches[] }`, at most five rows,
+  each with `time`, `date`, `home`, `away`, optional `homeAbbr`/`awayAbbr` (the
+  team's short tag, omitted when the team has none), optional
+  `homeLogo`/`awayLogo` and `homeColor`/`awayColor`, optional `stage`,
+  `scoreText`, `winner` and `completed`. `fullNames` is new in A102: the
+  operator's choice between the full name and the short tag on the large table.
+  `stage` still arrives for a third party that wants it; no bundled overlay
+  draws it.
 - `matchTimer` ticks keep `{ hours, minutes, seconds, settings }`.
 - `theme` carries the complete token set and `show` is flat `{ type, visible }`.
 
@@ -2328,28 +2339,55 @@ Spine, on the 1920x1080 canvas with `--fgc-margin: 43px`:
 | Column plate | x43 to x563, full height less 2x margin | `--fgc-surface`, `border-right: 1px solid var(--fgc-line-strong)`, drawn as a `::before` with `box-sizing: border-box` so it measures exactly 520px |
 | Identity | 40x45 at the top of the column | hexagon, pointy-top, `background: var(--fgc-text)` |
 | Title | 448px wide in the column | Archivo Black 64px, uppercase, `line-height: .95`, wraps to two lines |
-| Clock | 448px wide in the column | label Archivo Medium 16px `.22em` uppercase muted with a 6px `--fgc-accent` live dot; value Archivo Black 64px tabular `--fgc-accent` |
-| Advert slot | x603 to x1877, top 43, `aspect-ratio: 16 / 9` | 1px `--fgc-line-strong` border, `--fgc-surface-raised`, media `object-fit: contain`; hidden entirely when there is no advert |
-| Up-next band | x603 to x1877, top 809, height 248 | `border-top: 1px solid var(--fgc-line)`, head row 27px, rows 44px |
+| Match list | 448px wide in the column | the minimal table, 34px rows, between the title and the next-up strip |
+| Next-up strip | 448px wide, `margin-top: auto` | one line: logo, short name, `VS` or the score, and the time |
+| Clock | 448px wide, pinned to the bottom of the column | label Archivo Medium 16px `.22em` uppercase muted with a 6px `--fgc-accent` live dot; value Archivo Black 64px tabular `--fgc-accent` |
+| Advert slot | x603 to x1877, `aspect-ratio: 16 / 9`, vertically centred in the space beside the column | 1px `--fgc-line-strong` border, `--fgc-surface-raised`, media `object-fit: contain`; hidden entirely when there is no advert |
 
 Aperture is one centred stack with `max-width: 1180px`: the mark, the title, a
-hairline, the clock label and value, a hairline and the up-next list as a
+hairline, the clock label and value, a hairline and the large table as a
 centred block. The advert slot is removed from the composition and the advert
 rotation stops, because a card with an empty hole in it is worse than a card
 without one.
 
-Rows are a grid of `116px minmax(0, 1fr) 116px minmax(0, 1fr) 116px` - time,
-home, score, away, stage - with 14px gutters. Team logos are **plain square
-badges**, 24x24 with a 1px `--fgc-line` border, a `--fgc-surface-raised` fill and
-a two-letter monogram fallback; a hexagon on a table row breaks the horizontal
-scan rhythm and the shape rule forbids it. Team names are Archivo SemiBold 24px,
-uppercase in CSS, lowercase in the markup, and they ellipsize. The score is
-Archivo Black 22px tabular - muted `VS` while the match is unplayed, an inverse
+There are two tables, and they are the same table at two sizes. The **minimal
+table** carries the date, the time, the two team logos with their short tags
+and the result; it is what the break screens' column and the board's column
+hold, because a 448px column cannot take a full team name next to a date, a
+logo and a result. The **large table** carries the same cells with the full
+name or the short tag according to `fullNames`, and it is what the board's
+centred card and the break screens' centred card hold. Neither table has a
+stage, a round or a tournament name.
+
+The large table is a grid of `104px 28px minmax(0, 1fr) 64px 28px
+minmax(0, 1fr)` - date and time, home logo, home name, score, away logo, away
+name - with 56px rows. The minimal table is a grid of `64px 20px
+minmax(0, 1fr) 46px 20px minmax(0, 1fr)` with 34px rows: the date and the
+time stacked in the first cell, the home logo, the home name, the score, the
+away logo, the away name. The date and the time stack rather than sit side by
+side, and no separator glyph joins them - a row that needs two facts gives them
+two lines.
+
+Team logos are **plain square badges**, 24x24 with a 1px `--fgc-line` border, a
+`--fgc-surface-raised` fill and a two-letter monogram fallback; a hexagon on a
+table row breaks the horizontal scan rhythm and the shape rule forbids it. The
+image gate accepts `data:image/`, a relative `/assets/` or `/media/` path, and
+an absolute http(s) URL whose path starts with `/assets/` or `/media/` - the
+app's own asset resolver emits absolute URLs in Served mode, which is the
+default, and the overlay may be loaded from a LAN address while the app
+reports loopback, so the origin is not compared. Team names are Archivo
+SemiBold 24px on the large table and 15px on the minimal one, uppercase in
+CSS, lowercase in the markup, and they ellipsize. The score is Archivo Black
+tabular - muted `VS` while the match is unplayed, an inverse
 `--fgc-surface-inverse` plate with `--fgc-text-inverse` ink once it is
 completed - and it is clipped so a long score cannot push into a team column.
+The row time is the board's one orange job: `--fgc-accent` in both
+compositions.
+
 The first row whose `completed` is not true gets a `--fgc-surface-muted`
-background, so the next match is readable at a glance without spending more
-orange.
+background on the board, so the next match is readable at a glance without
+spending more orange. The break screens do not need it: their next-up strip
+already carries that fact.
 
 Team colour appears only as a 3px tick on a row's outer edge - home on the
 left, away on the right - and is removed when the wire carries no colour for
@@ -2371,8 +2409,8 @@ shape.
 |---|---|
 | Empty title | the ending stack is emptied and the screen holds nothing but the mark; the break screens show the title element empty and the clock hidden until a timer frame arrives |
 | No advert | the Spine hides the slot outright instead of leaving an empty 16:9 plate; the Aperture never had one |
-| One row to five rows | the band grows to the rows it holds and the count beside "Up next" states how many |
-| Long team names | the name ellipsizes inside its column; the time, score and stage columns are fixed so a long name cannot move the row |
+| One row to five rows | the list in the column grows to the rows it holds; the board's count states how many |
+| Long team names | the name ellipsizes inside its column; the date, time and score cells are fixed so a long name cannot move the row |
 | Missing logo | the square badge shows a two-letter monogram and the row height does not change |
 | Winner | the score plate swaps to the inverse surface immediately; the row's team name keeps the same face as every other name |
 | Completed | the score shows the final value on the inverse plate |
@@ -2395,7 +2433,11 @@ section 6.4; for these four files they resolve to:
 - The clock value changes text quietly. There is no per-second scale: it was
   noise and it pushed the column's edge.
 - A row animates only when its signature changed (`fgcRowIn`, 320ms, 55ms
-  stagger) and only while the band is visible.
+  stagger) and only while the list is visible.
+- A change of composition mid-broadcast crossfades over 320ms: the frame fades
+  out, the commit happens, the rows and the adverts are rendered in the
+  committed layout and the scene open plays once. Under reduced motion the
+  commit is immediate, so the screen never goes blank.
 - The live dot beside the clock label is the only infinite animation in these
   files (`fgcLiveBreathe`, 4s). The 72-second lattice in the canonical FX block
   is the other.
@@ -2473,6 +2515,11 @@ SemiBold 24px, date and stage Archivo Light 14px, monogram Archivo Medium 12px.
 | `fgcDowntimeBars`, `fgcDowntimePulse`, `fgcDowntimeWash`, `fgcDowntimeFloat` | one scene open and the 4s live dot |
 | `fgcDowntimeProgress` (advert progress line) | removed; the advert frame keeps its hairline |
 | the per-second clock tick | quiet tabular updates |
+| the wide up-next band along the bottom of the frame | the list in the Spine column, the next-up strip under it, and the countdown pinned to the bottom |
+| the `stage` cell in every table | dropped; the wire still carries it |
+| the `·` separator between the date and the time | the date and the time on two lines |
+| the broad team-colour wash on the break screens | the 3px tick on a row's outer edge |
+| the shrink-to-fit on the title | the title wraps at its size |
 | the broad team wash and `applyTeamWashes` | the 3px outer row tick |
 | the winner's orange inner border on the row name | the inverse score plate |
 | the orange rule under the ending text | removed |

@@ -329,8 +329,9 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   "type": "scheduleOverlay",
   "data": {
     "showDate": true,
+    "fullNames": true,
     "matches": [
-      { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "homeLogo": "http://127.0.0.1:3001/assets/<hash>.png", "homeColor": "#ff0000", "stage": "Upper Final", "scoreText": "VS", "winner": "none", "completed": false },
+      { "time": "19:00", "date": "Dec 24", "home": "Alpha", "away": "Beta", "homeAbbr": "ALP", "awayAbbr": "BET", "homeLogo": "http://127.0.0.1:3001/assets/<hash>.png", "homeColor": "#ff0000", "stage": "Upper Final", "scoreText": "VS", "winner": "none", "completed": false },
       { "time": "20:30", "date": "Dec 24", "home": "Gamma", "away": "Delta", "awayLogo": "http://127.0.0.1:3001/assets/<hash>.png", "awayColor": "#00ff00", "scoreText": "2-1", "winner": "home", "completed": true }
     ]
   }
@@ -346,11 +347,22 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   the stored team library whenever a team is attached to the row; a manual row
   can attach stored teams through `homeTeamId` / `awayTeamId` while still keeping
   custom name overrides. Optional fields are omitted when unset.
+- `homeAbbr` and `awayAbbr` carry the team's short tag, the same value the match
+  overlays use when Team abbreviations is on. They are omitted when the team has
+  no tag, so an overlay falls back to the full name.
+- `fullNames` is the operator's choice for the schedule board: `true` shows the
+  full team name, `false` shows the short tag. It has no effect on the minimal
+  table in the break screens, which always uses the short tag.
 - `stage` carries the match title or the tournament round/group name when known.
+  The downtime tables do not show it.
 - `time` and `date` come from the match's scheduled date/time (`YYYY-MM-DDTHH:MM`
   is split into `HH:MM` and a short date such as `Dec 24`), or from a manual row.
+  A bracket or group fixture carries no time or date unless the operator sets one.
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
+- Bracket and group fixtures can be given a time and a date, hidden, and reordered
+  by the operator in the Schedule tab; the projection applies those overrides
+  before the rows are sent.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.
 
 ### 3.9 `downtimeOverlay`
