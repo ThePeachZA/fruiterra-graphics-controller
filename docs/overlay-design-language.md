@@ -304,54 +304,57 @@ it needs a frame for the video, and a screen without one needs to own the
 whole frame.
 
 **THE SPINE.** A narrow column down the left edge, 429px wide inside the 43px
-margin, holds the title at its top and the list of what is next below it, with a
-NEXT-UP band pinned to the column's bottom. Beside it a 16:9 video rectangle is
-much larger than the column, because in this composition the picture is the
-event and the column is the chrome. Below both, a bottom row is split in two:
-the countdown sits under the column, and a full-width strip runs under the
-video.
+margin, holds the title at its top and the list of what is next below it. Beside
+it a 16:9 video rectangle is much larger than the column, because in this
+composition the picture is the event and the column is the chrome. Below both, a
+bottom row is split in two: the countdown sits under the column, and a
+full-width strip runs under the video.
 
 The column reads in one direction, top to bottom: what this screen is (the
-title), what is coming (the list), what is next (the pinned band). The list is
-five cells wide - the home logo, the short tag, the time, the result, the away
-logo - because a 429px column cannot hold a full team name and four facts at
-once; the full names live in the wide table and in the bottom strip. The short
-tag is the team's own abbreviation, and a row with no time shows a blank cell
-rather than a placeholder.
+title), what is coming (the list). The list is four cells wide - the date and
+the label, the home logo, the result, the away logo - because a 429px column
+cannot hold a name and four facts at once, and a logo says who is playing
+faster than a name at that size. The logos flank the result and the two are
+close together. A row with no time shows a blank cell rather than a
+placeholder. The column keeps the height it shares with the video, so the
+space under the list is the open column.
 
 **THE FITTED CARD.** A card's height is its content's height plus its padding.
 Only two boxes in these screens have a fixed height: the Spine column card,
 which aligns with the video beside it, and the bottom row, which aligns with
 the strip under the video. Everything else is fitted, and the content inside
-the Spine column is distributed - the title at the top, the list beneath it,
-the NEXT-UP band at the bottom - so the column never shows a hole. A void in a
-broadcast frame is a hole the eye falls into.
+the Spine column sits at the top with the column open below it. A void in a
+broadcast frame is a hole the eye falls into, but an open column is the
+frame's own shape.
 
 **THE TIGHT MATCH GROUP.** The two teams in any match block - a row, the
-current match strip, the NEXT-UP band - form ONE group: logo, name, score,
-name, logo, set close together with a fixed gap between a name and the score.
-The group is centred in its field, and the date and time are pinned to the far
-right and right-aligned. A field too narrow for a full name takes the short
-tag rather than cutting the name short.
+current match strip - form ONE group: logo, name, score, name, logo, set close
+together with a fixed gap between a name and the score. The group is centred
+in its field. In the wide table the date and time are pinned to the far right
+and right-aligned; in the narrow list the date and the label come first and the
+logos flank the result. A field too narrow for a full name takes the short tag
+rather than cutting the name short.
 
 **THE BOTTOM ROW.** The countdown is its own block under the column, the digits
 alone with the live dot beside them and no label. The strip under the video is
 a square bar - a bar is square and bleeds to the frame edge, a card is rounded
 - and it carries three things: a label block reading `UP NEXT` or `LIVE NOW`
 depending on the match's status, the current match (the two logos, the two
-names and the live score on the inverse chip, read from the `scoreboard`
+short names and the live score on the inverse chip, read from the `scoreboard`
 frame), and the branding section with the tournament logo and the sponsor logo
 in their own tiles under one small letterspaced label.
 
 **THE APERTURE.** Two columns, because a screen with no picture to give the
-frame to should not have a hole in the middle of it. The title, the countdown,
-the current match and the branding share a card on the left, fitted to its
-content; the schedule list shares a column on the
-right, with the heading right-aligned to the column's
-edge. Both columns start on the same top line, and nothing inside the left
-card sits on top of anything else - the title is above the countdown, not
-under it. The void falls below both columns rather than between them. There is
-no video rectangle - the media element is emptied and the
+frame to should not have a hole in the middle of it. The left column is
+TRANSPARENT - no plate, no border, no shadow around it - and carries the
+tournament logo at the full width of the column, drawn large and sitting
+straight onto the frame, with the countdown block under it and the title above
+the digits. The current match and the schedule list share the right column: the
+heading is right-aligned to the column's edge, the current match sits under it,
+and the list of matches runs below that. Both columns start on the same top
+line, and nothing inside the left column sits on top of anything else. The void
+falls below both columns rather than between them. There is no video rectangle
+- the media element is emptied and the
 rotation is stopped. A hexagon outline opens like an iris as the scene opens
 and fades out once it has done its job.
 
@@ -1066,4 +1069,5 @@ it has shipped.
 | 2026-12-28 | A102 cut every schedule down to date and time, logos and names, and the result - no stage, no tournament name - moved the break screens' list into the Spine column with the next match in a footer strip and the countdown pinned to the bottom, and gave the operator a **Full team names** switch, a Complete button in the row card header, conditional row fields, a drag-and-drop organiser that only applies on Save, and bracket overrides. |
 | 2026-12-28 | A103 gave the downtime screens the match overlays' card language - rounded cards with a matching clip path, a raised surface, a hairline border, a floating shadow, the inverse score chip, the inverse logo tile, the header plate and the radius and spacing tokens - replaced the identity hexagon with the operator's own branding logos in the footer's branding section and, on the ending card, the wordmark, moved the current match and the branding into a square footer bar that bleeds to the frame edge, fixed the image gate that was silently dropping every logo, took the label off the countdown, and crossfaded the advert. |
 | 2026-12-28 | A105 measured the four downtime screens in a browser at 1920x1080 and rebuilt them to fit: no stretched cards, one tight match group with the time pinned to the right, the short tag in the narrow list, no placeholder dashes, a fitted Aperture card with the current match moved into it, and an ending card whose text wraps before it shrinks. |
+| 2026-12-28 | A106 redrew the two compositions again from the owner's own sketch: the Aperture's left column is transparent and carries the tournament logo drawn large with the watermark left out, the current match joins the right column, the narrow list reads the date and the label, the home logo, the result and the away logo with no name at all, the next-match band at the bottom of the column is gone, and the bottom strip shows the teams by their short names. |
 | 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |
