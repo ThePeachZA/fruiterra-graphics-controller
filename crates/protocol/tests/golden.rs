@@ -198,6 +198,49 @@ fn ending_overlay_allows_empty_text() {
 }
 
 #[test]
+fn ending_overlay_media_carries_replay_audio_only_with_replays() {
+    let replays = || vec!["/media/ending/final.mp4".to_owned()];
+    let with_sound = serde_json::to_value(fgc_protocol::ending_overlay_with_media(
+        "Thanks for watching!",
+        true,
+        "# Credits\nHost",
+        true,
+        replays(),
+        true,
+    ))
+    .expect("endingOverlay with replays JSON");
+    assert_eq!(with_sound["data"]["showCredits"], true);
+    assert_eq!(with_sound["data"]["credits"], "# Credits\nHost");
+    assert_eq!(with_sound["data"]["showReplays"], true);
+    assert_eq!(with_sound["data"]["replays"][0], "/media/ending/final.mp4");
+    assert_eq!(with_sound["data"]["replayAudio"], true);
+
+    let muted = serde_json::to_value(fgc_protocol::ending_overlay_with_media(
+        "Thanks for watching!",
+        false,
+        "",
+        true,
+        replays(),
+        false,
+    ))
+    .expect("muted endingOverlay JSON");
+    assert_eq!(muted["data"]["replayAudio"], false);
+    assert!(muted["data"].get("credits").is_none());
+
+    let no_replays = serde_json::to_value(fgc_protocol::ending_overlay_with_media(
+        "Thanks for watching!",
+        false,
+        "",
+        true,
+        Vec::new(),
+        false,
+    ))
+    .expect("endingOverlay without playable replays JSON");
+    assert!(no_replays["data"].get("replays").is_none());
+    assert!(no_replays["data"].get("replayAudio").is_none());
+}
+
+#[test]
 fn schedule_overlay_message() {
     let settings = ScheduleSettings {
         show_date: true,

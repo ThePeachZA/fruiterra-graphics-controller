@@ -64,6 +64,7 @@ pub fn OverlayView() -> Element {
     let ending_credits = settings.display.ending_credits.clone();
     let ending_show_replays = settings.display.ending_show_replays;
     let ending_replay_source = settings.display.ending_replay_source.clone();
+    let ending_replay_audio = settings.display.ending_replay_audio;
     let starting_screen = settings.display.downtime.starting.clone();
     let intermission_screen = settings.display.downtime.intermission.clone();
     let use_tournament_heading = settings.display.use_tournament_heading;
@@ -358,6 +359,19 @@ pub fn OverlayView() -> Element {
                                 state.settings.display.ending_replay_source = value;
                             });
                         },
+                    }
+                }
+                ToggleRow {
+                    title: "Replay sound".to_owned(),
+                    hint: Some("Plays replay videos with their sound. The last choice is saved with your settings.".to_owned()),
+                    Switch {
+                        checked: ending_replay_audio,
+                        aria_label: "Play ending replay audio",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.ending_replay_audio = checked;
+                            });
+                        }
                     }
                 }
             }

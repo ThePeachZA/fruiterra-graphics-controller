@@ -370,6 +370,7 @@ pub fn fixture_state() -> AppState {
                 ending_credits: String::new(),
                 ending_show_replays: false,
                 ending_replay_source: String::new(),
+                ending_replay_audio: true,
             },
             timer: TimerSettings {
                 mode: fgc_core::TimerMode::CountUp,

@@ -134,63 +134,6 @@
       display: none !important;
     }
 
-    .broadcast__datum {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: var(--fgc-line-strong);
-      transform-origin: left center;
-      animation: lineDrawX 720ms var(--fgc-ease-out) both;
-    }
-
-    .broadcast__datum--top {
-      top: 0;
-    }
-
-    .broadcast__datum--bottom {
-      bottom: 0;
-      animation-delay: 90ms;
-    }
-
-    .broadcast__corner {
-      position: absolute;
-      z-index: 2;
-      width: 10px;
-      height: 10px;
-      border-color: var(--fgc-line-strong);
-      border-style: solid;
-      border-width: 0;
-    }
-
-    .broadcast__corner--tl {
-      top: 0;
-      left: 0;
-      border-top-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .broadcast__corner--tr {
-      top: 0;
-      right: 0;
-      border-top-width: 1px;
-      border-right-width: 1px;
-    }
-
-    .broadcast__corner--bl {
-      bottom: 0;
-      left: 0;
-      border-bottom-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .broadcast__corner--br {
-      right: 0;
-      bottom: 0;
-      border-right-width: 1px;
-      border-bottom-width: 1px;
-    }
-
     .broadcast__spine-line {
       position: absolute;
       top: 0;
@@ -288,26 +231,25 @@
       position: relative;
       min-width: 0;
       min-height: 0;
-      margin-left: 72px;
+      margin-left: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .schedule-panel {
-      width: min(100%, 1180px);
+      width: min(100%, 1200px);
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 24px;
       animation: wipeIn 520ms var(--fgc-ease-out) 160ms both;
     }
 
     .schedule-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 0 4px;
+      justify-content: center;
+      text-align: center;
     }
 
     .main-eyebrow {
@@ -323,22 +265,8 @@
       text-overflow: ellipsis;
     }
 
-    .schedule-count {
-      flex: 0 0 auto;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', sans-serif;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.18em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
     .schedule-table {
       position: relative;
-      border-top: 1px solid var(--fgc-line-strong);
-      border-bottom: 1px solid var(--fgc-line-strong);
     }
 
     .schedule-table--empty {
@@ -353,11 +281,10 @@
 
     .schedule-row {
       display: grid;
-      grid-template-columns: 118px 1px minmax(0, 1fr) 64px minmax(0, 1fr) 1px minmax(138px, 210px);
-      align-items: center;
-      column-gap: 22px;
-      height: 104px;
-      padding: 0 4px;
+      grid-template-columns: 112px 1px minmax(0, 1fr) 60px minmax(0, 1fr) 1px 184px;
+      align-items: stretch;
+      column-gap: 0;
+      height: 96px;
       animation: wipeIn 440ms var(--fgc-ease-out) both;
     }
 
@@ -369,13 +296,15 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
+      align-self: center;
       gap: 6px;
+      padding-right: 22px;
     }
 
     .schedule-time {
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 26px;
+      font-size: 25px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.015em;
       line-height: 1;
@@ -404,10 +333,8 @@
 
     .schedule-tick {
       width: 1px;
-      height: 56px;
-      background: var(--fgc-line-strong);
-      transform-origin: center top;
-      animation: lineDrawY 560ms var(--fgc-ease-out) both;
+      height: 100%;
+      background: var(--fgc-line);
     }
 
     .schedule-team {
@@ -415,6 +342,7 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      padding: 0 24px;
     }
 
     .schedule-team--home {
@@ -431,7 +359,7 @@
       min-width: 0;
       color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 30px;
+      font-size: 28px;
       letter-spacing: 0.01em;
       line-height: 1;
       text-transform: uppercase;
@@ -446,17 +374,18 @@
 
     .schedule-logo {
       flex: 0 0 auto;
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px;
+      padding: 5px;
       overflow: hidden;
-      border: 1px solid var(--fgc-line-strong);
+      border: 1px solid var(--fgc-line);
+      border-radius: var(--fgc-radius-sm);
       color: var(--fgc-text-muted);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 13px;
+      font-size: 12px;
       letter-spacing: 0.04em;
       line-height: 1;
       text-transform: uppercase;
@@ -475,7 +404,7 @@
       justify-content: center;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 22px;
+      font-size: 20px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
       line-height: 1;
@@ -490,13 +419,15 @@
 
     .schedule-stage {
       min-width: 0;
+      align-self: center;
+      padding-left: 22px;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', sans-serif;
       font-size: 13px;
       letter-spacing: 0.16em;
       line-height: 1.25;
       text-transform: uppercase;
-      text-align: right;
+      text-align: left;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -527,14 +458,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .broadcast__datum,
       .broadcast__spine-line,
       .broadcast__index,
       .spine-header,
       .spine-label,
       .schedule-panel,
-      .schedule-row,
-      .schedule-tick {
+      .schedule-row {
         animation: none;
       }
     }
@@ -656,12 +585,6 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <main class="broadcast broadcast--hidden" id="broadcast" data-slot="schedule">
-    <div class="broadcast__datum broadcast__datum--top" aria-hidden="true"></div>
-    <div class="broadcast__datum broadcast__datum--bottom" aria-hidden="true"></div>
-    <span class="broadcast__corner broadcast__corner--tl" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--tr" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--bl" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--br" aria-hidden="true"></span>
     <div class="broadcast__spine-line" aria-hidden="true"></div>
     <div class="broadcast__index" aria-hidden="true"></div>
 
@@ -675,9 +598,8 @@
 
       <section class="main-stage" aria-label="Upcoming matches">
         <div class="schedule-panel">
-          <header class="schedule-head">
-            <span class="main-eyebrow" id="schedule-heading">Schedule</span>
-            <span class="schedule-count" id="schedule-count">00 / 05</span>
+          <header class="schedule-head is-hidden" id="schedule-head">
+            <span class="main-eyebrow" id="schedule-heading"></span>
           </header>
           <div class="schedule-table schedule-table--empty" id="schedule-table">
             <div class="schedule-list" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
@@ -693,12 +615,11 @@
 
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('broadcast');
+      const head = document.getElementById('schedule-head');
       const heading = document.getElementById('schedule-heading');
-      const count = document.getElementById('schedule-count');
       const table = document.getElementById('schedule-table');
       const list = document.getElementById('schedule-list');
 
-      const DEFAULT_HEADING = 'Schedule';
       const MAX_ROWS = 5;
 
       let chromeHeading = '';
@@ -778,8 +699,8 @@
       }
 
       function renderHeading() {
-        const next = chromeHeading || DEFAULT_HEADING;
-        heading.textContent = next;
+        heading.textContent = chromeHeading;
+        head.classList.toggle('is-hidden', !chromeHeading);
       }
 
       function renderChrome(data) {
@@ -882,8 +803,6 @@
         const nodes = entries.map(createRow);
         list.replaceChildren(...nodes);
         table.classList.toggle('schedule-table--empty', nodes.length === 0);
-        const total = String(entries.length).padStart(2, '0');
-        count.textContent = `${total} / ${String(MAX_ROWS).padStart(2, '0')}`;
       }
 
       // === OVERLAY THEME ===

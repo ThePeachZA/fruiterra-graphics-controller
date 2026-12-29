@@ -718,6 +718,7 @@ pub fn ending_overlay_with_media(
     credits: &str,
     show_replays: bool,
     replays: Vec<String>,
+    replay_audio: bool,
 ) -> Message<EndingOverlayDto> {
     let credits_enabled = show_credits && !credits.trim().is_empty();
     let replays_enabled = show_replays && !replays.is_empty();
@@ -733,6 +734,7 @@ pub fn ending_overlay_with_media(
             },
             show_replays: replays_enabled,
             replays: if replays_enabled { replays } else { Vec::new() },
+            replay_audio: replays_enabled.then_some(replay_audio),
         },
     )
 }

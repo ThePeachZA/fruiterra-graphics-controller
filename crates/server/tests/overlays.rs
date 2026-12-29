@@ -2519,6 +2519,22 @@ fn downtime_overlays_are_minimal_animated_and_reduced_motion_safe() {
             !text.contains("transition: all"),
             "{file} should not use blanket paint-heavy transitions"
         );
+        if matches!(file, "starting.html" | "intermission.html") {
+            assert!(
+                !text.contains("function prefersReducedMotion()"),
+                "{file} should leave reduced-motion handling to the shared canonical block"
+            );
+            assert!(
+                !text.contains("advertProgress") && !text.contains("advert-progress"),
+                "{file} should not draw an advert progress bar"
+            );
+            assert_eq!(
+                text.matches("@media (prefers-reduced-motion: reduce)")
+                    .count(),
+                1,
+                "{file} should keep only the shared canonical reduced-motion rules"
+            );
+        }
     }
 }
 
@@ -2800,9 +2816,15 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
         let mount = function_body(&text, "mountAdvert");
         assert!(
             mount.contains("const media = makeMedia(candidates);")
-                && mount.contains("if (!crossfade || !previous || prefersReducedMotion())")
-                && mount.contains("setTimeout(() => previous.remove(), 240);"),
-            "{file} should keep the advert crossfade and the instant swap under reduced motion"
+                && mount.contains("window.clearTimeout(advertSwapTimer);")
+                && mount.contains("if (!fade || !previous)")
+                && mount.contains("previous.classList.add('media-stage__media--out');")
+                && mount.contains("advertSwapTimer = window.setTimeout(() => {")
+                && mount.contains("media.classList.add('media-stage__media--in');")
+                && mount.contains("advertSlot.replaceChildren(media);")
+                && mount.contains("}, 240);")
+                && !mount.contains("prefersReducedMotion"),
+            "{file} should fade one advert fully out before mounting and fading in the next"
         );
     }
 }

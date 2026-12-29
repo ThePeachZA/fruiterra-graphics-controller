@@ -95,6 +95,9 @@ pub struct EndingOverlayDto {
     /// Resolved replay video URLs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replays: Vec<String>,
+    /// Whether replay videos play their audio; absent keeps the overlay default on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay_audio: Option<bool>,
 }
 
 impl EndingOverlayDto {
@@ -107,6 +110,7 @@ impl EndingOverlayDto {
             credits: String::new(),
             show_replays: false,
             replays: Vec::new(),
+            replay_audio: None,
         }
     }
 }

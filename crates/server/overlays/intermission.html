@@ -138,63 +138,6 @@
       display: none !important;
     }
 
-    .broadcast__datum {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: var(--fgc-line-strong);
-      transform-origin: left center;
-      animation: lineDrawX 720ms var(--fgc-ease-out) both;
-    }
-
-    .broadcast__datum--top {
-      top: 0;
-    }
-
-    .broadcast__datum--bottom {
-      bottom: 0;
-      animation-delay: 90ms;
-    }
-
-    .broadcast__corner {
-      position: absolute;
-      z-index: 2;
-      width: 10px;
-      height: 10px;
-      border-color: var(--fgc-line-strong);
-      border-style: solid;
-      border-width: 0;
-    }
-
-    .broadcast__corner--tl {
-      top: 0;
-      left: 0;
-      border-top-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .broadcast__corner--tr {
-      top: 0;
-      right: 0;
-      border-top-width: 1px;
-      border-right-width: 1px;
-    }
-
-    .broadcast__corner--bl {
-      bottom: 0;
-      left: 0;
-      border-bottom-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .broadcast__corner--br {
-      right: 0;
-      bottom: 0;
-      border-right-width: 1px;
-      border-bottom-width: 1px;
-    }
-
     .broadcast__spine-line {
       position: absolute;
       top: 0;
@@ -281,6 +224,7 @@
     .spine-meta,
     .main-eyebrow {
       min-width: 0;
+      margin-bottom: 18px;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', sans-serif;
       font-size: 13px;
@@ -292,12 +236,21 @@
       text-overflow: ellipsis;
     }
 
+    .spine-meta:empty,
+    .main-eyebrow:empty {
+      display: none;
+    }
+
     .spine-meta {
       display: none;
     }
 
     .broadcast[data-adverts="on"] .spine-meta {
       display: block;
+    }
+
+    .broadcast[data-adverts="on"] .spine-meta:empty {
+      display: none;
     }
 
     .spine-lockup {
@@ -344,20 +297,8 @@
       text-align: center;
     }
 
-    .lockup-rule {
-      flex: 0 0 auto;
-      width: 96px;
-      height: 1px;
-      margin: 30px 0;
-      background: var(--fgc-line-strong);
-      transform-origin: left center;
-      animation: lineDrawX 560ms var(--fgc-ease-out) 260ms both;
-    }
-
-    .main-lockup .lockup-rule {
-      width: 160px;
-      margin: 34px auto;
-      transform-origin: center;
+    .spine-lockup .countdown {
+      margin-top: 28px;
     }
 
     .countdown {
@@ -411,14 +352,10 @@
       display: none;
     }
 
-    .main-eyebrow {
-      max-width: 100%;
-      margin-bottom: 26px;
-    }
-
     .main-lockup .countdown {
       align-items: center;
       gap: 16px;
+      margin-top: 28px;
     }
 
     .main-lockup .countdown__clock {
@@ -471,62 +408,6 @@
 
     .media-stage__media--out {
       animation: advertOut 240ms var(--fgc-ease-out) both;
-    }
-
-    .media-corner {
-      position: absolute;
-      z-index: 3;
-      width: 10px;
-      height: 10px;
-      border-color: var(--fgc-text-muted);
-      border-style: solid;
-      border-width: 0;
-      pointer-events: none;
-    }
-
-    .media-corner--tl {
-      top: 5px;
-      left: 5px;
-      border-top-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .media-corner--tr {
-      top: 5px;
-      right: 5px;
-      border-top-width: 1px;
-      border-right-width: 1px;
-    }
-
-    .media-corner--bl {
-      bottom: 5px;
-      left: 5px;
-      border-bottom-width: 1px;
-      border-left-width: 1px;
-    }
-
-    .media-corner--br {
-      right: 5px;
-      bottom: 5px;
-      border-right-width: 1px;
-      border-bottom-width: 1px;
-    }
-
-    .advert-progress {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 4;
-      height: 2px;
-      background: var(--fgc-text-muted);
-      opacity: 0.72;
-      transform: scaleX(0);
-      transform-origin: left center;
-    }
-
-    .advert-progress--run {
-      animation: advertProgress 15000ms linear both;
     }
 
     .match-ticker {
@@ -726,11 +607,6 @@
       to { opacity: 0; }
     }
 
-    @keyframes advertProgress {
-      from { transform: scaleX(0); }
-      to { transform: scaleX(1); }
-    }
-
     @keyframes tickerStepOut {
       from { opacity: 1; transform: translate3d(0, 0, 0); }
       to { opacity: 0; transform: translate3d(0, -10px, 0); }
@@ -741,30 +617,6 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .broadcast__datum,
-      .broadcast__spine-line,
-      .broadcast__index,
-      .spine-header,
-      .spine-lockup,
-      .main-lockup,
-      .advert-wrap,
-      .lockup-rule,
-      .match-ticker,
-      .match-ticker__tick,
-      .media-stage__media--in,
-      .media-stage__media--out,
-      .advert-progress--run,
-      .ticker-match--in,
-      .ticker-match--out,
-      .title-wipe {
-        animation: none;
-      }
-
-      .advert-progress--run {
-        transform: scaleX(1);
-      }
-    }
   </style>
 <!-- === FGC CANONICAL FX START === -->
   <style>
@@ -883,12 +735,6 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <main class="broadcast broadcast--hidden" id="broadcast" data-slot="intermission" data-adverts="off" data-ticker="off">
-    <div class="broadcast__datum broadcast__datum--top" aria-hidden="true"></div>
-    <div class="broadcast__datum broadcast__datum--bottom" aria-hidden="true"></div>
-    <span class="broadcast__corner broadcast__corner--tl" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--tr" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--bl" aria-hidden="true"></span>
-    <span class="broadcast__corner broadcast__corner--br" aria-hidden="true"></span>
     <div class="broadcast__spine-line" aria-hidden="true"></div>
     <div class="broadcast__index" aria-hidden="true"></div>
 
@@ -896,11 +742,10 @@
       <section class="spine-column" aria-label="Broadcast information">
         <header class="spine-header">
           <span class="brand-mark" aria-hidden="true"></span>
-          <span class="spine-meta" id="spine-meta">FRUITERRA</span>
         </header>
         <div class="spine-lockup">
+          <div class="spine-meta" id="spine-meta"></div>
           <h1 class="spine-title" id="spine-title"></h1>
-          <div class="lockup-rule" aria-hidden="true"></div>
           <div class="countdown is-hidden" id="spine-countdown">
             <div class="countdown__label" data-countdown-label></div>
             <div class="countdown__clock" data-clock role="timer" aria-live="off">00:00</div>
@@ -910,9 +755,8 @@
 
       <section class="main-stage" aria-label="Downtime stage">
         <div class="main-lockup">
-          <div class="main-eyebrow" data-main-eyebrow>FRUITERRA</div>
+          <div class="main-eyebrow" data-main-eyebrow></div>
           <h1 class="main-title" id="main-title"></h1>
-          <div class="lockup-rule" aria-hidden="true"></div>
           <div class="countdown is-hidden" id="main-countdown">
             <div class="countdown__label" data-countdown-label></div>
             <div class="countdown__clock" data-clock role="timer" aria-live="off">00:00</div>
@@ -921,11 +765,6 @@
         <div class="advert-wrap">
           <div class="media-stage" id="advert-stage">
             <div class="media-stage__slot" id="advert-slot"></div>
-            <span class="media-corner media-corner--tl" aria-hidden="true"></span>
-            <span class="media-corner media-corner--tr" aria-hidden="true"></span>
-            <span class="media-corner media-corner--bl" aria-hidden="true"></span>
-            <span class="media-corner media-corner--br" aria-hidden="true"></span>
-            <div class="advert-progress" id="advert-progress" aria-hidden="true"></div>
           </div>
         </div>
       </section>
@@ -954,7 +793,6 @@
       const countdownLabels = Array.from(document.querySelectorAll('[data-countdown-label]'));
       const clocks = Array.from(document.querySelectorAll('[data-clock]'));
       const advertSlot = document.getElementById('advert-slot');
-      const advertProgress = document.getElementById('advert-progress');
       const ticker = document.getElementById('match-ticker');
       const tickerViewport = document.getElementById('ticker-viewport');
       const tickerIndex = document.getElementById('ticker-index');
@@ -979,6 +817,7 @@
       let timerSettings = {};
       let lastTimerText = '';
       let advertTimer = null;
+      let advertSwapTimer = null;
       let advertSignature = null;
       let advertList = [];
       let advertIndex = 0;
@@ -989,10 +828,6 @@
       let tickerPosition = 0;
       let overlayVisible = true;
       let titleWipeTimer = 0;
-
-      function prefersReducedMotion() {
-        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      }
 
       function textValue(value) {
         return typeof value === 'string' ? value.trim() : '';
@@ -1097,7 +932,6 @@
       }
 
       function replayTitleWipe() {
-        if (prefersReducedMotion()) return;
         window.clearTimeout(titleWipeTimer);
         [spineTitle, mainTitle].forEach((element) => {
           element.classList.remove('title-wipe');
@@ -1112,9 +946,8 @@
       }
 
       function renderText() {
-        const meta = chromeHeading || 'FRUITERRA';
-        spineMeta.textContent = meta;
-        mainEyebrow.textContent = meta;
+        spineMeta.textContent = chromeHeading;
+        mainEyebrow.textContent = chromeHeading;
         spineTitle.textContent = screenTitle;
         mainTitle.textContent = screenTitle;
         fitHeadlines();
@@ -1156,30 +989,33 @@
         return media;
       }
 
-      function mountAdvert(candidates, crossfade) {
+      function mountAdvert(candidates, fade) {
         const media = makeMedia(candidates);
         const previous = advertSlot.querySelector('.media-stage__media');
-        if (!crossfade || !previous || prefersReducedMotion()) {
+        window.clearTimeout(advertSwapTimer);
+        advertSwapTimer = null;
+        if (!fade || !previous) {
           advertSlot.replaceChildren(media);
           return;
         }
-        media.classList.add('media-stage__media--in');
         previous.classList.remove('media-stage__media--in');
         previous.classList.add('media-stage__media--out');
-        setTimeout(() => previous.remove(), 240);
-        advertSlot.appendChild(media);
-      }
-
-      function restartProgress() {
-        advertProgress.classList.remove('advert-progress--run');
-        void advertProgress.offsetWidth;
-        advertProgress.classList.add('advert-progress--run');
+        advertSwapTimer = window.setTimeout(() => {
+          advertSwapTimer = null;
+          if (!previous.isConnected) return;
+          media.classList.add('media-stage__media--in');
+          advertSlot.replaceChildren(media);
+        }, 240);
       }
 
       function stopAdverts() {
         if (advertTimer !== null) {
           clearInterval(advertTimer);
           advertTimer = null;
+        }
+        if (advertSwapTimer !== null) {
+          window.clearTimeout(advertSwapTimer);
+          advertSwapTimer = null;
         }
       }
 
@@ -1201,17 +1037,14 @@
         advertIndex = 0;
         if (!visible) {
           advertSlot.replaceChildren();
-          advertProgress.classList.remove('advert-progress--run');
           fitHeadlines();
           return;
         }
         mountAdvert(list[0], false);
-        restartProgress();
         advertTimer = setInterval(() => {
           if (!advertList.length) return;
           advertIndex = (advertIndex + 1) % advertList.length;
           if (advertList.length > 1) mountAdvert(advertList[advertIndex], true);
-          restartProgress();
         }, ROTATION_MS);
         fitHeadlines();
       }
@@ -1291,7 +1124,7 @@
           return;
         }
         const match = createTickerMatch(entry);
-        if (animate && !prefersReducedMotion()) match.classList.add('ticker-match--in');
+        if (animate) match.classList.add('ticker-match--in');
         tickerViewport.replaceChildren(match);
         updateTickerIndex();
       }
@@ -1310,7 +1143,7 @@
       function stepTicker() {
         if (tickerItems.length < 2 || tickerWipeTimer !== null) return;
         const current = tickerViewport.querySelector('.ticker-match');
-        if (!current || prefersReducedMotion()) {
+        if (!current) {
           tickerPosition = (tickerPosition + 1) % tickerItems.length;
           mountTickerMatch(false);
           return;

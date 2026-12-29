@@ -1339,6 +1339,9 @@ pub struct DisplaySettings {
     /// Local folder path, local video file path, or http(s) URL for replays.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub ending_replay_source: String,
+    /// Whether replay videos play their audio.
+    #[serde(default = "default_true")]
+    pub ending_replay_audio: bool,
     /// Upcoming matches shown by the schedule overlay.
     #[serde(default)]
     pub schedule: ScheduleSettings,
@@ -1365,6 +1368,7 @@ impl Default for DisplaySettings {
             ending_credits: String::new(),
             ending_show_replays: false,
             ending_replay_source: String::new(),
+            ending_replay_audio: true,
             schedule: ScheduleSettings::default(),
             downtime: DowntimeSettings::default(),
         }

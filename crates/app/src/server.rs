@@ -930,6 +930,7 @@ pub fn project_outbound(
             &display.ending_credits,
             display.ending_show_replays,
             resolve_replays(&display.ending_replay_source, "ending", base_url),
+            display.ending_replay_audio,
         )),
     );
     push(
