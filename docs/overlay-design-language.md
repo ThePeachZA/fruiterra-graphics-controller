@@ -837,8 +837,10 @@ All four downtime screens now share one **Left Spine** broadcast frame
 (2026-12-29, superseding the Spine / Aperture pair): a vertical hairline at a
 fixed spine column holds the hexagon mark, the vertical section label and an
 orange position tick; content anchors to the right and no sponsor strip is
-drawn. The canonical FX block, Night Broadcast tokens, five Archivo faces and
-compositor-only motion contracts are unchanged.
+drawn. A follow-up cleanup removed the extra datum rules, corner marks and
+media corner brackets from all four screens so the spine, advert stage, title,
+clock and ticker carry the composition. The canonical FX block, Night Broadcast
+tokens, five Archivo faces and compositor-only motion contracts are unchanged.
 
 | Overlay | What it shows | Its one job |
 |---|---|---|
@@ -848,13 +850,17 @@ compositor-only motion contracts are unchanged.
 | `intermission.html` | same as starting, with its own title, slot and console label | hold through a break |
 
 The ending screen shows the operator's ending text by default, or scrolls pure
-Markdown credits upward and then reveals the ending text. A 16:9 replay stage
-sits on the right when replays are on, playing one video or cycling a folder
-of `.mp4`/`.webm` clips. Credits and replays arrive in `endingOverlay`.
+Markdown credits upward and then reveals the ending text. Credits render large,
+centred and keep the editor's line breaks; the closing text is centred too,
+including beside a replay. A 16:9 replay stage sits on the right when replays
+are on, playing one video or cycling a folder of `.mp4`/`.webm` clips, with a
+saved **Replay sound** switch carried as `replayAudio`. Credits and replays
+arrive in `endingOverlay`.
 
-The schedule table is centred at about 1200px wide with vertical tick
-dividers after the time and before the stage column. Team logos sit in equal
-46px hairline frames. Rows come from one chosen source: Auto bracket builds
+The schedule table is centred at about 1200px wide with full-height vertical
+tick dividers after the time and before the stage column, tighter cell padding
+and no outer top/bottom rule. Team logos sit in equal 44px light hairline
+frames with a small radius. Rows come from one chosen source: Auto bracket builds
 from the selected tournaments' winners, losers, grand finals and group
 matches with upcoming rows first and the operator's custom order next; Manual
 uses only hand-entered rows. The Match Controller's current match and the
@@ -864,7 +870,9 @@ The two break screens show a big framed advert stage when adverts are on,
 with a compact title and countdown above a stepped ticker that holds each
 match for five seconds. With adverts off, the title and countdown sit
 compactly on the spine. The countdown stays neutral and orange remains
-restrained to the spine position tick.
+restrained to the spine position tick. One advert fades fully out before the
+next fades in, with no overlap and no progress bar; the two break screens have
+no custom reduced-motion handling beyond the shared canonical FX block.
 
 The operator side lives in the Schedule and Overlay tabs. **Auto bracket
 schedule** toggles the source and exposes tournament selection (empty selects
@@ -874,11 +882,14 @@ fields, save-applied drag reordering and Bracket schedule override panel.
 tournament supplies its own name automatically; otherwise custom combined text,
 then the picked tournament, then the first Auto tournament, then a sole
 tournament. **Stream ending** holds the ending text, credits Markdown switch,
-replays switch and local-or-remote replay source. Sponsor controls were removed.
+replays switch, local-or-remote replay source and saved **Replay sound** switch.
+Sponsor controls were removed.
 
 Every one of these screens carries the same set of states: empty, one row,
 five rows, a long team name, a missing logo, a completed match, a winner, a
-light theme, opaque and transparent backgrounds, and reduced motion.
+light theme and opaque and transparent backgrounds. Ending and schedule also
+carry reduced motion; the break screens deliberately keep their motion and rely
+only on the canonical FX block's reduced-motion freeze.
 
 ## 10. Broadcast safety and accessibility
 
@@ -1072,4 +1083,5 @@ it has shipped.
 | 2026-12-28 | A106 redrew the two compositions again from the owner's own sketch: the Aperture's left column is transparent and carries the tournament logo drawn large with the watermark left out, the current match joins the right column, the narrow list reads the date and the label, the home logo, the result and the away logo with no name at all, the next-match band at the bottom of the column is gone, and the bottom strip shows the teams by their short names. |
 | 2026-12-28 | A107 retired the card kit. The rounded card with the drop shadow is gone from the four downtime screens; the structure is solid plates, hairline rules and type; the frame is treated as a poster that spans 1920x1080 with one hero (the tournament logo, big, at the top of the left column); the type carries the personality (names 32px, the countdown 96-128px, the heading 56px, the times 28px, the labels 11-13px); and the ending screen lost its card altogether. |
 | 2026-12-29 | A108 rebuilt all four downtime screens as one Left Spine package: shared vertical spine with hexagon mark and section label, big framed advert stage with compact title/clock on the break screens, a stepped 5s match ticker, a tight centred hairline schedule table, Markdown credits scrolling into the closing text with a side-by-side replay stage, Auto/Manual schedule source with tournament selection, follow-tournament heading with custom combined text, and complete removal of sponsor controls and strips from the app, protocol and overlays. |
+| 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. |
 | 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

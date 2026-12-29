@@ -95,12 +95,14 @@ The ending overlay shows the text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
 auto-overlay switcher on key `0`. **Show credits** scrolls a block of pure
 Markdown (headings, lists, bold, italic, inline code, quotes and `---` rules)
-upward and then shows the ending text. With credits off or empty, the ending
-text appears straight away. **Play replays** adds a 16:9 replay stage on the
-right, playing a single video or cycling a folder of `.mp4`/`.webm` clips, a
-single local video file, or an http(s) video URL. Credits scroll on the left
-and the replays play beside them; when credits finish the closing text sits
-beside the replay stage.
+upward and then shows the ending text. Credits are large, centred and keep the
+line breaks typed in the editor. With credits off or empty, the ending text
+appears straight away. **Play replays** adds a 16:9 replay stage on the right,
+playing a single video or cycling a folder of `.mp4`/`.webm` clips, a single
+local video file, or an http(s) video URL. Credits scroll centred on the left
+and the replays play beside them; when credits finish the centred closing text
+sits beside the replay stage. **Replay sound** switches replay audio on or off
+and the last choice is saved with your settings.
 
 The schedule overlay shows up to five matches from one source chosen in the
 **Schedule** tab. Turn **Auto bracket schedule** on to fill the board from the
@@ -108,8 +110,8 @@ selected tournaments' brackets and group fixtures (upcoming matches first,
 then your custom order), or leave it off to show only the manual rows. The
 Match Controller's current match and the saved match library are never pulled.
 Each row shows the time and optional date, both team names with logos in
-equal hairline frames, the score or `VS`, and the stage or round on the right,
-separated by vertical ticks and a centred table roughly 1200px wide.
+light hairline frames, the score or `VS`, and the stage or round on the right,
+separated by full-height vertical ticks in a centred table roughly 1200px wide.
 
 The **Schedule** tab builds that board. **Show dates** adds the date to each
 row, and **Full team names** chooses between the full team name and the short
@@ -128,15 +130,18 @@ or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL. With
 no adverts the title and countdown sit compactly on the left spine; with adverts
 on, the big advert stage dominates and a compact title and countdown sit above
 the match ticker, which holds each of the next matches for about five seconds
-before stepping to the next. A local folder is served only by this machine's
-overlay server; a remote OBS machine needs an http(s) URL.
+before stepping to the next. Adverts fade fully out one at a time and the next
+fades in with no overlap and no progress bar. A local folder is served only by
+this machine's overlay server; a remote OBS machine needs an http(s) URL.
 
 **Screen heading** lets the four screens follow a tournament heading. In Auto
 mode with exactly one tournament selected, that tournament's name is used
 automatically. Otherwise the combined / custom heading text wins, then the
 explicitly picked tournament, then the first Auto tournament, then the sole
-tournament. Line draws, wipes, the stepped match ticker and credits scrolling
-are compositor-only and switch off under reduced motion.
+tournament. Line draws, wipes and credits scrolling are compositor-only; the
+ending and schedule screens freeze their motion under reduced motion. The two
+break screens always play their reveals, stepped ticker and clean advert fade,
+while the shared background FX still freezes under reduced motion.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque
 background** switch alongside the match overlays: opaque paints the theme plate
