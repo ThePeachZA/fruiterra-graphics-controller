@@ -212,17 +212,30 @@ async fn media(
     let Ok(root_canonical) = tokio::fs::canonicalize(&root).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let path = root_canonical.join(&file);
-    let Ok(path_canonical) = tokio::fs::canonicalize(&path).await else {
+    let Ok(metadata) = tokio::fs::metadata(&root_canonical).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if !path_canonical.starts_with(&root_canonical)
-        || !tokio::fs::metadata(&path_canonical)
-            .await
-            .is_ok_and(|meta| meta.is_file())
-    {
-        return StatusCode::BAD_REQUEST.into_response();
-    }
+    let path_canonical = if metadata.is_file() {
+        if root_canonical.file_name().and_then(|name| name.to_str()) != Some(file.as_str()) {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        root_canonical
+    } else if metadata.is_dir() {
+        let path = root_canonical.join(&file);
+        let Ok(path_canonical) = tokio::fs::canonicalize(&path).await else {
+            return StatusCode::NOT_FOUND.into_response();
+        };
+        if !path_canonical.starts_with(&root_canonical)
+            || !tokio::fs::metadata(&path_canonical)
+                .await
+                .is_ok_and(|meta| meta.is_file())
+        {
+            return StatusCode::BAD_REQUEST.into_response();
+        }
+        path_canonical
+    } else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
 
     let Ok(bytes) = tokio::fs::read(&path_canonical).await else {
         return StatusCode::NOT_FOUND.into_response();

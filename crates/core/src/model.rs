@@ -1324,10 +1324,21 @@ pub struct DisplaySettings {
     /// The tournament whose name is used as the heading.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heading_tournament_id: Option<TournamentId>,
-    /// Partner logos shown in the sponsor strip at the bottom of the downtime
-    /// screens.
+    /// Combined heading text when multiple tournaments are selected.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub heading_custom_text: String,
+    /// Whether the ending screen shows the credits block.
+    #[serde(default = "default_true")]
+    pub ending_show_credits: bool,
+    /// Pure Markdown credits text shown by the ending overlay.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ending_credits: String,
+    /// Whether the ending screen shows replay videos.
     #[serde(default)]
-    pub sponsors: Vec<Sponsor>,
+    pub ending_show_replays: bool,
+    /// Local folder path, local video file path, or http(s) URL for replays.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ending_replay_source: String,
     /// Upcoming matches shown by the schedule overlay.
     #[serde(default)]
     pub schedule: ScheduleSettings,
@@ -1349,26 +1360,15 @@ impl Default for DisplaySettings {
             ending_text: default_ending_text(),
             use_tournament_heading: false,
             heading_tournament_id: None,
-            sponsors: Vec::new(),
+            heading_custom_text: String::new(),
+            ending_show_credits: true,
+            ending_credits: String::new(),
+            ending_show_replays: false,
+            ending_replay_source: String::new(),
             schedule: ScheduleSettings::default(),
             downtime: DowntimeSettings::default(),
         }
     }
-}
-
-/// Largest number of partner logos the sponsor strip shows.
-pub const MAX_SPONSORS: usize = 5;
-
-/// One partner logo in the sponsor strip.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Sponsor {
-    /// Partner name, used when the logo has no readable wordmark.
-    #[serde(default)]
-    pub name: String,
-    /// Partner logo asset.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub logo: Option<AssetId>,
 }
 
 /// Winner marker for a completed schedule match.
@@ -1451,6 +1451,12 @@ pub struct ScheduleSettings {
     /// Per-fixture overrides for bracket rows shown on the schedule board.
     #[serde(default)]
     pub bracket_overrides: Vec<ScheduleOverride>,
+    /// Schedule source: `false` = Manual mode, `true` = Auto / Bracket mode.
+    #[serde(default)]
+    pub auto_bracket: bool,
+    /// Tournaments selected for Auto mode; empty means all tournaments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tournament_ids: Vec<TournamentId>,
 }
 
 impl Default for ScheduleSettings {
@@ -1461,6 +1467,8 @@ impl Default for ScheduleSettings {
             matches: Vec::new(),
             bracket_order: Vec::new(),
             bracket_overrides: Vec::new(),
+            auto_bracket: false,
+            tournament_ids: Vec::new(),
         }
     }
 }

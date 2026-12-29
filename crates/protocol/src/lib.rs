@@ -20,14 +20,14 @@ pub use dto::{
     DOWNTIME_OVERLAY_SECTION, DowntimeChromeDto, DowntimeOverlayDto, DowntimeScreenDto,
     ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto, MapDto, MapPoolGroupDto,
     MapPoolMapDto, Message, PlayerDto, SCHEDULE_OVERLAY_SECTION, ScheduleOverlayDto,
-    ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto, SponsorDto, TeamDto,
-    TimerActionDto, TimerActionKind, TimerPayload, TimerSettingsDto, TimerTickDto,
+    ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto, TimerActionDto,
+    TimerActionKind, TimerPayload, TimerSettingsDto, TimerTickDto,
 };
 pub use error::ProtocolError;
 pub use projection::{
     DEFAULT_WATERMARK_NAME, Projector, SCOREBOARD_TYPES, auto_overlay, downtime_chrome,
-    downtime_overlay, ending_overlay, schedule_overlay, schedule_overlay_for_state, scores, show,
-    timer_action, timer_tick,
+    downtime_overlay, ending_overlay, ending_overlay_with_media, schedule_overlay,
+    schedule_overlay_for_state, scores, show, timer_action, timer_tick,
 };
 pub use theme::{
     LIGHT_THEME_TOKENS, THEME_MESSAGE, ThemeDto, ThemeError, effective_tokens, parse_theme_json,

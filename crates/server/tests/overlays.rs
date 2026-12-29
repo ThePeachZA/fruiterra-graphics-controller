@@ -2770,12 +2770,12 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
     for file in ["starting.html", "intermission.html"] {
         let text = overlay_text(file);
 
-        let tile = function_body(&text, "fillBrandTile");
+        let tile = function_body(&text, "fillLogo");
         assert!(
             tile.contains("const candidates = imageCandidates(url);")
                 && tile.contains("if (attempt < candidates.length)")
                 && tile.contains("img.src = candidates[attempt];"),
-            "{file} should walk the branding logo candidates before hiding the tile"
+            "{file} should walk the logo candidates before falling back to initials"
         );
 
         let media = function_body(&text, "makeMedia");

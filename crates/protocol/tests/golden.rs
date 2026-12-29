@@ -204,6 +204,8 @@ fn schedule_overlay_message() {
         full_names: true,
         bracket_order: Vec::new(),
         bracket_overrides: Vec::new(),
+        auto_bracket: false,
+        tournament_ids: Vec::new(),
         matches: vec![
             ScheduleMatch {
                 time: "19:00".to_owned(),

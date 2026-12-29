@@ -188,6 +188,7 @@ impl SharedState {
         match slot {
             "starting" => current.starting.clone(),
             "intermission" => current.intermission.clone(),
+            "ending" => current.ending.clone(),
             _ => None,
         }
     }

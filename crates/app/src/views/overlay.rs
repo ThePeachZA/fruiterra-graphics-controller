@@ -4,9 +4,7 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_core::{
-    AssetCategory, AssetId, DowntimeScreen, MAX_SPONSORS, Sponsor, ThemePreset, TournamentId,
-};
+use fgc_core::{AssetCategory, AssetId, DowntimeScreen, ThemePreset, TournamentId};
 use fgc_server::{AssetMode, ServerStatus};
 
 use crate::assets_io::{open_browser, open_overlays_folder};
@@ -62,11 +60,15 @@ pub fn OverlayView() -> Element {
     );
     let team_colors = settings.display.team_colors_enabled;
     let ending_text = settings.display.ending_text;
+    let ending_show_credits = settings.display.ending_show_credits;
+    let ending_credits = settings.display.ending_credits.clone();
+    let ending_show_replays = settings.display.ending_show_replays;
+    let ending_replay_source = settings.display.ending_replay_source.clone();
     let starting_screen = settings.display.downtime.starting.clone();
     let intermission_screen = settings.display.downtime.intermission.clone();
     let use_tournament_heading = settings.display.use_tournament_heading;
     let heading_tournament_id = settings.display.heading_tournament_id.clone();
-    let sponsors = settings.display.sponsors.clone();
+    let heading_custom_text = settings.display.heading_custom_text.clone();
     let tournaments = {
         let snapshot = state.read();
         snapshot.tournaments.clone()
@@ -285,11 +287,11 @@ pub fn OverlayView() -> Element {
             AutoOverlayController {}
             Panel {
                 title: "Stream ending".to_owned(),
-                description: "Set the text shown by the ending overlay.".to_owned(),
+                description: "Closing text, optional scrolling credits and replay videos.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--ending".to_owned(),
                 Field {
                     label: "Ending text".to_owned(),
-                    hint: Some("Shown by ending.html and the tenth auto-overlay scene (key 0). Leave empty for a blank screen.".to_owned()),
+                    hint: Some("Shown by ending.html and the tenth auto-overlay scene (key 0). Also the closing line after credits finish. Leave empty for a blank ending.".to_owned()),
                     textarea {
                         class: "fgc-native-textarea",
                         value: "{ending_text}",
@@ -300,6 +302,62 @@ pub fn OverlayView() -> Element {
                                 state.settings.display.ending_text = value;
                             });
                         }
+                    }
+                }
+                ToggleRow {
+                    title: "Show credits".to_owned(),
+                    hint: Some("Scrolls the credits upward, then shows the ending text.".to_owned()),
+                    Switch {
+                        checked: ending_show_credits,
+                        aria_label: "Show credits on ending overlay",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.ending_show_credits = checked;
+                            });
+                        }
+                    }
+                }
+                Field {
+                    label: "Credits (Markdown)".to_owned(),
+                    hint: Some("Plain Markdown: headings with #, lists with -, **bold**, *italic*, a line with --- separates sections.".to_owned()),
+                    textarea {
+                        class: "fgc-native-textarea",
+                        value: "{ending_credits}",
+                        aria_label: "Ending credits Markdown",
+                        oninput: move |event: FormEvent| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                state.settings.display.ending_credits = value;
+                            });
+                        }
+                    }
+                }
+                ToggleRow {
+                    title: "Play replays".to_owned(),
+                    hint: Some("Plays replay videos beside the credits, or on their own when credits are off.".to_owned()),
+                    Switch {
+                        checked: ending_show_replays,
+                        aria_label: "Play replays on ending overlay",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                state.settings.display.ending_show_replays = checked;
+                            });
+                        }
+                    }
+                }
+                Field {
+                    label: "Replays folder or video".to_owned(),
+                    hint: Some("A local folder of .mp4/.webm clips, a single local video file, or an http(s) video URL. Local files only play on the machine running the app.".to_owned()),
+                    Input {
+                        r#type: "text",
+                        value: "{ending_replay_source}",
+                        aria_label: "Ending replay source",
+                        oninput: move |event: FormEvent| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                state.settings.display.ending_replay_source = value;
+                            });
+                        },
                     }
                 }
             }
@@ -321,7 +379,7 @@ pub fn OverlayView() -> Element {
                 class: "fgc-overlay__panel fgc-overlay__panel--heading".to_owned(),
                 ToggleRow {
                     title: "Use the tournament name".to_owned(),
-                    hint: Some("Replaces each screen's own title with the tournament name.".to_owned()),
+                    hint: Some("Replaces each screen's own title with a tournament heading. With Auto schedule and one tournament selected its name is used automatically.".to_owned()),
                     Switch {
                         checked: use_tournament_heading,
                         aria_label: "Use the tournament name as the screen heading",
@@ -333,8 +391,23 @@ pub fn OverlayView() -> Element {
                     }
                 }
                 Field {
+                    label: "Combined / custom heading".to_owned(),
+                    hint: Some("Used when Auto schedule covers multiple tournaments. Leave empty to use the tournament picked below (or the first selected tournament).".to_owned()),
+                    Input {
+                        r#type: "text",
+                        value: "{heading_custom_text}",
+                        aria_label: "Custom screen heading",
+                        oninput: move |event: FormEvent| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                state.settings.display.heading_custom_text = value;
+                            });
+                        },
+                    }
+                }
+                Field {
                     label: "Tournament".to_owned(),
-                    hint: Some("Which tournament name the overlays show.".to_owned()),
+                    hint: Some("Which tournament name the overlays show when a custom heading is not set.".to_owned()),
                     select {
                         class: "fgc-native-select",
                         aria_label: "Heading tournament",
@@ -355,71 +428,6 @@ pub fn OverlayView() -> Element {
                                 "{tournament.name}"
                             }
                         }
-                    }
-                }
-            }
-            Panel {
-                title: "Sponsors".to_owned(),
-                description: "Sponsor logos shown along the bottom of the four downtime overlays.".to_owned(),
-                class: "fgc-overlay__panel fgc-overlay__panel--sponsors".to_owned(),
-                for (index, sponsor) in sponsors.iter().enumerate() {
-                    div {
-                        key: "{index}",
-                        class: "fgc-overlay__sponsor-row",
-                        Field {
-                            label: "Sponsor name".to_owned(),
-                            Input {
-                                r#type: "text",
-                                value: "{sponsor.name}",
-                                aria_label: "Sponsor {index + 1} name",
-                                oninput: move |event: FormEvent| {
-                                    let value = event.value();
-                                    store.mutate(|state| {
-                                        if let Some(target) = state.settings.display.sponsors.get_mut(index) {
-                                            target.name = value;
-                                        }
-                                    });
-                                },
-                            }
-                        }
-                        AssetPicker {
-                            label: "Logo".to_owned(),
-                            category: AssetCategory::Logo,
-                            value: sponsor.logo.clone(),
-                            on_change: move |value: Option<AssetId>| {
-                                store.mutate(|state| {
-                                    if let Some(target) = state.settings.display.sponsors.get_mut(index) {
-                                        target.logo = value;
-                                    }
-                                });
-                            },
-                        }
-                        Button {
-                            variant: ButtonVariant::Ghost,
-                            onclick: move |_| {
-                                store.mutate(|state| {
-                                    if index < state.settings.display.sponsors.len() {
-                                        state.settings.display.sponsors.remove(index);
-                                    }
-                                });
-                            },
-                            "Remove"
-                        }
-                    }
-                }
-                if sponsors.len() < MAX_SPONSORS {
-                    Button {
-                        onclick: move |_| {
-                            store.mutate(|state| {
-                                if state.settings.display.sponsors.len() < MAX_SPONSORS {
-                                    state.settings.display.sponsors.push(Sponsor {
-                                        name: String::new(),
-                                        logo: None,
-                                    });
-                                }
-                            });
-                        },
-                        "Add sponsor"
                     }
                 }
             }

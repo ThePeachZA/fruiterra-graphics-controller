@@ -416,6 +416,7 @@ async fn serves_local_advert_folders_with_no_store_and_rejects_escapes() {
     let config = ServerConfig::new(0).with_media_roots(MediaRoots {
         starting: Some(starting.path().to_path_buf()),
         intermission: Some(intermission.path().to_path_buf()),
+        ending: None,
     });
     let (handle, base_url) = start(config);
     let client = client();
@@ -475,13 +476,62 @@ async fn serves_local_advert_folders_with_no_store_and_rejects_escapes() {
         StatusCode::BAD_REQUEST
     );
 
-    handle.set_media_roots(None, None);
+    handle.set_media_roots(None, None, None);
     assert_eq!(
         client
             .get(format!("{base_url}/media/starting/sponsor%201.png"))
             .send()
             .await
             .expect("cleared root")
+            .status(),
+        StatusCode::NOT_FOUND
+    );
+
+    handle.stop().await.expect("stop");
+}
+
+#[tokio::test]
+async fn serves_a_single_file_media_root_only_under_its_own_name() {
+    let dir = tempfile::tempdir().expect("replay tempdir");
+    let clip = dir.path().join("grand final.mp4");
+    fs::write(&clip, b"replay video bytes").expect("replay clip");
+    fs::write(dir.path().join("other.mp4"), b"other clip").expect("other clip");
+
+    let config = ServerConfig::new(0).with_media_roots(MediaRoots {
+        starting: None,
+        intermission: None,
+        ending: Some(clip.clone()),
+    });
+    let (handle, base_url) = start(config);
+    let client = client();
+
+    let response = client
+        .get(format!("{base_url}/media/ending/grand%20final.mp4"))
+        .send()
+        .await
+        .expect("single file replay request");
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.bytes().await.expect("replay bytes").as_ref(),
+        b"replay video bytes"
+    );
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/ending/other.mp4"))
+            .send()
+            .await
+            .expect("other file request")
+            .status(),
+        StatusCode::NOT_FOUND
+    );
+
+    handle.set_media_roots(None, None, None);
+    assert_eq!(
+        client
+            .get(format!("{base_url}/media/ending/grand%20final.mp4"))
+            .send()
+            .await
+            .expect("cleared replay root")
             .status(),
         StatusCode::NOT_FOUND
     );

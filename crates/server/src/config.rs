@@ -20,10 +20,12 @@ pub enum AssetMode {
 /// Local advert folders exposed through `/media/{slot}/{file}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MediaRoots {
-    /// Folder supplying Starting adverts.
+    /// Folder or single video file supplying Starting adverts.
     pub starting: Option<PathBuf>,
-    /// Folder supplying Intermission adverts.
+    /// Folder or single video file supplying Intermission adverts.
     pub intermission: Option<PathBuf>,
+    /// Folder or single video file supplying Ending replays.
+    pub ending: Option<PathBuf>,
 }
 
 /// Configuration for one overlay server instance.

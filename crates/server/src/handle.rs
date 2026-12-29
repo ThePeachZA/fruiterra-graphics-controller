@@ -142,10 +142,12 @@ impl ServerHandle {
         &self,
         starting: Option<std::path::PathBuf>,
         intermission: Option<std::path::PathBuf>,
+        ending: Option<std::path::PathBuf>,
     ) {
         self.shared.set_media_roots(MediaRoots {
             starting,
             intermission,
+            ending,
         });
     }
 

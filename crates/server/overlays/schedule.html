@@ -116,48 +116,140 @@
       padding: 0;
       background: transparent;
       color: var(--fgc-text);
-      font-family: 'FGC Display', Arial, sans-serif;
+      font-family: 'FGC Display', sans-serif;
     }
 
-    /* Direction A - Broadcast Slug. One full-frame composition with no plates:
-       a hairline under the header, a hairline near the bottom, and one orange
-       sweep travelling along the header rule. The legacy layout attribute is
-       recorded but html[data-layout="spine"] and html[data-layout="aperture"]
-       now share this single composition. */
-    .slug {
+    .broadcast {
+      --spine-width: 96px;
       position: absolute;
-      inset: 0;
+      inset: var(--fgc-margin);
       z-index: 1;
-      display: flex;
-      flex-direction: column;
-      padding: 38px var(--fgc-margin) 0;
       overflow: hidden;
       color: var(--fgc-text);
-      font-family: 'FGC Display', Arial, sans-serif;
+      font-family: 'FGC Display', sans-serif;
     }
 
-    .slug--hidden {
+    .broadcast--hidden,
+    .is-hidden {
       display: none !important;
     }
 
-    .slug__head {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex: 0 0 auto;
-      min-height: 26px;
+    .broadcast__datum {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--fgc-line-strong);
+      transform-origin: left center;
+      animation: lineDrawX 720ms var(--fgc-ease-out) both;
     }
 
-    .slug__mark {
+    .broadcast__datum--top {
+      top: 0;
+    }
+
+    .broadcast__datum--bottom {
+      bottom: 0;
+      animation-delay: 90ms;
+    }
+
+    .broadcast__corner {
+      position: absolute;
+      z-index: 2;
+      width: 10px;
+      height: 10px;
+      border-color: var(--fgc-line-strong);
+      border-style: solid;
+      border-width: 0;
+    }
+
+    .broadcast__corner--tl {
+      top: 0;
+      left: 0;
+      border-top-width: 1px;
+      border-left-width: 1px;
+    }
+
+    .broadcast__corner--tr {
+      top: 0;
+      right: 0;
+      border-top-width: 1px;
+      border-right-width: 1px;
+    }
+
+    .broadcast__corner--bl {
+      bottom: 0;
+      left: 0;
+      border-bottom-width: 1px;
+      border-left-width: 1px;
+    }
+
+    .broadcast__corner--br {
+      right: 0;
+      bottom: 0;
+      border-right-width: 1px;
+      border-bottom-width: 1px;
+    }
+
+    .broadcast__spine-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--spine-width);
+      width: 1px;
+      background: var(--fgc-line-strong);
+      transform-origin: center top;
+      animation: lineDrawY 760ms var(--fgc-ease-out) 90ms both;
+    }
+
+    .broadcast__index {
+      position: absolute;
+      top: 0;
+      left: calc(var(--spine-width) - 1px);
+      width: 3px;
+      height: 32px;
+      background: var(--fgc-accent);
+      animation: indexBreathe 3.6s ease-in-out infinite alternate;
+    }
+
+    .broadcast__layout {
+      position: absolute;
+      top: 24px;
+      right: 0;
+      bottom: 24px;
+      left: 0;
+      display: grid;
+      grid-template-columns: var(--spine-width) minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .spine-column {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .spine-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding-top: 14px;
+      animation: wipeIn 480ms var(--fgc-ease-out) 120ms both;
+    }
+
+    .brand-mark {
       position: relative;
       flex: 0 0 auto;
-      width: 22px;
-      height: 25px;
+      width: 28px;
+      height: 32px;
       background: var(--fgc-line-strong);
       clip-path: var(--fgc-hexagon);
     }
 
-    .slug__mark::before {
+    .brand-mark::before {
       content: '';
       position: absolute;
       inset: 2px;
@@ -165,127 +257,139 @@
       clip-path: var(--fgc-hexagon);
     }
 
-    .slug__mark::after {
+    .brand-mark::after {
       content: '';
       position: absolute;
-      inset: 7px;
-      background: var(--fgc-accent-soft);
+      inset: 10px 8px;
+      background: var(--fgc-text-muted);
       clip-path: var(--fgc-hexagon);
     }
 
-    .slug__heading {
+    .spine-label {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 0;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.34em;
+      line-height: 1;
+      text-transform: uppercase;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      overflow: hidden;
+      animation: wipeIn 520ms var(--fgc-ease-out) 180ms both;
+    }
+
+    .main-stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      margin-left: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .schedule-panel {
+      width: min(100%, 1180px);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: wipeIn 520ms var(--fgc-ease-out) 160ms both;
+    }
+
+    .schedule-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 4px;
+    }
+
+    .main-eyebrow {
       min-width: 0;
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 14px;
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 13px;
       letter-spacing: 0.24em;
-      line-height: 1;
+      line-height: 1.2;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .slug__heading--in {
-      animation: headlineWipe 480ms var(--fgc-ease-out) both;
+    .schedule-count {
+      flex: 0 0 auto;
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.18em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
     }
 
-    .slug__rule {
+    .schedule-table {
       position: relative;
-      flex: 0 0 1px;
-      height: 1px;
-      margin-top: 18px;
-      background: var(--fgc-line);
-      overflow: hidden;
+      border-top: 1px solid var(--fgc-line-strong);
+      border-bottom: 1px solid var(--fgc-line-strong);
     }
 
-    .slug__rule--bottom {
-      margin-top: 22px;
-      margin-bottom: 34px;
-      overflow: visible;
+    .schedule-table--empty {
+      display: none;
     }
 
-    .slug--sponsors .slug__rule--bottom {
-      margin-bottom: 0;
-    }
-
-    .slug__sweep {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 220px;
-      height: 1px;
-      background: var(--fgc-accent);
-      transform: translateX(0);
-      animation: slugSweep 4s linear infinite;
-      will-change: transform;
-    }
-
-    @keyframes slugSweep {
-      from { transform: translateX(-220px); }
-      to { transform: translateX(1834px); }
-    }
-
-    @keyframes headlineWipe {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .slug__content {
-      position: relative;
-      flex: 1 1 auto;
-      min-height: 0;
+    .schedule-list {
       display: flex;
       flex-direction: column;
-      align-items: stretch;
-      justify-content: center;
-    }
-
-    .slug__content--hidden {
-      display: none !important;
-    }
-
-    .slug__list {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
       min-width: 0;
     }
 
-    .slug-row {
+    .schedule-row {
       display: grid;
-      grid-template-columns: 92px 112px minmax(0, 1fr) 132px minmax(0, 1fr) minmax(120px, 240px);
+      grid-template-columns: 118px 1px minmax(0, 1fr) 64px minmax(0, 1fr) 1px minmax(138px, 210px);
       align-items: center;
-      column-gap: 24px;
-      height: 84px;
+      column-gap: 22px;
+      height: 104px;
+      padding: 0 4px;
+      animation: wipeIn 440ms var(--fgc-ease-out) both;
     }
 
-    .slug__list--no-date .slug-row {
-      grid-template-columns: 92px minmax(0, 1fr) 132px minmax(0, 1fr) minmax(120px, 240px);
-    }
-
-    .slug-row + .slug-row {
+    .schedule-row + .schedule-row {
       border-top: 1px solid var(--fgc-line);
     }
 
-    .slug-row__time {
+    .schedule-when {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .schedule-time {
       color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 28px;
+      font-family: 'FGC Display SemiBold', sans-serif;
+      font-size: 26px;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.015em;
       line-height: 1;
       white-space: nowrap;
     }
 
-    .slug-row__time:empty {
+    .schedule-time:empty {
       visibility: hidden;
     }
 
-    .slug-row__date {
+    .schedule-date {
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 14px;
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 10px;
       letter-spacing: 0.16em;
       line-height: 1;
       text-transform: uppercase;
@@ -294,53 +398,39 @@
       text-overflow: ellipsis;
     }
 
-    .slug-row__team {
+    .schedule-date:empty {
+      display: none;
+    }
+
+    .schedule-tick {
+      width: 1px;
+      height: 56px;
+      background: var(--fgc-line-strong);
+      transform-origin: center top;
+      animation: lineDrawY 560ms var(--fgc-ease-out) both;
+    }
+
+    .schedule-team {
+      min-width: 0;
       display: flex;
       align-items: center;
       gap: 14px;
-      min-width: 0;
     }
 
-    .slug-row__team--home {
+    .schedule-team--home {
       justify-content: flex-end;
       text-align: right;
     }
 
-    .slug-row__team--away {
+    .schedule-team--away {
       justify-content: flex-start;
       text-align: left;
     }
 
-    .slug-row__logo {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      width: 44px;
-      height: 44px;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 16px;
-      letter-spacing: 0.06em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    .slug-row__logo img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .slug-row__logo img[hidden] {
-      display: none;
-    }
-
-    .slug-row__name {
+    .schedule-name {
       min-width: 0;
       color: var(--fgc-text);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
+      font-family: 'FGC Display SemiBold', sans-serif;
       font-size: 30px;
       letter-spacing: 0.01em;
       line-height: 1;
@@ -350,38 +440,61 @@
       text-overflow: ellipsis;
     }
 
-    /* The winner keeps the same ink and moves up one weight instead. */
-    .slug-row__name--winner {
-      font-family: 'FGC Display Black', Arial, sans-serif;
+    .schedule-name--winner {
+      font-family: 'FGC Display Black', sans-serif;
     }
 
-    .slug-row__score {
+    .schedule-logo {
+      flex: 0 0 auto;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      overflow: hidden;
+      border: 1px solid var(--fgc-line-strong);
+      color: var(--fgc-text-muted);
+      font-family: 'FGC Display SemiBold', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .schedule-logo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .schedule-score {
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display SemiBold', Arial, sans-serif;
-      font-size: 24px;
+      font-family: 'FGC Display SemiBold', sans-serif;
+      font-size: 22px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
       line-height: 1;
       white-space: nowrap;
     }
 
-    .slug-row__score--pending {
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 18px;
-      letter-spacing: 0.16em;
+    .schedule-score--pending {
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.18em;
     }
 
-    .slug-row__stage {
-      justify-self: end;
-      max-width: 100%;
+    .schedule-stage {
+      min-width: 0;
       color: var(--fgc-text-muted);
-      font-family: 'FGC Display Light', Arial, sans-serif;
-      font-size: 14px;
+      font-family: 'FGC Display Medium', sans-serif;
+      font-size: 13px;
       letter-spacing: 0.16em;
-      line-height: 1;
+      line-height: 1.25;
       text-transform: uppercase;
       text-align: right;
       white-space: nowrap;
@@ -389,68 +502,40 @@
       text-overflow: ellipsis;
     }
 
-    .slug-row__stage:empty {
+    .schedule-stage:empty {
       visibility: hidden;
     }
 
-    .slug__sponsors {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 68px;
-      height: 84px;
-      margin: 0 calc(var(--fgc-margin) * -1);
-      padding: 0 var(--fgc-margin);
-      overflow: hidden;
+    @keyframes lineDrawX {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
     }
 
-    .slug__sponsors--hidden {
-      display: none !important;
+    @keyframes lineDrawY {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
     }
 
-    .slug__sponsor {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      max-width: 240px;
-      min-width: 0;
-      opacity: 0.55;
+    @keyframes wipeIn {
+      from { opacity: 0; transform: translate3d(0, 12px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
-    .slug__sponsor img {
-      display: block;
-      max-width: 190px;
-      max-height: 44px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-    }
-
-    .slug__sponsor img[hidden] {
-      display: none;
-    }
-
-    .slug__sponsor-name {
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', Arial, sans-serif;
-      font-size: 15px;
-      letter-spacing: 0.18em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    @keyframes indexBreathe {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .slug__sweep {
+      .broadcast__datum,
+      .broadcast__spine-line,
+      .broadcast__index,
+      .spine-header,
+      .spine-label,
+      .schedule-panel,
+      .schedule-row,
+      .schedule-tick {
         animation: none;
-      }
-
-      .slug__heading--in {
-        animation: none !important;
       }
     }
   </style>
@@ -570,44 +655,56 @@
 <body>
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
-  <div class="slug" id="slug-root">
-    <div class="slug__head">
-      <span class="slug__mark" aria-hidden="true"></span>
-      <span class="slug__heading" id="slug-heading">Schedule</span>
+  <main class="broadcast broadcast--hidden" id="broadcast" data-slot="schedule">
+    <div class="broadcast__datum broadcast__datum--top" aria-hidden="true"></div>
+    <div class="broadcast__datum broadcast__datum--bottom" aria-hidden="true"></div>
+    <span class="broadcast__corner broadcast__corner--tl" aria-hidden="true"></span>
+    <span class="broadcast__corner broadcast__corner--tr" aria-hidden="true"></span>
+    <span class="broadcast__corner broadcast__corner--bl" aria-hidden="true"></span>
+    <span class="broadcast__corner broadcast__corner--br" aria-hidden="true"></span>
+    <div class="broadcast__spine-line" aria-hidden="true"></div>
+    <div class="broadcast__index" aria-hidden="true"></div>
+
+    <div class="broadcast__layout">
+      <section class="spine-column" aria-label="Broadcast information">
+        <header class="spine-header">
+          <span class="brand-mark" aria-hidden="true"></span>
+        </header>
+        <div class="spine-label">Schedule</div>
+      </section>
+
+      <section class="main-stage" aria-label="Upcoming matches">
+        <div class="schedule-panel">
+          <header class="schedule-head">
+            <span class="main-eyebrow" id="schedule-heading">Schedule</span>
+            <span class="schedule-count" id="schedule-count">00 / 05</span>
+          </header>
+          <div class="schedule-table schedule-table--empty" id="schedule-table">
+            <div class="schedule-list" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
+          </div>
+        </div>
+      </section>
     </div>
-    <div class="slug__rule" aria-hidden="true"><span class="slug__sweep"></span></div>
-    <div class="slug__content" id="slug-content">
-      <div class="slug__list" id="slug-list" role="list" aria-label="Upcoming matches"></div>
-    </div>
-    <div class="slug__rule slug__rule--bottom" aria-hidden="true"></div>
-    <footer class="slug__sponsors slug__sponsors--hidden" id="slug-sponsors" aria-label="Sponsors"></footer>
-  </div>
+  </main>
 
   <script>
     (function () {
       'use strict';
 
       const query = new URLSearchParams(location.search);
-      const root = document.getElementById('slug-root');
-      const heading = document.getElementById('slug-heading');
-      const content = document.getElementById('slug-content');
-      const list = document.getElementById('slug-list');
-      const sponsors = document.getElementById('slug-sponsors');
+      const root = document.getElementById('broadcast');
+      const heading = document.getElementById('schedule-heading');
+      const count = document.getElementById('schedule-count');
+      const table = document.getElementById('schedule-table');
+      const list = document.getElementById('schedule-list');
 
       const DEFAULT_HEADING = 'Schedule';
       const MAX_ROWS = 5;
-      const WIPE_MS = 520;
 
       let chromeHeading = '';
       let showDates = false;
       let fullNames = false;
       let overlayVisible = true;
-      let headingTimer = 0;
-
-      // Direction A is one composition; the old layout override is still
-      // recorded so existing Browser Source URLs keep loading without error.
-      const requestedLayout = query.get('layout');
-      document.documentElement.dataset.layout = requestedLayout === 'spine' ? 'spine' : 'aperture';
 
       function prefersReducedMotion() {
         return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -638,56 +735,24 @@
         return out;
       }
 
-      // One gate for every image URL: http(s) payload URLs, the app's /assets/
-      // and /media/ routes, or inline data images. Anything else is rejected
-      // with an empty string.
-      function safeImageUrl(url) {
-        if (typeof url !== 'string') return '';
-        const value = url.trim();
-        if (!value) return '';
-        if (/^data:image\//i.test(value)) return value;
-        if (/^https?:\/\//i.test(value)) return value;
-        if (/^\/(assets|media)\//i.test(value)) return value;
-        return '';
-      }
-
       function initials(name) {
         const words = String(name || '').trim().split(/\s+/).filter(Boolean);
         if (!words.length) return '??';
         if (words.length === 1) {
           const word = words[0];
-          return (word.length > 1 ? word.slice(0, 2) : word + word).toUpperCase();
+          return (word.length <= 3 ? word : word.slice(0, 2)).toUpperCase();
         }
-        return (words[0][0] + words[1][0]).toUpperCase();
+        return words.slice(0, 3).map((word) => word[0]).join('').toUpperCase();
       }
 
-      function teamFull(entry, side) {
-        return textValue(side === 'home' ? entry.home : entry.away);
-      }
-
-      function teamAbbr(entry, side) {
-        return textValue(side === 'home' ? entry.homeAbbr : entry.awayAbbr);
-      }
-
-      function teamDisplay(entry, side, useFull) {
-        const full = teamFull(entry, side);
-        const abbr = teamAbbr(entry, side);
-        if (useFull) return full || abbr || 'TBD';
-        return abbr || full || 'TBD';
-      }
-
-      // A team logo is a plain image. No badge, no plate, no frame: when the
-      // URL is missing or rejected the slot simply carries two muted letters.
       function fillLogo(badge, url, name) {
-        const validated = safeImageUrl(url);
-        if (!validated) {
+        const candidates = imageCandidates(url);
+        if (!candidates.length) {
           delete badge.dataset.src;
           delete badge.dataset.failed;
-          badge.replaceChildren(initials(name));
+          badge.replaceChildren(document.createTextNode(initials(name)));
           return;
         }
-        const candidates = imageCandidates(url);
-        if (!candidates.length) candidates.push(validated);
         const key = candidates[0] || '';
         if (badge.dataset.src === key) {
           if (badge.querySelector('img') || badge.dataset.failed === key) return;
@@ -712,107 +777,59 @@
         badge.replaceChildren(img);
       }
 
-      function fillSponsorLogo(img, url, name) {
-        const safe = safeImageUrl(url);
-        if (!safe) {
-          img.hidden = true;
-          img.removeAttribute('src');
-          return;
-        }
-        const candidates = imageCandidates(url);
-        if (!candidates.length) candidates.push(safe);
-        let attempt = 0;
-        img.hidden = false;
-        img.alt = name;
-        img.onerror = () => {
-          attempt += 1;
-          if (attempt < candidates.length) {
-            img.src = candidates[attempt];
-            return;
-          }
-          img.hidden = true;
-          img.removeAttribute('src');
-        };
-        img.src = candidates[0];
-      }
-
-      function renderSponsors(entries) {
-        const items = Array.isArray(entries) ? entries.slice(0, 5) : [];
-        const nodes = [];
-        items.forEach((entry) => {
-          if (!entry || typeof entry !== 'object') return;
-          const name = textValue(entry.name);
-          const logo = safeImageUrl(entry.logoUrl);
-          if (!name && !logo) return;
-          const item = document.createElement('div');
-          item.className = 'slug__sponsor';
-          if (logo) {
-            const img = document.createElement('img');
-            fillSponsorLogo(img, entry.logoUrl, name);
-            item.appendChild(img);
-          } else {
-            const label = document.createElement('span');
-            label.className = 'slug__sponsor-name';
-            label.textContent = name;
-            item.appendChild(label);
-          }
-          nodes.push(item);
-        });
-        sponsors.replaceChildren(...nodes);
-        const visible = nodes.length > 0;
-        sponsors.classList.toggle('slug__sponsors--hidden', !visible);
-        root.classList.toggle('slug--sponsors', visible);
-      }
-
       function renderHeading() {
         const next = chromeHeading || DEFAULT_HEADING;
-        if (heading.textContent === next) return;
         heading.textContent = next;
-        if (prefersReducedMotion()) return;
-        window.clearTimeout(headingTimer);
-        heading.classList.remove('slug__heading--in');
-        void heading.offsetWidth;
-        heading.classList.add('slug__heading--in');
-        headingTimer = window.setTimeout(() => {
-          heading.classList.remove('slug__heading--in');
-          headingTimer = 0;
-        }, WIPE_MS);
       }
 
       function renderChrome(data) {
         if (!data || typeof data !== 'object') return;
         chromeHeading = textValue(data.heading);
         renderHeading();
-        renderSponsors(data.sponsors);
       }
 
-      function createRow(entry) {
+      function teamDisplay(entry, side, useFull) {
+        const full = textValue(side === 'home' ? entry.home : entry.away);
+        const abbr = textValue(side === 'home' ? entry.homeAbbr : entry.awayAbbr);
+        if (useFull) return full || abbr || 'TBD';
+        return abbr || full || 'TBD';
+      }
+
+      function createRow(entry, index) {
         const row = document.createElement('div');
-        row.className = 'slug-row';
+        row.className = 'schedule-row';
         row.setAttribute('role', 'listitem');
+        row.style.animationDelay = prefersReducedMotion() ? '0ms' : `${80 + index * 55}ms`;
 
+        const when = document.createElement('div');
+        when.className = 'schedule-when';
         const time = document.createElement('span');
-        time.className = 'slug-row__time';
+        time.className = 'schedule-time';
         time.textContent = textValue(entry.time);
-        row.appendChild(time);
-
+        when.appendChild(time);
         if (showDates) {
           const date = document.createElement('span');
-          date.className = 'slug-row__date';
+          date.className = 'schedule-date';
           date.textContent = textValue(entry.date);
-          row.appendChild(date);
+          when.appendChild(date);
         }
+        row.appendChild(when);
+
+        const tickA = document.createElement('span');
+        tickA.className = 'schedule-tick';
+        tickA.setAttribute('aria-hidden', 'true');
+        row.appendChild(tickA);
 
         const home = document.createElement('span');
-        home.className = 'slug-row__team slug-row__team--home';
+        home.className = 'schedule-team schedule-team--home';
         const homeName = document.createElement('span');
-        homeName.className = 'slug-row__name';
-        if (entry.winner === 'home') homeName.classList.add('slug-row__name--winner');
+        homeName.className = 'schedule-name';
+        if (entry.winner === 'home') homeName.classList.add('schedule-name--winner');
         const homeLabel = teamDisplay(entry, 'home', fullNames);
         homeName.textContent = homeLabel;
         homeName.title = homeLabel;
         const homeLogo = document.createElement('span');
-        homeLogo.className = 'slug-row__logo';
+        homeLogo.className = 'schedule-logo';
         fillLogo(homeLogo, entry.homeLogo, teamDisplay(entry, 'home', true));
         home.appendChild(homeName);
         home.appendChild(homeLogo);
@@ -820,18 +837,18 @@
 
         const scoreText = textValue(entry.scoreText);
         const score = document.createElement('span');
-        score.className = scoreText ? 'slug-row__score' : 'slug-row__score slug-row__score--pending';
+        score.className = scoreText ? 'schedule-score' : 'schedule-score schedule-score--pending';
         score.textContent = scoreText || 'VS';
         row.appendChild(score);
 
         const away = document.createElement('span');
-        away.className = 'slug-row__team slug-row__team--away';
+        away.className = 'schedule-team schedule-team--away';
         const awayLogo = document.createElement('span');
-        awayLogo.className = 'slug-row__logo';
+        awayLogo.className = 'schedule-logo';
         fillLogo(awayLogo, entry.awayLogo, teamDisplay(entry, 'away', true));
         const awayName = document.createElement('span');
-        awayName.className = 'slug-row__name';
-        if (entry.winner === 'away') awayName.classList.add('slug-row__name--winner');
+        awayName.className = 'schedule-name';
+        if (entry.winner === 'away') awayName.classList.add('schedule-name--winner');
         const awayLabel = teamDisplay(entry, 'away', fullNames);
         awayName.textContent = awayLabel;
         awayName.title = awayLabel;
@@ -839,9 +856,14 @@
         away.appendChild(awayName);
         row.appendChild(away);
 
+        const tickB = document.createElement('span');
+        tickB.className = 'schedule-tick';
+        tickB.setAttribute('aria-hidden', 'true');
+        row.appendChild(tickB);
+
         const stageText = textValue(entry.roundLabel) || textValue(entry.stage);
         const stage = document.createElement('span');
-        stage.className = 'slug-row__stage';
+        stage.className = 'schedule-stage';
         stage.textContent = stageText;
         stage.title = stageText;
         row.appendChild(stage);
@@ -857,10 +879,11 @@
         const entries = source
           .filter((entry) => entry && typeof entry === 'object')
           .slice(0, MAX_ROWS);
-        list.classList.toggle('slug__list--no-date', !showDates);
         const nodes = entries.map(createRow);
         list.replaceChildren(...nodes);
-        content.classList.toggle('slug__content--hidden', nodes.length === 0);
+        table.classList.toggle('schedule-table--empty', nodes.length === 0);
+        const total = String(entries.length).padStart(2, '0');
+        count.textContent = `${total} / ${String(MAX_ROWS).padStart(2, '0')}`;
       }
 
       // === OVERLAY THEME ===
@@ -895,7 +918,7 @@
         }
         if (data.type === 'show' && typeof data.visible === 'boolean') {
           overlayVisible = data.visible;
-          root.classList.toggle('slug--hidden', !data.visible);
+          root.classList.toggle('broadcast--hidden', !data.visible);
           return;
         }
         if (data.type === 'init') {
@@ -939,7 +962,23 @@
         ws.onerror = (error) => console.error('Schedule overlay WS error:', error);
       }
 
-      connect();
+      function start() {
+        renderHeading();
+        if (overlayVisible) root.classList.remove('broadcast--hidden');
+        connect();
+      }
+
+      if (document.fonts && document.fonts.load) {
+        Promise.all([
+          document.fonts.load('300 16px "FGC Display Light"'),
+          document.fonts.load('400 16px "FGC Display"'),
+          document.fonts.load('500 16px "FGC Display Medium"'),
+          document.fonts.load('600 16px "FGC Display SemiBold"'),
+          document.fonts.load('900 16px "FGC Display Black"'),
+        ]).then(start, start);
+      } else {
+        start();
+      }
     })();
   </script>
 </body>

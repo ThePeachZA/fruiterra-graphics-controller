@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fgc_core::{
     AppState, AssetCategory, AssetId, DowntimeScreen, DowntimeSettings, MAX_SCHEDULE_MATCHES,
-    MAX_SPONSORS, Match, MatchId, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings,
+    Match, MatchId, ScheduleSettings, Scoring, Team, TeamId, TeamSide, TimerSettings, Tournament,
     team_record as core_team_record,
 };
 
@@ -11,13 +11,9 @@ use crate::{
     DOWNTIME_CHROME_SECTION, DOWNTIME_OVERLAY_SECTION, DowntimeChromeDto, DowntimeOverlayDto,
     DowntimeScreenDto, ENDING_OVERLAY_SECTION, EndingOverlayDto, HeroBansDto, IntervieweeDto,
     MapDto, MapPoolGroupDto, MapPoolMapDto, Message, PlayerDto, SCHEDULE_OVERLAY_SECTION,
-    ScheduleOverlayDto, ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto,
-    SponsorDto, TeamDto, TimerActionDto, TimerPayload, TimerSettingsDto, TimerTickDto,
+    ScheduleOverlayDto, ScheduleOverlayMatchDto, ScoreboardDto, ShowMessage, SideIconsDto, TeamDto,
+    TimerActionDto, TimerPayload, TimerSettingsDto, TimerTickDto,
 };
-
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 /// Message types that carry the identical scoreboard payload.
 pub const SCOREBOARD_TYPES: [&str; 5] = [
@@ -714,46 +710,121 @@ pub fn ending_overlay(text: &str) -> Message<EndingOverlayDto> {
     Message::new(ENDING_OVERLAY_SECTION, EndingOverlayDto::new(text))
 }
 
+/// Builds an `endingOverlay` message carrying ending text, credits and replays.
+#[must_use]
+pub fn ending_overlay_with_media(
+    text: &str,
+    show_credits: bool,
+    credits: &str,
+    show_replays: bool,
+    replays: Vec<String>,
+) -> Message<EndingOverlayDto> {
+    let credits_enabled = show_credits && !credits.trim().is_empty();
+    let replays_enabled = show_replays && !replays.is_empty();
+    Message::new(
+        ENDING_OVERLAY_SECTION,
+        EndingOverlayDto {
+            text: text.to_owned(),
+            show_credits: credits_enabled,
+            credits: if credits_enabled {
+                credits.to_owned()
+            } else {
+                String::new()
+            },
+            show_replays: replays_enabled,
+            replays: if replays_enabled { replays } else { Vec::new() },
+        },
+    )
+}
+
+/// Active Auto-mode tournaments, in selection order and deduplicated.
+///
+/// An empty `tournament_ids` list selects every tournament.
+fn selected_auto_tournaments<'a>(
+    state: &'a AppState,
+    schedule: &ScheduleSettings,
+) -> Vec<&'a Tournament> {
+    if schedule.tournament_ids.is_empty() {
+        return state.tournaments.iter().collect();
+    }
+    let mut seen: Vec<&fgc_core::TournamentId> = Vec::new();
+    let mut selected = Vec::new();
+    for id in &schedule.tournament_ids {
+        if seen.contains(&id) {
+            continue;
+        }
+        seen.push(id);
+        if let Some(tournament) = state.tournaments.iter().find(|item| &item.id == id) {
+            selected.push(tournament);
+        }
+    }
+    selected
+}
+
 /// Builds the `downtimeChrome` message shared by the four downtime screens.
 ///
 /// The heading is the tournament name, and it is only present when the
-/// operator turned the tournament-name switch on and picked a tournament. The
-/// sponsor strip carries the partner logos in the order the operator set them.
+/// operator turned the tournament-name switch on. A single active Auto-mode
+/// tournament always supplies the heading; otherwise the custom heading text,
+/// the explicitly picked tournament, the first Auto tournament and a lone
+/// state tournament are tried in that order.
 #[must_use]
 pub fn downtime_chrome(
     state: &AppState,
-    catalog: &AssetCatalog,
-    resolver: &dyn AssetUrlResolver,
+    _catalog: &AssetCatalog,
+    _resolver: &dyn AssetUrlResolver,
 ) -> Message<DowntimeChromeDto> {
     let display = &state.settings.display;
-    let heading = if display.use_tournament_heading {
-        display
-            .heading_tournament_id
-            .as_ref()
-            .and_then(|id| state.tournaments.iter().find(|item| &item.id == id))
-            .map(|tournament| tournament.name.trim())
-            .filter(|name| !name.is_empty())
-            .map(ToOwned::to_owned)
-    } else {
+    let schedule = &display.schedule;
+    let heading = if !display.use_tournament_heading {
         None
-    };
-    let sponsors = display
-        .sponsors
-        .iter()
-        .take(MAX_SPONSORS)
-        .map(|sponsor| SponsorDto {
-            name: sponsor.name.clone(),
-            logo_url: sponsor
-                .logo
+    } else {
+        let active_auto = if schedule.auto_bracket {
+            selected_auto_tournaments(state, schedule)
+        } else {
+            Vec::new()
+        };
+        let single_auto = if schedule.auto_bracket && active_auto.len() == 1 {
+            active_auto
+                .first()
+                .map(|tournament| tournament.name.trim())
+                .filter(|name| !name.is_empty())
+                .map(ToOwned::to_owned)
+        } else {
+            None
+        };
+        if single_auto.is_some() {
+            single_auto
+        } else if !display.heading_custom_text.trim().is_empty() {
+            Some(display.heading_custom_text.trim().to_owned())
+        } else {
+            let picked = display
+                .heading_tournament_id
                 .as_ref()
-                .and_then(|id| catalog.get(id))
-                .and_then(|asset| resolver.url(asset)),
-        })
-        .collect();
-    Message::new(
-        DOWNTIME_CHROME_SECTION,
-        DowntimeChromeDto::new(heading, sponsors),
-    )
+                .and_then(|id| state.tournaments.iter().find(|item| &item.id == id))
+                .map(|tournament| tournament.name.trim())
+                .filter(|name| !name.is_empty())
+                .map(ToOwned::to_owned);
+            if picked.is_some() {
+                picked
+            } else {
+                let first_auto = active_auto
+                    .first()
+                    .map(|tournament| tournament.name.trim())
+                    .filter(|name| !name.is_empty())
+                    .map(ToOwned::to_owned);
+                if first_auto.is_some() {
+                    first_auto
+                } else if state.tournaments.len() == 1 {
+                    let name = state.tournaments[0].name.trim();
+                    (!name.is_empty()).then(|| name.to_owned())
+                } else {
+                    None
+                }
+            }
+        }
+    };
+    Message::new(DOWNTIME_CHROME_SECTION, DowntimeChromeDto::new(heading))
 }
 
 /// Builds a `scheduleOverlay` message carrying up to five configured matches.
@@ -830,80 +901,6 @@ struct FixtureOutcome {
     completed: bool,
 }
 
-/// Splits a `datetime-local` string into display time and short date.
-fn split_scheduled_at(value: &str) -> (String, String) {
-    let Some((date, time)) = value.split_once('T') else {
-        return (value.trim().to_owned(), String::new());
-    };
-    let short_date = date
-        .split_once('-')
-        .and_then(|(year, rest)| rest.split_once('-').map(|(month, day)| (year, month, day)))
-        .and_then(|(_, month, day)| {
-            let month = month.parse::<usize>().ok()?;
-            let day = day.parse::<u8>().ok()?;
-            MONTHS
-                .get(month.checked_sub(1)?)
-                .map(|name| format!("{name} {day}"))
-        })
-        .unwrap_or_else(|| date.to_owned());
-    (time.chars().take(5).collect(), short_date)
-}
-
-fn match_schedule_row(
-    match_state: &Match,
-    ctx: &ScheduleContext<'_>,
-) -> Option<ScheduleOverlayMatchDto> {
-    let home = ctx.team(match_state.team_a.as_ref());
-    let away = ctx.team(match_state.team_b.as_ref());
-    if home.name.is_empty() && away.name.is_empty() {
-        return None;
-    }
-    let (time, date) = match_state
-        .scheduled_at
-        .as_deref()
-        .map(split_scheduled_at)
-        .unwrap_or_default();
-    let (home_score, away_score) = scores(match_state);
-    let completed = match_state.status == fgc_core::MatchStatus::Post;
-    let show_score = completed
-        || match match_state.scoring {
-            Scoring::Manual { .. } => true,
-            Scoring::Derived => home_score > 0 || away_score > 0,
-        };
-    let winner = if completed {
-        match home_score.cmp(&away_score) {
-            std::cmp::Ordering::Greater => "home",
-            std::cmp::Ordering::Less => "away",
-            std::cmp::Ordering::Equal => "none",
-        }
-    } else {
-        "none"
-    };
-    let home_abbr = schedule_tag(&home);
-    let away_abbr = schedule_tag(&away);
-    Some(ScheduleOverlayMatchDto {
-        time,
-        date,
-        home: home.name,
-        away: away.name,
-        home_logo: home.logo,
-        away_logo: away.logo,
-        home_color: home.color,
-        away_color: away.color,
-        home_abbr,
-        away_abbr,
-        stage: (!match_state.title.trim().is_empty()).then(|| match_state.title.clone()),
-        round_label: None,
-        score_text: if show_score {
-            format!("{home_score}-{away_score}")
-        } else {
-            "VS".to_owned()
-        },
-        winner: winner.to_owned(),
-        completed,
-    })
-}
-
 fn fixture_schedule_row(
     time: &str,
     date: &str,
@@ -960,64 +957,80 @@ fn fixture_schedule_row(
 
 /// Builds the live `scheduleOverlay` message.
 ///
-/// Saved and current matches come first; when none are configured, upcoming
-/// tournament bracket and group fixtures fill the rows. Hand-entered rows from
-/// the Schedule tab are the fallback when no match or tournament data exists.
-/// Team names, logos and colours always resolve from stored team data when a
-/// team is attached to the row.
+/// In Auto / Bracket mode the rows come only from the selected tournaments'
+/// bracket and group fixtures, upcoming first, then in the operator's explicit
+/// order. In Manual mode the rows come from the hand-entered Schedule tab.
+/// The Match Controller's current match and the saved match library are never
+/// used. Team names, logos and colours always resolve from stored team data
+/// when a team is attached to the row.
 #[must_use]
 pub fn schedule_overlay_for_state(
     state: &AppState,
     catalog: &AssetCatalog,
     resolver: &dyn AssetUrlResolver,
 ) -> Message<ScheduleOverlayDto> {
-    let mut rows: Vec<ScheduleOverlayMatchDto> = Vec::new();
-    let current_id = state.current_match.as_ref().map(|item| &item.id);
+    let schedule = &state.settings.display.schedule;
     let ctx = ScheduleContext {
         state,
         catalog,
         resolver,
     };
 
-    if let Some(current) = state.current_match.as_ref()
-        && let Some(row) = match_schedule_row(current, &ctx)
-    {
-        rows.push(row);
-    }
-    for item in &state.matches {
-        if rows.len() >= MAX_SCHEDULE_MATCHES {
-            break;
-        }
-        if current_id == Some(&item.id) {
-            continue;
-        }
-        if let Some(row) = match_schedule_row(item, &ctx) {
-            rows.push(row);
-        }
-    }
-
-    let schedule = &state.settings.display.schedule;
-    let override_for = |id: &MatchId| {
-        schedule
-            .bracket_overrides
-            .iter()
-            .find(|entry| &entry.match_id == id)
-    };
-    let mut fixtures: Vec<(MatchId, ScheduleOverlayMatchDto)> = Vec::new();
-    for tournament in &state.tournaments {
-        for round in tournament
-            .winners
-            .iter()
-            .chain(&tournament.losers)
-            .chain(&tournament.grand_final)
-        {
-            for fixture in &round.matches {
+    let rows: Vec<ScheduleOverlayMatchDto> = if schedule.auto_bracket {
+        let override_for = |id: &MatchId| {
+            schedule
+                .bracket_overrides
+                .iter()
+                .find(|entry| &entry.match_id == id)
+        };
+        let mut fixtures: Vec<(MatchId, usize, ScheduleOverlayMatchDto)> = Vec::new();
+        let mut natural_index = 0usize;
+        for tournament in selected_auto_tournaments(state, schedule) {
+            for round in tournament
+                .winners
+                .iter()
+                .chain(&tournament.losers)
+                .chain(&tournament.grand_final)
+            {
+                for fixture in &round.matches {
+                    let override_entry = override_for(&fixture.id);
+                    if override_entry.is_some_and(|entry| entry.hidden) {
+                        continue;
+                    }
+                    let (time, date) = override_entry
+                        .map_or(("", ""), |entry| (entry.time.as_str(), entry.date.as_str()));
+                    let outcome = FixtureOutcome {
+                        home_score: fixture.score1,
+                        away_score: fixture.score2,
+                        winner_id: fixture.winner.clone(),
+                        completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
+                    };
+                    if let Some(row) = fixture_schedule_row(
+                        time,
+                        date,
+                        &round.name,
+                        fixture.slot1.as_ref(),
+                        fixture.slot2.as_ref(),
+                        &outcome,
+                        &ctx,
+                    ) {
+                        fixtures.push((fixture.id.clone(), natural_index, row));
+                        natural_index += 1;
+                    }
+                }
+            }
+            for fixture in &tournament.group_matches {
                 let override_entry = override_for(&fixture.id);
                 if override_entry.is_some_and(|entry| entry.hidden) {
                     continue;
                 }
                 let (time, date) = override_entry
                     .map_or(("", ""), |entry| (entry.time.as_str(), entry.date.as_str()));
+                let group = tournament
+                    .groups
+                    .iter()
+                    .find(|group| group.id == fixture.group)
+                    .map_or_else(String::new, |group| group.name.clone());
                 let outcome = FixtureOutcome {
                     home_score: fixture.score1,
                     away_score: fixture.score2,
@@ -1027,62 +1040,35 @@ pub fn schedule_overlay_for_state(
                 if let Some(row) = fixture_schedule_row(
                     time,
                     date,
-                    &round.name,
-                    fixture.slot1.as_ref(),
-                    fixture.slot2.as_ref(),
+                    &group,
+                    fixture.team1.as_ref(),
+                    fixture.team2.as_ref(),
                     &outcome,
                     &ctx,
                 ) {
-                    fixtures.push((fixture.id.clone(), row));
+                    fixtures.push((fixture.id.clone(), natural_index, row));
+                    natural_index += 1;
                 }
             }
         }
-        for fixture in &tournament.group_matches {
-            let override_entry = override_for(&fixture.id);
-            if override_entry.is_some_and(|entry| entry.hidden) {
-                continue;
-            }
-            let (time, date) =
-                override_entry.map_or(("", ""), |entry| (entry.time.as_str(), entry.date.as_str()));
-            let group = tournament
-                .groups
+        fixtures.sort_by_key(|(fixture_id, natural_index, row)| {
+            let order = match schedule
+                .bracket_order
                 .iter()
-                .find(|group| group.id == fixture.group)
-                .map_or_else(String::new, |group| group.name.clone());
-            let outcome = FixtureOutcome {
-                home_score: fixture.score1,
-                away_score: fixture.score2,
-                winner_id: fixture.winner.clone(),
-                completed: fixture.status == fgc_core::BracketMatchStatus::Completed,
+                .position(|ordered| ordered == fixture_id)
+            {
+                Some(position) => (0usize, position),
+                None => (1usize, *natural_index),
             };
-            if let Some(row) = fixture_schedule_row(
-                time,
-                date,
-                &group,
-                fixture.team1.as_ref(),
-                fixture.team2.as_ref(),
-                &outcome,
-                &ctx,
-            ) {
-                fixtures.push((fixture.id.clone(), row));
-            }
-        }
-    }
-    fixtures.sort_by_key(|(fixture_id, _)| {
-        schedule
-            .bracket_order
-            .iter()
-            .position(|ordered| ordered == fixture_id)
-            .map_or((1usize, 0usize), |position| (0usize, position))
-    });
-    for (_, row) in fixtures {
-        if rows.len() >= MAX_SCHEDULE_MATCHES {
-            break;
-        }
-        rows.push(row);
-    }
-
-    if rows.is_empty() {
+            (usize::from(row.completed), order)
+        });
+        fixtures
+            .into_iter()
+            .take(MAX_SCHEDULE_MATCHES)
+            .map(|(_, _, row)| row)
+            .collect()
+    } else {
+        let mut rows = Vec::new();
         for entry in schedule.matches.iter().take(MAX_SCHEDULE_MATCHES) {
             let home = ctx.team(entry.home_team_id.as_ref());
             let away = ctx.team(entry.away_team_id.as_ref());
@@ -1118,7 +1104,8 @@ pub fn schedule_overlay_for_state(
                 completed: entry.completed,
             });
         }
-    }
+        rows
+    };
 
     Message::new(
         SCHEDULE_OVERLAY_SECTION,

@@ -365,7 +365,11 @@ pub fn fixture_state() -> AppState {
                 downtime: fgc_core::DowntimeSettings::default(),
                 use_tournament_heading: false,
                 heading_tournament_id: None,
-                sponsors: Vec::new(),
+                heading_custom_text: String::new(),
+                ending_show_credits: true,
+                ending_credits: String::new(),
+                ending_show_replays: false,
+                ending_replay_source: String::new(),
             },
             timer: TimerSettings {
                 mode: fgc_core::TimerMode::CountUp,

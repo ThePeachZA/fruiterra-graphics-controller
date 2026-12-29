@@ -54,7 +54,7 @@ use crate::assets_io::format_bytes;
 use crate::remote_access;
 use crate::server::{
     SCENE_OVERLAY_FILES, ServerController, advert_directory, project_outbound, remote_data_json,
-    server_config,
+    replay_media_root, server_config,
 };
 use crate::tailscale::{ServeState, TailscaleState, TailscaleStatus};
 use crate::updates::detect::{self, InstallKind};
@@ -4791,6 +4791,7 @@ impl AppStore {
             intermission: advert_directory(
                 &state.settings.display.downtime.intermission.advert_source,
             ),
+            ending: replay_media_root(&state.settings.display.ending_replay_source),
         });
 
         let base_url = self.current_base_url();
@@ -5736,7 +5737,7 @@ mod tests {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "downtimeChrome");
                 assert!(data["heading"].is_null());
-                assert!(data["sponsors"].is_null());
+                assert!(data.get("sponsors").is_none());
             }
             other => panic!("expected the downtimeChrome frame, got {other:?}"),
         }

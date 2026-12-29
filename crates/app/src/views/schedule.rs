@@ -26,9 +26,21 @@ pub fn ScheduleView() -> Element {
     drop(snapshot);
     let show_date = settings.show_date;
     let full_names = settings.full_names;
+    let auto_bracket = settings.auto_bracket;
+    let selected_tournament_ids = settings.tournament_ids.clone();
     let matches = settings.matches.clone();
     let match_count = matches.len();
     let can_add = matches.len() < MAX_SCHEDULE_MATCHES;
+    let selected_count = selected_tournament_ids.len();
+    let auto_tournaments: Vec<Tournament> = if selected_tournament_ids.is_empty() {
+        tournaments.clone()
+    } else {
+        tournaments
+            .iter()
+            .filter(|tournament| selected_tournament_ids.contains(&tournament.id))
+            .cloned()
+            .collect()
+    };
     let mut reorder_active = use_signal(|| false);
     let mut reorder_draft = use_signal(Vec::<usize>::new);
     let mut drag_match = use_signal(|| None::<usize>);
@@ -39,8 +51,23 @@ pub fn ScheduleView() -> Element {
         div { class: "fgc-view fgc-stack fgc-schedule-view",
             Panel {
                 title: "Schedule overlay".to_owned(),
-                description: "Up to five matches. Saved matches and the current match take priority, then tournament fixtures; these rows are the fallback when no match or tournament data exists.".to_owned(),
+                description: if auto_bracket {
+                    "Up to five upcoming matches filled from the selected tournament brackets, then any completed ties. Never pulls from the Match Controller or saved match library.".to_owned()
+                } else {
+                    "Up to five manual matches. These rows are the only source in Manual mode.".to_owned()
+                },
                 class: "fgc-schedule-view__panel".to_owned(),
+                ToggleRow {
+                    title: "Auto bracket schedule".to_owned(),
+                    hint: Some("On fills the board from tournament brackets. Off uses only the manual matches below.".to_owned()),
+                    Switch {
+                        checked: auto_bracket,
+                        aria_label: "Fill the schedule from tournament brackets automatically",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| state.settings.display.schedule.auto_bracket = checked);
+                        },
+                    }
+                }
                 ToggleRow {
                     title: "Show dates".to_owned(),
                     hint: Some("Show or hide the date on every match row.".to_owned()),
@@ -63,7 +90,50 @@ pub fn ScheduleView() -> Element {
                         },
                     }
                 }
-                if reordering {
+                if auto_bracket {
+                    div { class: "fgc-schedule-tournaments",
+                        p { class: "fgc-note",
+                            if selected_count == 0 {
+                                "Using every tournament. Turn tournaments on to pick specific events."
+                            } else {
+                                "Using the selected tournaments. Turn them all off to use every tournament."
+                            }
+                        }
+                        if tournaments.is_empty() {
+                            p { class: "fgc-note", "No tournaments yet. Add a tournament bracket to fill the schedule." }
+                        }
+                        for tournament in tournaments.iter().cloned() {
+                            {
+                                let toggle_id = tournament.id.clone();
+                                let checked = selected_tournament_ids.contains(&tournament.id);
+                                rsx! {
+                                    ToggleRow {
+                                        key: "{tournament.id}",
+                                        title: tournament.name.clone(),
+                                        hint: Some("Include this tournament's bracket and group fixtures.".to_owned()),
+                                        Switch {
+                                            checked,
+                                            aria_label: format!("Include {}", tournament.name),
+                                            on_checked_change: move |on| {
+                                                let id = toggle_id.clone();
+                                                store.mutate(move |state| {
+                                                    let ids = &mut state.settings.display.schedule.tournament_ids;
+                                                    if on {
+                                                        if !ids.contains(&id) {
+                                                            ids.push(id.clone());
+                                                        }
+                                                    } else {
+                                                        ids.retain(|existing| existing != &id);
+                                                    }
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if reordering {
                     MatchOrganizer {
                         entries: matches.clone(),
                         teams: teams.clone(),
@@ -81,7 +151,8 @@ pub fn ScheduleView() -> Element {
                         }
                     }
                 }
-                div { class: "fgc-actions",
+                if !auto_bracket {
+                    div { class: "fgc-actions",
                     if reordering {
                         Button {
                             variant: ButtonVariant::Primary,
@@ -146,11 +217,12 @@ pub fn ScheduleView() -> Element {
                         }
                         p { class: "fgc-note", "{matches.len()} / {MAX_SCHEDULE_MATCHES} shown" }
                     }
+                    }
                 }
             }
-            if !tournaments.is_empty() {
+            if auto_bracket && !auto_tournaments.is_empty() {
                 BracketSchedulePanel {
-                    tournaments: tournaments.clone(),
+                    tournaments: auto_tournaments.clone(),
                     teams: teams.clone(),
                     overrides: settings.bracket_overrides.clone(),
                     order: settings.bracket_order.clone(),

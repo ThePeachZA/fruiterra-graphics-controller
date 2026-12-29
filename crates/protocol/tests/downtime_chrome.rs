@@ -1,8 +1,8 @@
-//! The shared downtime chrome: the optional heading and the sponsor strip.
+//! The shared downtime chrome heading.
 
 mod support;
 
-use fgc_core::{AssetId, Sponsor, TournamentId};
+use fgc_core::TournamentId;
 use fgc_protocol::{DOWNTIME_CHROME_SECTION, downtime_chrome};
 use serde_json::json;
 
@@ -21,7 +21,11 @@ fn the_chrome_starts_empty() {
 
     assert_eq!(message.kind, DOWNTIME_CHROME_SECTION);
     assert_eq!(message.data.heading, None);
-    assert!(message.data.sponsors.is_empty());
+    let value = serde_json::to_value(&message).expect("chrome JSON");
+    assert!(
+        value["data"].get("sponsors").is_none(),
+        "sponsor strip must be gone from chrome: {value}"
+    );
 }
 
 #[test]
@@ -51,48 +55,52 @@ fn a_missing_tournament_leaves_the_heading_empty() {
 }
 
 #[test]
-fn sponsors_keep_their_order_resolve_logos_and_stop_at_five() {
+fn auto_mode_with_one_selected_tournament_follows_that_tournament() {
     let mut state = support::fixture_state();
-    state.settings.display.sponsors = vec![
-        Sponsor {
-            name: "Acme".to_owned(),
-            logo: Some(AssetId::from_raw("asset-logo-a")),
-        },
-        Sponsor {
-            name: "Bolts".to_owned(),
-            logo: None,
-        },
-        Sponsor {
-            name: "Comet".to_owned(),
-            logo: Some(AssetId::from_raw("asset-logo-t")),
-        },
-        Sponsor {
-            name: "Delta".to_owned(),
-            logo: None,
-        },
-        Sponsor {
-            name: "Ember".to_owned(),
-            logo: None,
-        },
-        Sponsor {
-            name: "Frost".to_owned(),
-            logo: None,
-        },
-    ];
+    state
+        .tournaments
+        .push(tournament("tournament-1", "Fruiterra Cup"));
+    state
+        .tournaments
+        .push(tournament("tournament-2", "Winter Series"));
+    state.settings.display.use_tournament_heading = true;
+    state.settings.display.schedule.auto_bracket = true;
+    state
+        .settings
+        .display
+        .schedule
+        .tournament_ids
+        .push(TournamentId::from_raw("tournament-2"));
+    state.settings.display.heading_custom_text = "Ignored custom".to_owned();
 
     let message = downtime_chrome(&state, &support::fixture_catalog(), &support::resolver());
-    let sponsors = &message.data.sponsors;
-    assert_eq!(sponsors.len(), 5);
-    assert_eq!(sponsors[0].name, "Acme");
-    assert_eq!(
-        sponsors[0].logo_url.as_deref(),
-        Some(format!("http://127.0.0.1:3001/assets/{}.png", support::hash(0x11)).as_str())
-    );
-    assert_eq!(sponsors[1].logo_url, None);
-    assert_eq!(sponsors[2].name, "Comet");
-    assert_eq!(
-        sponsors[2].logo_url.as_deref(),
-        Some(format!("http://127.0.0.1:3001/assets/{}.png", support::hash(0x12)).as_str())
-    );
-    assert_eq!(sponsors[4].name, "Ember");
+    assert_eq!(message.data.heading.as_deref(), Some("Winter Series"));
+}
+
+#[test]
+fn auto_mode_with_multiple_tournaments_uses_custom_text_then_picked_tournament() {
+    let mut state = support::fixture_state();
+    state
+        .tournaments
+        .push(tournament("tournament-1", "Fruiterra Cup"));
+    state
+        .tournaments
+        .push(tournament("tournament-2", "Winter Series"));
+    state.settings.display.use_tournament_heading = true;
+    state.settings.display.schedule.auto_bracket = true;
+    state.settings.display.schedule.tournament_ids.extend([
+        TournamentId::from_raw("tournament-1"),
+        TournamentId::from_raw("tournament-2"),
+    ]);
+
+    let all = downtime_chrome(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(all.data.heading.as_deref(), Some("Fruiterra Cup"));
+
+    state.settings.display.heading_tournament_id = Some(TournamentId::from_raw("tournament-2"));
+    let picked = downtime_chrome(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(picked.data.heading.as_deref(), Some("Winter Series"));
+
+    state.settings.display.heading_custom_text = "Fruiterra Finals".to_owned();
+    let custom = downtime_chrome(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(custom.data.heading.as_deref(), Some("Fruiterra Finals"));
 }

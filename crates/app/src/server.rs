@@ -14,7 +14,7 @@ use dioxus::prelude::*;
 use fgc_core::{AppState, Asset, AssetCategory, AssetOrigin, Match, MatchStatus, Scoring};
 use fgc_protocol::{
     AssetCatalog, DataUrlResolver, Projector, SectionCache, ServedAssetResolver, downtime_chrome,
-    downtime_overlay, ending_overlay, schedule_overlay_for_state, theme_message,
+    downtime_overlay, ending_overlay_with_media, schedule_overlay_for_state, theme_message,
 };
 use fgc_server::{
     AssetMode, ControlAction, Outbound, ServerConfig, ServerError, ServerHandle, ServerStatus,
@@ -428,6 +428,7 @@ impl ServerController {
         handle.set_media_roots(
             advert_directory(&downtime.starting.advert_source),
             advert_directory(&downtime.intermission.advert_source),
+            replay_media_root(&state.settings.display.ending_replay_source),
         );
         let blob_dir = self.blob_dir.cloned();
         let outbound = project_outbound(
@@ -769,6 +770,78 @@ pub fn advert_directory(source: &str) -> Option<PathBuf> {
     path.is_dir().then_some(path)
 }
 
+const REPLAY_EXTENSIONS: [&str; 2] = ["mp4", "webm"];
+
+/// Returns the local folder or single video file supplying ending replays.
+#[must_use]
+pub fn replay_media_root(source: &str) -> Option<PathBuf> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() || trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return None;
+    }
+    let path = PathBuf::from(trimmed);
+    if path.is_dir() {
+        return Some(path);
+    }
+    let ext = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase);
+    (path.is_file() && ext.is_some_and(|ext| REPLAY_EXTENSIONS.contains(&ext.as_str())))
+        .then_some(path)
+}
+
+/// Resolves one replay source into URLs usable by the ending overlay.
+#[must_use]
+pub fn resolve_replays(source: &str, slot: &str, base_url: &str) -> Vec<String> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return vec![trimmed.to_owned()];
+    }
+    let path = PathBuf::from(trimmed);
+    if path.is_file() {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return Vec::new();
+        };
+        let ext = name
+            .rsplit_once('.')
+            .map(|(_, ext)| ext.to_ascii_lowercase());
+        if ext.is_some_and(|ext| REPLAY_EXTENSIONS.contains(&ext.as_str())) {
+            return vec![format!(
+                "{base_url}/media/{slot}/{}",
+                encode_uri_component(name)
+            )];
+        }
+        return Vec::new();
+    }
+    let Ok(entries) = std::fs::read_dir(&path) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().to_str()?.to_owned();
+            let ext = name
+                .rsplit_once('.')
+                .map(|(_, ext)| ext.to_ascii_lowercase())?;
+            if REPLAY_EXTENSIONS.contains(&ext.as_str()) {
+                Some(name)
+            } else {
+                None
+            }
+        })
+        .collect();
+    names.sort_by_key(|name| name.to_ascii_lowercase());
+    names.dedup();
+    names
+        .into_iter()
+        .map(|name| format!("{base_url}/media/{slot}/{}", encode_uri_component(&name)))
+        .collect()
+}
+
 /// Resolves one advert source into URLs usable by the downtime overlays.
 #[must_use]
 pub fn resolve_adverts(source: &str, slot: &str, base_url: &str) -> Vec<String> {
@@ -842,15 +915,22 @@ pub fn project_outbound(
     };
 
     // Display settings and the schedule are projected even when no match is
-    // loaded. The schedule pulls from current/saved matches and tournament
-    // fixtures first, with hand-entered rows as the fallback.
+    // loaded. The schedule reads only the selected schedule source: manual rows
+    // or selected tournament brackets, never the current or saved matches.
+    let display = &state.settings.display;
     push(
         &mut outbound,
-        Outbound::from_message(&theme_message(&state.settings.display)),
+        Outbound::from_message(&theme_message(display)),
     );
     push(
         &mut outbound,
-        Outbound::from_message(&ending_overlay(&state.settings.display.ending_text)),
+        Outbound::from_message(&ending_overlay_with_media(
+            &display.ending_text,
+            display.ending_show_credits,
+            &display.ending_credits,
+            display.ending_show_replays,
+            resolve_replays(&display.ending_replay_source, "ending", base_url),
+        )),
     );
     push(
         &mut outbound,
