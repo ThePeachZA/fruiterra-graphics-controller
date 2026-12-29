@@ -86,10 +86,10 @@ overlays are served from the overlay server and embedded in the executable.
 | Starting (standalone) | `/overlays/starting.html` |
 | Intermission (standalone) | `/overlays/intermission.html` |
 
-All four downtime screens share one **Left Spine** frame: a vertical hairline
-holds the hexagon mark, the vertical section label and an orange position tick,
-while the content is anchored to the right. No sponsor logos are drawn anywhere
-in the package.
+All four downtime screens share one **Left Spine** frame: the hexagon mark,
+vertical section label and orange position tick sit at the left spine without a
+vertical hairline, while the content is anchored to the right. No sponsor logos
+are drawn anywhere in the package.
 
 The ending overlay shows the text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the

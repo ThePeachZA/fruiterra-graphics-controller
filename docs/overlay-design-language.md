@@ -834,13 +834,14 @@ These are agreed ideas, not changes in the tree:
 ### 9.2 Downtime overlay playbook
 
 All four downtime screens now share one **Left Spine** broadcast frame
-(2026-12-29, superseding the Spine / Aperture pair): a vertical hairline at a
-fixed spine column holds the hexagon mark, the vertical section label and an
-orange position tick; content anchors to the right and no sponsor strip is
-drawn. A follow-up cleanup removed the extra datum rules, corner marks and
-media corner brackets from all four screens so the spine, advert stage, title,
-clock and ticker carry the composition. The canonical FX block, Night Broadcast
-tokens, five Archivo faces and compositor-only motion contracts are unchanged.
+(2026-12-29, superseding the Spine / Aperture pair): the hexagon mark, vertical
+section label and orange position tick sit at a fixed left spine without a
+vertical hairline; content anchors to the right and no sponsor strip is drawn.
+A follow-up cleanup removed the extra datum rules, corner marks, media corner
+brackets and the vertical spine hairline from all four screens so the mark,
+label, advert stage, title, clock and ticker carry the composition. The
+canonical FX block, Night Broadcast tokens, five Archivo faces and
+compositor-only motion contracts are unchanged.
 
 | Overlay | What it shows | Its one job |
 |---|---|---|
@@ -1083,5 +1084,5 @@ it has shipped.
 | 2026-12-28 | A106 redrew the two compositions again from the owner's own sketch: the Aperture's left column is transparent and carries the tournament logo drawn large with the watermark left out, the current match joins the right column, the narrow list reads the date and the label, the home logo, the result and the away logo with no name at all, the next-match band at the bottom of the column is gone, and the bottom strip shows the teams by their short names. |
 | 2026-12-28 | A107 retired the card kit. The rounded card with the drop shadow is gone from the four downtime screens; the structure is solid plates, hairline rules and type; the frame is treated as a poster that spans 1920x1080 with one hero (the tournament logo, big, at the top of the left column); the type carries the personality (names 32px, the countdown 96-128px, the heading 56px, the times 28px, the labels 11-13px); and the ending screen lost its card altogether. |
 | 2026-12-29 | A108 rebuilt all four downtime screens as one Left Spine package: shared vertical spine with hexagon mark and section label, big framed advert stage with compact title/clock on the break screens, a stepped 5s match ticker, a tight centred hairline schedule table, Markdown credits scrolling into the closing text with a side-by-side replay stage, Auto/Manual schedule source with tournament selection, follow-tournament heading with custom combined text, and complete removal of sponsor controls and strips from the app, protocol and overlays. |
-| 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. |
+| 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. A110 then removed the vertical spine hairline from all four screens, leaving the hexagon mark, vertical label and orange tick. |
 | 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

@@ -70,10 +70,10 @@ before the next fades in, with no overlap and no progress bar. These two sources
 are not part of the auto-overlay scene switcher; add each as its own Browser
 Source.
 
-All four downtime screens share the **Left Spine** frame: a vertical hairline
-holding the hexagon mark, the vertical section label and an orange position
-tick, with the content anchored to the right. Extra rule, corner and bracket
-decoration is removed. Line draws and wipes are compositor-only; ending and
+All four downtime screens share the **Left Spine** frame: the hexagon mark, the
+vertical section label and an orange position tick sit at the left spine without
+a vertical hairline, with the content anchored to the right. Extra rule, corner
+and bracket decoration is removed. Line draws and wipes are compositor-only; ending and
 schedule freeze them under reduced motion, while the break screens always play
 their reveals, ticker and clean advert fade and only the shared FX block freezes
 under reduced motion. No sponsor logos are drawn.
