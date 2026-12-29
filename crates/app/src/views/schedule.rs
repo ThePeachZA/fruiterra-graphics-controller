@@ -189,7 +189,7 @@ pub fn ScheduleView() -> Element {
                             },
                             "Cancel"
                         }
-                        p { class: "fgc-note", "Drag rows to set the board order." }
+                        p { class: "fgc-note", "Drag rows or use the arrows to set the board order." }
                     } else {
                         Button {
                             variant: ButtonVariant::Secondary,
@@ -255,6 +255,7 @@ fn MatchOrganizer(
                     let summary = entries
                         .get(original_index)
                         .map_or_else(String::new, |entry| match_summary(position + 1, entry, &teams));
+                    let is_last = position + 1 >= order.len();
                     let row_class = if dragged == Some(original_index) {
                         "fgc-schedule-organizer__row fgc-schedule-organizer__row--dragging"
                     } else if drop_before == Some(original_index) {
@@ -313,6 +314,36 @@ fn MatchOrganizer(
                             },
                             span { class: "fgc-schedule-organizer__handle", aria_hidden: "true", "⠿" }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
+                            div { class: "fgc-schedule-organizer__actions",
+                                Button {
+                                    variant: ButtonVariant::Ghost,
+                                    size: ButtonSize::Sm,
+                                    disabled: position == 0,
+                                    aria_label: "Move match up",
+                                    title: "Move up",
+                                    onclick: move |_| {
+                                        let next = shifted_order(&draft(), position, -1);
+                                        draft.set(next);
+                                        drag.set(None);
+                                        drop.set(None);
+                                    },
+                                    "↑"
+                                }
+                                Button {
+                                    variant: ButtonVariant::Ghost,
+                                    size: ButtonSize::Sm,
+                                    disabled: is_last,
+                                    aria_label: "Move match down",
+                                    title: "Move down",
+                                    onclick: move |_| {
+                                        let next = shifted_order(&draft(), position, 1);
+                                        draft.set(next);
+                                        drag.set(None);
+                                        drop.set(None);
+                                    },
+                                    "↓"
+                                }
+                            }
                         }
                     }
                 }
@@ -710,12 +741,13 @@ fn FixtureOrganizer(
             if order.is_empty() {
                 p { class: "fgc-note", "No fixtures to reorder." }
             }
-            for fixture_id in order.iter().cloned() {
+            for (position, fixture_id) in order.iter().cloned().enumerate() {
                 {
                     let summary = fixtures
                         .iter()
                         .find(|fixture| fixture.id == fixture_id)
                         .map_or_else(|| fixture_id.to_string(), fixture_summary);
+                    let is_last = position + 1 >= order.len();
                     let row_class = if dragged.as_ref() == Some(&fixture_id) {
                         "fgc-schedule-organizer__row fgc-schedule-organizer__row--dragging"
                     } else if drop_before.as_ref() == Some(&fixture_id) {
@@ -778,6 +810,36 @@ fn FixtureOrganizer(
                             },
                             span { class: "fgc-schedule-organizer__handle", aria_hidden: "true", "⠿" }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
+                            div { class: "fgc-schedule-organizer__actions",
+                                Button {
+                                    variant: ButtonVariant::Ghost,
+                                    size: ButtonSize::Sm,
+                                    disabled: position == 0,
+                                    aria_label: "Move fixture up",
+                                    title: "Move up",
+                                    onclick: move |_| {
+                                        let next = shifted_order(&draft(), position, -1);
+                                        draft.set(next);
+                                        drag.set(None);
+                                        drop.set(None);
+                                    },
+                                    "↑"
+                                }
+                                Button {
+                                    variant: ButtonVariant::Ghost,
+                                    size: ButtonSize::Sm,
+                                    disabled: is_last,
+                                    aria_label: "Move fixture down",
+                                    title: "Move down",
+                                    onclick: move |_| {
+                                        let next = shifted_order(&draft(), position, 1);
+                                        draft.set(next);
+                                        drag.set(None);
+                                        drop.set(None);
+                                    },
+                                    "↓"
+                                }
+                            }
                         }
                     }
                 }
@@ -1018,10 +1080,47 @@ fn reordered_ids<T: Clone + PartialEq>(order: &[T], dragged: &T, target: Option<
     next
 }
 
+/// Moves the item at `position` one slot up (`delta = -1`) or down (`delta = 1`).
+fn shifted_order<T: Clone>(order: &[T], position: usize, delta: isize) -> Vec<T> {
+    let mut next = order.to_vec();
+    if position >= next.len() {
+        return next;
+    }
+    let target = if delta < 0 {
+        let Some(target) = position.checked_sub(1) else {
+            return next;
+        };
+        target
+    } else {
+        let target = position + 1;
+        if target >= next.len() {
+            return next;
+        }
+        target
+    };
+    next.swap(position, target);
+    next
+}
+
 fn parse_score(value: &str) -> Option<u32> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return None;
     }
     trimmed.parse::<u32>().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shifted_order;
+
+    #[test]
+    fn shifted_order_moves_items_up_and_down_without_wrapping() {
+        let order = vec![10, 20, 30];
+        assert_eq!(shifted_order(&order, 1, -1), vec![20, 10, 30]);
+        assert_eq!(shifted_order(&order, 1, 1), vec![10, 30, 20]);
+        assert_eq!(shifted_order(&order, 0, -1), vec![10, 20, 30]);
+        assert_eq!(shifted_order(&order, 2, 1), vec![10, 20, 30]);
+        assert_eq!(shifted_order(&order, 5, 1), vec![10, 20, 30]);
+    }
 }

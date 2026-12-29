@@ -8,14 +8,16 @@
       "showAdverts": false,
       "adverts": [
         "http://localhost:3001/media/starting/banner.png"
-      ]
+      ],
+      "advertTransition": "crossfade"
     },
     "intermission": {
       "title": "Be Right Back",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": []
+      "adverts": [],
+      "advertTransition": "crossfade"
     }
   }
 }

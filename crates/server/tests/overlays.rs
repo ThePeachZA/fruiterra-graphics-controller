@@ -2817,16 +2817,90 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
         assert!(
             mount.contains("const media = makeMedia(candidates);")
                 && mount.contains("window.clearTimeout(advertSwapTimer);")
-                && mount.contains("if (!fade || !previous)")
-                && mount.contains("previous.classList.add('media-stage__media--out');")
-                && mount.contains("advertSwapTimer = window.setTimeout(() => {")
-                && mount.contains("media.classList.add('media-stage__media--in');")
+                && mount.contains("if (!animate || !previous || screen.advertTransition === 'cut')")
                 && mount.contains("advertSlot.replaceChildren(media);")
+                && mount.contains("previous.classList.add('media-stage__media--out');")
+                && mount.contains("media.classList.add('media-stage__media--in');")
+                && mount.contains("advertSlot.appendChild(media);")
+                && mount.contains("advertSwapTimer = window.setTimeout(() => {")
+                && mount.contains("if (previous.isConnected) previous.remove();")
                 && mount.contains("}, 240);")
-                && !mount.contains("prefersReducedMotion"),
-            "{file} should fade one advert fully out before mounting and fading in the next"
+                && !mount.contains("prefersReducedMotion")
+                && text.contains("advertTransition: 'crossfade'")
+                && text.contains(
+                    "screen.advertTransition = data.advertTransition === 'cut' ? 'cut' : 'crossfade';"
+                ),
+            "{file} should crossfade mixed adverts by default and swap cleanly when cut is chosen"
         );
     }
+}
+
+#[test]
+fn downtime_screens_drop_the_hexagon_mark_and_orange_pill() {
+    for file in DOWNTIME_SCREENS {
+        let text = overlay_text(file);
+        assert!(
+            !text.contains("brand-mark")
+                && !text.contains("spine-header")
+                && !text.contains("broadcast__index")
+                && !text.contains("indexBreathe"),
+            "{file} should not draw the hexagon mark or orange spine pill"
+        );
+    }
+}
+
+#[test]
+fn ending_credits_have_heading_space_and_keep_blank_lines() {
+    let ending = overlay_text("ending.html");
+    assert!(
+        ending.contains(".credits-heading {\n      max-width: 100%;\n      margin: 28px 0;"),
+        "ending credits headings should have space above and below"
+    );
+    assert!(
+        ending.contains(".credits-gap {")
+            && ending.contains("gap.className = 'credits-gap';")
+            && ending.contains("creditsTrack.appendChild(gap);"),
+        "ending credits should preserve blank lines from the editor"
+    );
+}
+
+#[test]
+fn schedule_overlay_is_titled_cards_without_frames_ticks_or_truncation() {
+    let schedule = overlay_text("schedule.html");
+    assert!(
+        schedule.contains("<h1 class=\"schedule-title\">Schedule</h1>")
+            && schedule.contains("width: min(100%, 1520px);"),
+        "schedule should carry a horizontal title above a wider centred board"
+    );
+    assert!(
+        !schedule.contains("schedule-tick")
+            && !schedule.contains("border-top: 1px solid var(--fgc-line)")
+            && schedule.contains("border-radius: var(--fgc-radius-lg);"),
+        "schedule rows should be separate cards without ticks or table gridlines"
+    );
+    assert!(
+        schedule.contains(
+            ".schedule-logo {\n      flex: 0 0 auto;\n      width: 48px;\n      height: 48px;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      color: var(--fgc-text-muted);"
+        ) && !schedule.contains(".schedule-logo {\n      flex: 0 0 auto;\n      width: 44px;"),
+        "schedule logos should not sit inside frames"
+    );
+    let name_rule = schedule
+        .split(".schedule-name {")
+        .nth(1)
+        .and_then(|rest| rest.split('}').next())
+        .unwrap_or("");
+    let stage_rule = schedule
+        .split(".schedule-stage {")
+        .nth(1)
+        .and_then(|rest| rest.split('}').next())
+        .unwrap_or("");
+    assert!(
+        !name_rule.contains("nowrap")
+            && !name_rule.contains("text-overflow")
+            && !stage_rule.contains("nowrap")
+            && !stage_rule.contains("text-overflow"),
+        "schedule team names and stages should wrap instead of truncating"
+    );
 }
 
 #[test]

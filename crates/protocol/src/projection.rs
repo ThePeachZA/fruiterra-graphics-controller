@@ -1126,6 +1126,7 @@ fn downtime_screen_dto(screen: &DowntimeScreen, adverts: Vec<String>) -> Downtim
         show_schedule: screen.show_schedule,
         show_adverts: screen.show_adverts,
         adverts,
+        advert_transition: screen.advert_transition,
     }
 }
 

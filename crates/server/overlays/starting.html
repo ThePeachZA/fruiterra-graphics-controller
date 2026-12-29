@@ -138,16 +138,6 @@
       display: none !important;
     }
 
-    .broadcast__index {
-      position: absolute;
-      top: 0;
-      left: calc(var(--spine-width) - 1px);
-      width: 3px;
-      height: 32px;
-      background: var(--fgc-accent);
-      animation: indexBreathe 3.6s ease-in-out infinite alternate;
-    }
-
     .broadcast__layout {
       position: absolute;
       top: 24px;
@@ -168,46 +158,6 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-    }
-
-    .spine-header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      min-height: 32px;
-      padding-top: 14px;
-      animation: wipeIn 480ms var(--fgc-ease-out) 120ms both;
-    }
-
-    .broadcast[data-adverts="on"] .spine-header {
-      justify-content: flex-start;
-      padding-right: 44px;
-    }
-
-    .brand-mark {
-      position: relative;
-      flex: 0 0 auto;
-      width: 28px;
-      height: 32px;
-      background: var(--fgc-line-strong);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .brand-mark::before {
-      content: '';
-      position: absolute;
-      inset: 2px;
-      background: var(--fgc-surface);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .brand-mark::after {
-      content: '';
-      position: absolute;
-      inset: 10px 8px;
-      background: var(--fgc-text-muted);
-      clip-path: var(--fgc-hexagon);
     }
 
     .spine-meta,
@@ -581,11 +531,6 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
-    @keyframes indexBreathe {
-      from { opacity: 0.72; }
-      to { opacity: 1; }
-    }
-
     @keyframes advertIn {
       from { opacity: 0; }
       to { opacity: 1; }
@@ -724,13 +669,8 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <main class="broadcast broadcast--hidden" id="broadcast" data-slot="starting" data-adverts="off" data-ticker="off">
-    <div class="broadcast__index" aria-hidden="true"></div>
-
     <div class="broadcast__layout">
       <section class="spine-column" aria-label="Broadcast information">
-        <header class="spine-header">
-          <span class="brand-mark" aria-hidden="true"></span>
-        </header>
         <div class="spine-lockup">
           <div class="spine-meta" id="spine-meta"></div>
           <h1 class="spine-title" id="spine-title"></h1>
@@ -798,6 +738,7 @@
         showSchedule: false,
         showAdverts: false,
         adverts: [],
+        advertTransition: 'crossfade',
       };
       let chromeHeading = '';
       let screenTitle = DEFAULT_TITLE;
@@ -977,22 +918,22 @@
         return media;
       }
 
-      function mountAdvert(candidates, fade) {
+      function mountAdvert(candidates, animate) {
         const media = makeMedia(candidates);
         const previous = advertSlot.querySelector('.media-stage__media');
         window.clearTimeout(advertSwapTimer);
         advertSwapTimer = null;
-        if (!fade || !previous) {
+        if (!animate || !previous || screen.advertTransition === 'cut') {
           advertSlot.replaceChildren(media);
           return;
         }
         previous.classList.remove('media-stage__media--in');
         previous.classList.add('media-stage__media--out');
+        media.classList.add('media-stage__media--in');
+        advertSlot.appendChild(media);
         advertSwapTimer = window.setTimeout(() => {
           advertSwapTimer = null;
-          if (!previous.isConnected) return;
-          media.classList.add('media-stage__media--in');
-          advertSlot.replaceChildren(media);
+          if (previous.isConnected) previous.remove();
         }, 240);
       }
 
@@ -1218,6 +1159,7 @@
         screen.showSchedule = data.showSchedule === true;
         screen.showAdverts = data.showAdverts === true;
         screen.adverts = Array.isArray(data.adverts) ? data.adverts : [];
+        screen.advertTransition = data.advertTransition === 'cut' ? 'cut' : 'crossfade';
         renderText();
         spineCountdown.classList.toggle('is-hidden', !screen.showTimer);
         mainCountdown.classList.toggle('is-hidden', !screen.showTimer);

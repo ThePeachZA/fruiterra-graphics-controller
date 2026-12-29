@@ -108,10 +108,19 @@
 
 .fgc-schedule-organizer__label {
     min-width: 0;
+    flex: 1 1 auto;
     overflow: hidden;
     font-size: var(--fgc-text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.fgc-schedule-organizer__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--fgc-space-1);
+    cursor: default;
 }
 
 /* Bracket schedule customisation: quiet rows separated by hairline rules. */

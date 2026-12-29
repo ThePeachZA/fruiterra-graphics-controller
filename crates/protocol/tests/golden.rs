@@ -295,6 +295,20 @@ fn downtime_overlay_message() {
 }
 
 #[test]
+fn downtime_overlay_carries_per_screen_advert_transition() {
+    let mut settings = DowntimeSettings::default();
+    settings.starting.advert_transition = fgc_core::AdvertTransition::Cut;
+    let actual = serde_json::to_value(downtime_overlay(&settings, Vec::new(), Vec::new()))
+        .expect("downtimeOverlay JSON");
+
+    assert_eq!(actual["data"]["starting"]["advertTransition"], "cut");
+    assert_eq!(
+        actual["data"]["intermission"]["advertTransition"],
+        "crossfade"
+    );
+}
+
+#[test]
 fn auto_overlay_allows_no_active_scene() {
     let actual =
         serde_json::to_value(auto_overlay(Vec::new(), None)).expect("empty autoOverlay JSON");

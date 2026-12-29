@@ -4,7 +4,9 @@ use std::time::{Duration, Instant};
 
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use fgc_core::{AssetCategory, AssetId, DowntimeScreen, ThemePreset, TournamentId};
+use fgc_core::{
+    AdvertTransition, AssetCategory, AssetId, DowntimeScreen, ThemePreset, TournamentId,
+};
 use fgc_server::{AssetMode, ServerStatus};
 
 use crate::assets_io::{open_browser, open_overlays_folder};
@@ -978,6 +980,42 @@ fn DowntimeScreenPanel(
                             target.advert_source = value;
                         });
                     },
+                }
+            }
+            Field {
+                label: "Advert transition".to_owned(),
+                hint: Some("Crossfade mixes one advert into the next; Clean cut swaps straight to the next advert.".to_owned()),
+                select {
+                    class: "fgc-native-select",
+                    aria_label: "{title} advert transition",
+                    value: match screen.advert_transition {
+                        AdvertTransition::Crossfade => "crossfade",
+                        AdvertTransition::Cut => "cut",
+                    },
+                    onchange: move |event: FormEvent| {
+                        let transition = match event.value().as_str() {
+                            "cut" => AdvertTransition::Cut,
+                            _ => AdvertTransition::Crossfade,
+                        };
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.advert_transition = transition;
+                        });
+                    },
+                    option {
+                        value: "crossfade",
+                        selected: screen.advert_transition == AdvertTransition::Crossfade,
+                        "Crossfade"
+                    }
+                    option {
+                        value: "cut",
+                        selected: screen.advert_transition == AdvertTransition::Cut,
+                        "Clean cut"
+                    }
                 }
             }
         }

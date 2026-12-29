@@ -1,6 +1,6 @@
 use fgc_core::{
-    MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide, TimerAlignment,
-    TimerSettings,
+    AdvertTransition, MatchStatus, Position, Role, Side, SocialLink, TalentType, TeamSide,
+    TimerAlignment, TimerSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -241,6 +241,8 @@ pub struct DowntimeScreenDto {
     pub show_adverts: bool,
     /// Resolved advert URLs, rotated every 15 seconds when `show_adverts` is on.
     pub adverts: Vec<String>,
+    /// How one advert changes to the next.
+    pub advert_transition: AdvertTransition,
 }
 
 /// Payload for the `downtimeOverlay` page.

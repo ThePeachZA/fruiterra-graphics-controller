@@ -1501,6 +1501,17 @@ pub const MAX_SCHEDULE_MATCHES: usize = 5;
 /// Seconds each 16:9 advert stays on screen before rotating to the next one.
 pub const ADVERT_ROTATION_SECS: u64 = 15;
 
+/// How one downtime screen moves from one advert to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AdvertTransition {
+    /// Mix the outgoing and incoming adverts together.
+    #[default]
+    Crossfade,
+    /// Swap straight to the next advert with no blend.
+    Cut,
+}
+
 /// Configuration for one downtime screen (`starting.html` or `intermission.html`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1520,6 +1531,9 @@ pub struct DowntimeScreen {
     /// Local folder path or http(s) URL supplying advert images/videos.
     #[serde(default)]
     pub advert_source: String,
+    /// How one advert changes to the next.
+    #[serde(default)]
+    pub advert_transition: AdvertTransition,
 }
 
 impl DowntimeScreen {
@@ -1531,6 +1545,7 @@ impl DowntimeScreen {
             show_schedule: true,
             show_adverts: false,
             advert_source: String::new(),
+            advert_transition: AdvertTransition::Crossfade,
         }
     }
 }
@@ -1898,16 +1913,29 @@ mod tests {
         assert!(default.starting.show_timer);
         assert!(default.starting.show_schedule);
         assert!(!default.starting.show_adverts);
+        assert_eq!(
+            default.starting.advert_transition,
+            AdvertTransition::Crossfade
+        );
         assert_eq!(ADVERT_ROTATION_SECS, 15);
 
         let legacy: DisplaySettings = serde_json::from_str("{}").expect("legacy display settings");
         assert_eq!(legacy.downtime, default);
 
         let custom: DisplaySettings = serde_json::from_str(
-            r#"{"downtime":{"starting":{"title":"Warmup","showTimer":false,"showSchedule":false,"showAdverts":true,"advertSource":"C:/ads"},"intermission":{"title":"Break","showTimer":false,"showSchedule":true,"showAdverts":false,"advertSource":""}}}"#,
+            r#"{"downtime":{"starting":{"title":"Warmup","showTimer":false,"showSchedule":false,"showAdverts":true,"advertSource":"C:/ads","advertTransition":"cut"},"intermission":{"title":"Break","showTimer":false,"showSchedule":true,"showAdverts":false,"advertSource":""}}}"#,
         )
         .expect("custom downtime");
+        assert_eq!(
+            custom.downtime.starting.advert_transition,
+            AdvertTransition::Cut
+        );
+        assert_eq!(
+            custom.downtime.intermission.advert_transition,
+            AdvertTransition::Crossfade
+        );
         let json = serde_json::to_string(&custom).expect("serialise display settings");
+        assert!(json.contains("\"advertTransition\":\"cut\""), "{json}");
         let round_trip: DisplaySettings =
             serde_json::from_str(&json).expect("round-trip display settings");
         assert_eq!(round_trip.downtime, custom.downtime);

@@ -120,7 +120,6 @@
     }
 
     .broadcast {
-      --spine-width: 96px;
       position: absolute;
       inset: var(--fgc-margin);
       z-index: 1;
@@ -134,111 +133,50 @@
       display: none !important;
     }
 
-    .broadcast__index {
-      position: absolute;
-      top: 0;
-      left: calc(var(--spine-width) - 1px);
-      width: 3px;
-      height: 32px;
-      background: var(--fgc-accent);
-      animation: indexBreathe 3.6s ease-in-out infinite alternate;
-    }
-
     .broadcast__layout {
       position: absolute;
       top: 24px;
       right: 0;
       bottom: 24px;
       left: 0;
-      display: grid;
-      grid-template-columns: var(--spine-width) minmax(0, 1fr);
+      display: flex;
       min-height: 0;
-    }
-
-    .spine-column {
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .spine-header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 32px;
-      padding-top: 14px;
-      animation: wipeIn 480ms var(--fgc-ease-out) 120ms both;
-    }
-
-    .brand-mark {
-      position: relative;
-      flex: 0 0 auto;
-      width: 28px;
-      height: 32px;
-      background: var(--fgc-line-strong);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .brand-mark::before {
-      content: '';
-      position: absolute;
-      inset: 2px;
-      background: var(--fgc-surface);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .brand-mark::after {
-      content: '';
-      position: absolute;
-      inset: 10px 8px;
-      background: var(--fgc-text-muted);
-      clip-path: var(--fgc-hexagon);
-    }
-
-    .spine-label {
-      flex: 1 1 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 0;
-      color: var(--fgc-text-muted);
-      font-family: 'FGC Display Medium', sans-serif;
-      font-size: 13px;
-      letter-spacing: 0.34em;
-      line-height: 1;
-      text-transform: uppercase;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      white-space: nowrap;
-      overflow: hidden;
-      animation: wipeIn 520ms var(--fgc-ease-out) 180ms both;
     }
 
     .main-stage {
       position: relative;
+      width: 100%;
       min-width: 0;
       min-height: 0;
-      margin-left: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .schedule-panel {
-      width: min(100%, 1200px);
+      width: min(100%, 1520px);
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 20px;
       animation: wipeIn 520ms var(--fgc-ease-out) 160ms both;
     }
 
     .schedule-head {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
+      gap: 10px;
       text-align: center;
+    }
+
+    .schedule-title {
+      margin: 0;
+      color: var(--fgc-text);
+      font-family: 'FGC Display Black', sans-serif;
+      font-size: 52px;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      text-transform: uppercase;
     }
 
     .main-eyebrow {
@@ -254,6 +192,10 @@
       text-overflow: ellipsis;
     }
 
+    .main-eyebrow:empty {
+      display: none;
+    }
+
     .schedule-table {
       position: relative;
     }
@@ -263,31 +205,30 @@
     }
 
     .schedule-list {
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      min-width: 0;
+      gap: 12px;
     }
 
     .schedule-row {
       display: grid;
-      grid-template-columns: 112px 1px minmax(0, 1fr) 60px minmax(0, 1fr) 1px 184px;
-      align-items: stretch;
-      column-gap: 0;
-      height: 96px;
+      grid-template-columns: 132px minmax(0, 1fr) 64px minmax(0, 1fr) minmax(150px, 220px);
+      align-items: center;
+      column-gap: 20px;
+      min-height: 96px;
+      padding: 14px 28px;
+      border: 1px solid var(--fgc-line);
+      border-radius: var(--fgc-radius-lg);
+      background: var(--fgc-surface-raised);
       animation: wipeIn 440ms var(--fgc-ease-out) both;
-    }
-
-    .schedule-row + .schedule-row {
-      border-top: 1px solid var(--fgc-line);
     }
 
     .schedule-when {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      align-self: center;
       gap: 6px;
-      padding-right: 22px;
     }
 
     .schedule-time {
@@ -307,23 +248,15 @@
     .schedule-date {
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', sans-serif;
-      font-size: 10px;
+      font-size: 11px;
       letter-spacing: 0.16em;
-      line-height: 1;
+      line-height: 1.3;
       text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .schedule-date:empty {
       display: none;
-    }
-
-    .schedule-tick {
-      width: 1px;
-      height: 100%;
-      background: var(--fgc-line);
     }
 
     .schedule-team {
@@ -331,7 +264,6 @@
       display: flex;
       align-items: center;
       gap: 14px;
-      padding: 0 24px;
     }
 
     .schedule-team--home {
@@ -350,11 +282,9 @@
       font-family: 'FGC Display SemiBold', sans-serif;
       font-size: 28px;
       letter-spacing: 0.01em;
-      line-height: 1;
+      line-height: 1.05;
       text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .schedule-name--winner {
@@ -363,18 +293,14 @@
 
     .schedule-logo {
       flex: 0 0 auto;
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 5px;
-      overflow: hidden;
-      border: 1px solid var(--fgc-line);
-      border-radius: var(--fgc-radius-sm);
       color: var(--fgc-text-muted);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 12px;
+      font-size: 13px;
       letter-spacing: 0.04em;
       line-height: 1;
       text-transform: uppercase;
@@ -391,9 +317,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--fgc-text-muted);
+      color: var(--fgc-text);
       font-family: 'FGC Display SemiBold', sans-serif;
-      font-size: 20px;
+      font-size: 22px;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
       line-height: 1;
@@ -401,25 +327,22 @@
     }
 
     .schedule-score--pending {
+      color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', sans-serif;
-      font-size: 15px;
+      font-size: 16px;
       letter-spacing: 0.18em;
     }
 
     .schedule-stage {
       min-width: 0;
-      align-self: center;
-      padding-left: 22px;
       color: var(--fgc-text-muted);
       font-family: 'FGC Display Medium', sans-serif;
-      font-size: 13px;
+      font-size: 14px;
       letter-spacing: 0.16em;
-      line-height: 1.25;
+      line-height: 1.3;
       text-transform: uppercase;
-      text-align: left;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      text-align: right;
+      overflow-wrap: anywhere;
     }
 
     .schedule-stage:empty {
@@ -441,15 +364,7 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
-    @keyframes indexBreathe {
-      from { opacity: 0.72; }
-      to { opacity: 1; }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      .broadcast__index,
-      .spine-header,
-      .spine-label,
       .schedule-panel,
       .schedule-row {
         animation: none;
@@ -573,20 +488,12 @@
   <div class="fgc-bg" aria-hidden="true"></div>
   <div class="fgc-fx" aria-hidden="true"></div>
   <main class="broadcast broadcast--hidden" id="broadcast" data-slot="schedule">
-    <div class="broadcast__index" aria-hidden="true"></div>
-
     <div class="broadcast__layout">
-      <section class="spine-column" aria-label="Broadcast information">
-        <header class="spine-header">
-          <span class="brand-mark" aria-hidden="true"></span>
-        </header>
-        <div class="spine-label">Schedule</div>
-      </section>
-
       <section class="main-stage" aria-label="Upcoming matches">
         <div class="schedule-panel">
-          <header class="schedule-head is-hidden" id="schedule-head">
+          <header class="schedule-head" id="schedule-head">
             <span class="main-eyebrow" id="schedule-heading"></span>
+            <h1 class="schedule-title">Schedule</h1>
           </header>
           <div class="schedule-table schedule-table--empty" id="schedule-table">
             <div class="schedule-list" id="schedule-list" role="list" aria-label="Upcoming matches"></div>
@@ -602,7 +509,6 @@
 
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('broadcast');
-      const head = document.getElementById('schedule-head');
       const heading = document.getElementById('schedule-heading');
       const table = document.getElementById('schedule-table');
       const list = document.getElementById('schedule-list');
@@ -687,7 +593,6 @@
 
       function renderHeading() {
         heading.textContent = chromeHeading;
-        head.classList.toggle('is-hidden', !chromeHeading);
       }
 
       function renderChrome(data) {
@@ -722,11 +627,6 @@
           when.appendChild(date);
         }
         row.appendChild(when);
-
-        const tickA = document.createElement('span');
-        tickA.className = 'schedule-tick';
-        tickA.setAttribute('aria-hidden', 'true');
-        row.appendChild(tickA);
 
         const home = document.createElement('span');
         home.className = 'schedule-team schedule-team--home';
@@ -763,11 +663,6 @@
         away.appendChild(awayLogo);
         away.appendChild(awayName);
         row.appendChild(away);
-
-        const tickB = document.createElement('span');
-        tickB.className = 'schedule-tick';
-        tickB.setAttribute('aria-hidden', 'true');
-        row.appendChild(tickB);
 
         const stageText = textValue(entry.roundLabel) || textValue(entry.stage);
         const stage = document.createElement('span');
