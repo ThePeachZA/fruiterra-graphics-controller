@@ -133,10 +133,10 @@ no `data` object.
 | `scoreboard`, `gameOverlay`, `mapSelect`, `heroBans`, `teamRoster` | The same scoreboard payload | The type name selects the subscriber, not the content. Read the key your overlay needs. |
 | `casters` | `{ "castersData": [...], "interviewee": { ... } }` | The same array is also embedded in the scoreboard payload. Each entry carries the on-air `role` (`caster`, `host`, `analyst`, `interviewer`, `other`). The interviewee is composed from a talent, a player on a current match team, or a custom entry, but always arrives as `displayName`, `subtext` and `portraitUrl`. |
 | `matchTimer` | A tick (`hours`, `minutes`, `seconds`, `settings.showHours`) or an action (`start`, `pause`, `reset`) | The standalone `timer.html` renders ticks and folds hours into minutes when `showHours` is `false`; third-party timer overlays use the same frames. |
-| `endingOverlay` | `{ "text": "Thanks for watching!" }` | Operator-editable ending text from **Overlay → Setup → Stream ending**. Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
-| `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "scoreText", "winner", "completed" }] }` | Up to five matches drawn from the current match, saved matches, then tournament fixtures; hand-entered **Schedule** tab rows are the fallback. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding images from **Overlay → Appearance → Branding**; they are always present and may be null, and a null means draw nothing. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
+| `endingOverlay` | `{ "text": "Thanks for watching!", "showCredits": true, "credits": "# Casters\n- Host One", "showReplays": true, "replays": ["..."] }` | Operator-editable ending text from **Overlay → Setup → Stream ending**. `showCredits`, `credits`, `showReplays` and `replays` are optional and omitted at their defaults. `credits` is pure Markdown scrolled upward before `text` appears; `replays` holds http(s) or `/media/ending/{file}` video URLs played side by side with the credits or ending text. Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
+| `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "roundLabel", "scoreText", "winner", "completed" }] }` | Up to five matches from the source chosen in the **Schedule** tab: in Auto bracket mode only the selected tournaments' bracket and group fixtures (upcoming first, then custom order); in Manual mode only the hand-entered rows. The current match and saved match library are never used. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `roundLabel` carries the fixture round or group in Auto mode. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding images from **Overlay → Appearance → Branding**; they are always present and may be null, and a null means draw nothing. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
 | `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...] }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Setup**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
-| `downtimeChrome` | `{ "heading": "Fruiterra Cup", "sponsors": [{ "name": "Acme", "logoUrl": "..." }] }` | The shared chrome of the four downtime screens. `heading` is the operator's tournament name and is omitted unless **Overlay → Setup → Use the tournament name** is on and a tournament is picked; otherwise each screen falls back to its own title. `sponsors` holds up to five partners in operator order, each with a `name` and an optional `logoUrl`. Also in `init` as `data.downtimeChrome`, broadcast even with no match loaded. |
+| `downtimeChrome` | `{ "heading": "Fruiterra Cup" }` | The shared chrome of the four downtime screens. `heading` is present only when **Overlay → Setup → Use the tournament name** is on. In Auto mode with one selected tournament its name wins; otherwise the combined / custom heading text, then the picked tournament, then the first Auto tournament, then the sole tournament. Each screen falls back to its own title when omitted. The sponsor list was removed. Also in `init` as `data.downtimeChrome`, broadcast even with no match loaded. |
 | `show` | No `data`; top-level `visible` | Supported by the seven bundled match overlays, `timer.html`, `ending.html`, `schedule.html`, `starting.html` and `intermission.html`; added after v1. A86 makes the three row overlays replay their card load-in reveal when `visible` changes from `false` to `true`; a duplicate `true` frame does not replay it. |
 
 Unchanged sections are not re-sent. If you join late or miss an update, use
@@ -188,35 +188,30 @@ Rules worth knowing before you bind these to your DOM:
 ## The downtime screens
 
 The four downtime screens - `ending.html`, `schedule.html`, `starting.html` and
-`intermission.html` - share one composition: a full frame with no panels. A small
-hexagon mark sits in the top-left corner, a hairline rule runs under the header,
-the headline sits centred in the frame, and a second hairline rule sits near the
-bottom. Everything else is optional.
+`intermission.html` - share one **Left Spine** composition: a vertical hairline
+holds the hexagon mark, the vertical section label and an orange position tick,
+with the content anchored to the right and no sponsor strip anywhere.
 
 - `ending.html` shows the operator's ending message, with the small meta line
-  `FRUITERRA` above it.
-- `schedule.html` shows up to five matches as thin rows separated by hairline
-  dividers: the time, the date when the operator asked for it, the two team
-  names with their plain logos, the result, and the stage or round label on the
-  right when the row carries one.
-- `starting.html` and `intermission.html` show a big neutral countdown clock
-  with a small uppercase label above it (`STARTING IN` or `BACK IN`), and a thin
-  ticker line along the bottom that scrolls the next match - its time and its
-  two teams - and then the match after it.
+  `FRUITERRA` above it. Optional pure-Markdown credits scroll upward before the
+  message appears; optional replays play on a 16:9 stage to the right.
+- `schedule.html` shows up to five matches in a centred table of hairline-framed
+  rows: time and optional date, both names with uniformly framed logos, the
+  result, and the stage or round label on the right, with vertical tick dividers.
+- `starting.html` and `intermission.html` show a compact title and neutral
+  countdown, with the big 16:9 advert stage when adverts are on, and a stepped
+  match ticker along the bottom that holds each match for about five seconds.
 
-Two elements are shared by all four screens and arrive in the `downtimeChrome`
-message:
-
-- `heading` replaces the screen's own title with the operator's tournament name
-  when **Overlay → Setup → Use the tournament name** is on and a tournament is
-  picked. It is omitted when the switch is off.
-- `sponsors` holds up to five partners in operator order, each with a `name` and
-  an optional `logoUrl`. The bundled overlays draw them as a thin strip along
-  the very bottom at reduced opacity, and draw nothing when the list is empty.
+The shared `downtimeChrome` message carries only `heading`. It replaces each
+screen's own title with a tournament heading when **Overlay → Setup → Use the
+Tournament Name** is on; it is omitted when the switch is off or nothing
+resolves, and each screen then uses its fallback.
 
 Adverts play in a 16:9 stage on the two break screens and rotate every 15
 seconds. The ad URLs arrive in the `downtimeOverlay` message as http(s) URLs or
 as `/media/{starting|intermission}/{file}` URLs served from a local folder.
+Replay videos arrive in `endingOverlay.replays` as http(s) URLs or as
+`/media/ending/{file}` URLs from a local folder or single video file.
 
 ## The schedule table
 

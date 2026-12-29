@@ -31,23 +31,27 @@ The ending overlay is another plain source: `<base>/overlays/ending.html`. It
 shows the text set under **Overlay → Setup → Stream ending** (default
 `Thanks for watching!`) in the active theme; clear the text for a blank ending
 screen. Edits reach the source live. It is also the tenth scene in the
-**Auto-overlay scenes** switcher, on key `0`. The screen is a poster: the
-Fruiterra mark, the message in large type, a hairline rule under it, and the
-sponsor strip along the bottom edge.
+**Auto-overlay scenes** switcher, on key `0`. **Show credits** rolls pure
+Markdown credits (headings, lists, bold, italic, inline code, quotes and `---`
+rules) upward and then shows the ending text; with credits off or empty the text
+appears straight away. **Play replays** adds a 16:9 replay stage on the right,
+playing one video or cycling a folder of `.mp4`/`.webm` clips, a single local
+video file, or an http(s) video URL. Local replays are served at
+`/media/ending/<file>` and work only on the machine running the app; a remote
+OBS machine needs an http(s) URL.
 
 The schedule overlay is another plain source: `<base>/overlays/schedule.html`.
-It shows up to five matches: the current match in Match Controller first, then
-saved matches, then tournament bracket and group fixtures. When none of those
-exist, it uses the rows set under the **Schedule** tab. Each row shows the date
-and the time, the two team logos with their names, and `VS` until both scores
-are entered or a numeric score line once the match is marked completed - no
-stage, no round and no tournament name. The date follows the **Show dates**
-switch, and the names are full names or short tags depending on the **Full
-team names** switch in the Schedule tab. With no matches from any source, the
-source stays blank. It is not part of the auto-overlay scene switcher; add it
-as its own Browser Source. The screen is a poster too: the mark and the
-heading at the top, the rows under a hairline rule, and the sponsor strip
-along the bottom edge.
+It shows up to five matches from the source chosen in the **Schedule** tab.
+**Auto bracket schedule** on fills the board from the selected tournaments'
+fixtures (upcoming first, then your custom order); off shows only the manual
+rows. The Match Controller's current match and the saved match library are
+never pulled. Each row shows the time and optional date, both team names with
+logos in equal hairline frames, the score or `VS`, and the stage or round on the
+right, divided by vertical ticks in a centred table. The date follows the
+**Show dates** switch, and the names are full names or short tags depending on
+the **Full team names** switch in the Schedule tab. With no matches, the source
+stays blank. It is not part of the auto-overlay scene switcher; add it as its
+own Browser Source.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
@@ -55,21 +59,24 @@ its own panel under **Overlay → Setup** with an editable title, switches to sh
 the existing match timer, the schedule, and rotating images or 16:9 videos every
 15 seconds. Adverts come from a local folder path or an http(s) URL entered in
 that screen's **Advert folder or URL** box; a local folder is served only by the
-machine running the app, so a remote OBS machine needs an http(s) URL. These two
-sources are not part of the auto-overlay scene switcher; add each as its own
-Browser Source.
+machine running the app, so a remote OBS machine needs an http(s) URL. With
+adverts off, the title and countdown sit compactly on the left spine; with
+adverts on, the big framed advert stage dominates and a compact title and
+countdown sit above the match ticker, which holds each of the next matches for
+about five seconds before stepping to the next. These two sources are not part
+of the auto-overlay scene switcher; add each as its own Browser Source.
 
-Both break screens follow the same poster style: the mark and the title at the
-top, the countdown in large neutral digits under a small **STARTING IN** or
-**BACK IN** label, the advert stage, a thin ticker along the bottom that
-scrolls the next match and then the one after it, and the sponsor strip along
-the very bottom edge.
+All four downtime screens share the **Left Spine** frame: a vertical hairline
+holding the hexagon mark, the vertical section label and an orange position
+tick, with the content anchored to the right. Line draws and wipes are
+compositor-only and freeze under reduced motion. No sponsor logos are drawn.
 
-**Screen heading** in **Overlay → Setup** swaps the title at the top of all four
-downtime screens for the name of a tournament you pick there. With the switch
-off, each screen keeps its own title. **Sponsors** in the same panel adds up to
-five partner logos, picked from the Assets library and shown in the order you
-add them; with no sponsors picked the strip is not drawn at all.
+**Screen heading** in **Overlay → Setup** makes all four downtime screens follow
+a tournament heading. In Auto mode with exactly one tournament selected, that
+tournament's name is used automatically. Otherwise the combined / custom heading
+text wins, then the explicitly picked tournament, then the first Auto
+tournament, then the sole tournament. With the switch off, each screen keeps its
+own fallback title.
 
 The ending, schedule, Starting and Intermission overlays follow the same
 **Opaque background** switch as the match overlays: opaque adds the theme plate

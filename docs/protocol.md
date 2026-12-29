@@ -43,9 +43,9 @@ On connect the server sends:
 - `downtimeOverlay` holds both downtime screen configurations, described in §3.9.
   All three are present as soon as the overlay server starts, even with no
   match loaded.
-- `downtimeChrome` holds the shared heading and sponsor strip for the four
-  downtime screens, described in §3.10. It is present as soon as the overlay
-  server starts, even with no match loaded.
+- `downtimeChrome` holds the shared heading for the four downtime screens,
+  described in §3.10. It is present as soon as the overlay server starts, even
+  with no match loaded.
 - When the app's auto-overlay controller is active, `autoOverlay` holds the
   session-only scene selection described in §3.6.
 - `requestInit` triggers the same message again at any time.
@@ -312,13 +312,31 @@ no match is loaded.
 {
   "type": "endingOverlay",
   "data": {
-    "text": "Thanks for watching!"
+    "text": "Thanks for watching!",
+    "showCredits": true,
+    "credits": "# Casters\n- Host One\n",
+    "showReplays": true,
+    "replays": ["http://127.0.0.1:3001/media/ending/replay.mp4"]
   }
 }
 ```
 
 - `text` is the operator-editable ending text from
-  `settings.display.endingText`. It can be empty for a blank ending screen.
+  `settings.display.endingText`. It is the closing headline shown after the
+  credits finish, or immediately when there are no credits. It can be empty for
+  a blank ending screen.
+- `showCredits`, `credits`, `showReplays` and `replays` are omitted when their
+  default value is in force. `showCredits` is only true when the switch is on
+  and the credits text is not empty; `showReplays` is only true when the switch
+  is on and at least one replay URL resolved. `credits` is pure Markdown read by
+  `ending.html` (headings, lists, bold, italic, inline code, block quotes and
+  `---` rules). `ending.html` scrolls the credits upward, then shows `text`.
+- `replays` holds either one http(s) video URL or sorted `.mp4`/`.webm` files
+  from a local folder or single video file served at `/media/ending/{file}` by
+  the local overlay server. When present, the replay stage sits side by side
+  with the credits (or with the ending text when credits are off) and cycles
+  through the list as each video ends. Local files play only on the machine
+  running the app; remote OBS machines need an http(s) URL.
 - The key is also present in `init` as `data.endingOverlay` and is re-broadcast
   live on every edit.
 
@@ -344,10 +362,16 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 ```
 
 - `matches` contains at most five rows.
-- Rows are drawn dynamically in priority order: the current match in Match
-  Controller, then saved matches, then upcoming tournament bracket and group
-  fixtures. Hand-entered rows from the Schedule tab are the fallback when no
-  match or tournament row exists.
+- Rows come from exactly one source chosen in the Schedule tab. In **Auto
+  bracket** mode (`settings.display.schedule.autoBracket`, default off) they are
+  drawn only from the selected tournaments' bracket and group fixtures
+  (`settings.display.schedule.tournamentIds`; empty means every tournament).
+  Upcoming fixtures sort before completed ones, then follow the operator's
+  custom `bracketOrder`. Hidden overrides are skipped and round labels are set.
+  In **Manual** mode rows come only from the hand-entered Schedule tab.
+- The Match Controller's current match and the saved match library are never
+  used, and Auto mode has no manual fallback. Each row's `homeTeamId` /
+  `awayTeamId` still resolves stored team names, tags, logos and colours.
 - `home`, `away`, `homeLogo`, `awayLogo`, `homeColor` and `awayColor` resolve from
   the stored team library whenever a team is attached to the row; a manual row
   can attach stored teams through `homeTeamId` / `awayTeamId` while still keeping
@@ -356,10 +380,10 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   overlays use when Team abbreviations is on. They are omitted when the team has
   no tag, so an overlay falls back to the full name.
 - `roundLabel` carries the round or group name of a fixture - "UB FINALS", a
-  group name - and is present only on bracket and group rows. It is the one
-  schedule label that is safe to show, because it is never the tournament name.
-  The older `stage` field still carries the stage of every row, including the
-  match title on the current and saved rows, and no bundled overlay draws it.
+  group name - and is present only on Auto bracket and group rows. It is the
+  one schedule label that is safe to show, because it is never the tournament
+  name. `stage` remains on the wire for compatibility, and no bundled overlay
+  draws it.
 - `fullNames` is the operator's choice for the schedule board: `true` shows the
   full team name, `false` shows the short tag. It has no effect on the minimal
   table in the break screens, which always uses the short tag.
@@ -427,24 +451,24 @@ Shared chrome for the four downtime screens: `ending.html`, `schedule.html`,
 {
   "type": "downtimeChrome",
   "data": {
-    "heading": "Fruiterra Cup",
-    "sponsors": [
-      { "name": "Acme", "logoUrl": "http://127.0.0.1:3001/assets/<hash>.png" },
-      { "name": "Bolt" }
-    ]
+    "heading": "Fruiterra Cup"
   }
 }
 ```
 
-- `heading` is the tournament name the operator picked in Overlay → Setup with
-  **Use the tournament name** switched on. It is omitted when the switch is off
-  or no tournament is picked; each screen then shows its own title.
-- `sponsors` holds up to five partners, in the operator's order, picked from the
-  Assets library. `logoUrl` is the served URL of the picked image and is omitted
-  when the partner has no logo. The list is omitted when no partner is picked.
+- `heading` is present only when **Use the tournament name** is switched on.
+  In Auto bracket mode with exactly one selected tournament its name is used.
+  Otherwise the order is: the operator's combined / custom heading text, then
+  the explicitly picked tournament, then the first Auto tournament, then the
+  sole tournament when there is only one.
+- The field is omitted when the switch is off or no heading resolves; each
+  screen then shows its own fallback: `FRUITERRA` on `ending.html`,
+  `Schedule` on `schedule.html`, and the screen title on the two break screens.
+- There is no sponsor field. The sponsor strip was removed from the protocol and
+  all four downtime screens.
 - The key is also present in `init` as `data.downtimeChrome` and is re-broadcast
-  live on every edit, so switching the heading or changing a sponsor reaches the
-  source without an OBS refresh.
+  live on every edit, so changing the heading reaches the source without an OBS
+  refresh.
 
 ---
 

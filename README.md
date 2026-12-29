@@ -86,52 +86,57 @@ overlays are served from the overlay server and embedded in the executable.
 | Starting (standalone) | `/overlays/starting.html` |
 | Intermission (standalone) | `/overlays/intermission.html` |
 
+All four downtime screens share one **Left Spine** frame: a vertical hairline
+holds the hexagon mark, the vertical section label and an orange position tick,
+while the content is anchored to the right. No sponsor logos are drawn anywhere
+in the package.
+
 The ending overlay shows the text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
-auto-overlay switcher on key `0`. It draws as a poster — the identity mark, the
-message in large type, a hairline rule under it, and the sponsor strip along the
-bottom edge.
+auto-overlay switcher on key `0`. **Show credits** scrolls a block of pure
+Markdown (headings, lists, bold, italic, inline code, quotes and `---` rules)
+upward and then shows the ending text. With credits off or empty, the ending
+text appears straight away. **Play replays** adds a 16:9 replay stage on the
+right, playing a single video or cycling a folder of `.mp4`/`.webm` clips, a
+single local video file, or an http(s) video URL. Credits scroll on the left
+and the replays play beside them; when credits finish the closing text sits
+beside the replay stage.
 
-The schedule overlay shows up to five upcoming matches from Match Controller
-(current match first, then saved matches), then tournament fixtures; the rows
-set in **Schedule** are the fallback when no match or tournament data exists.
-Each row shows the date and the time, the two team logos with their names, and
-`VS` when no score is entered or a score such as `0-0` when it is - no stage
-and no tournament name. It draws as a poster as well: the mark and the heading
-at the top, the rows under a hairline rule, and the sponsor strip along the
-bottom edge.
+The schedule overlay shows up to five matches from one source chosen in the
+**Schedule** tab. Turn **Auto bracket schedule** on to fill the board from the
+selected tournaments' brackets and group fixtures (upcoming matches first,
+then your custom order), or leave it off to show only the manual rows. The
+Match Controller's current match and the saved match library are never pulled.
+Each row shows the time and optional date, both team names with logos in
+equal hairline frames, the score or `VS`, and the stage or round on the right,
+separated by vertical ticks and a centred table roughly 1200px wide.
 
 The **Schedule** tab builds that board. **Show dates** adds the date to each
 row, and **Full team names** chooses between the full team name and the short
-tag on the board. Each row card carries a Complete or Reopen button in its
-header and shows only the fields it needs: the score and the winner appear
-once the match is completed, and the custom name fields appear when no team
-was picked from the library. **Reorder matches** opens a drag-and-drop
-organiser, and the new order is applied only when you save it, so a stray
-drag cannot change the board. **Bracket schedule** lists the tournament
-fixtures the board draws from and lets you set a time and a date on a fixture,
-hide one from the board, and drag the fixtures into the order they should air.
+tag on the board. In Auto mode, turn specific tournaments on to use only those
+brackets, or leave them all off to use every tournament; in Manual mode each
+row card carries Complete or Reopen, score/winner fields once completed, and
+custom name fields when no team was picked from the library. **Reorder
+matches** opens a drag-and-drop organiser applied only on save, so a stray drag
+cannot change the board. **Bracket schedule** lets you set a time and date on a
+fixture, hide it from the board, and drag fixtures into the order they air.
 
 The Starting and Intermission downtime overlays each have their own panel under
 **Overlay → Setup**: editable title, switches to show the existing match timer,
-the schedule, and rotating images or 16:9 videos (every 15 seconds) from a local
-folder path or an http(s) URL. A local folder is served only by this machine's
+the schedule and the big framed advert stage, and a source of rotating images
+or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL. With
+no adverts the title and countdown sit compactly on the left spine; with adverts
+on, the big advert stage dominates and a compact title and countdown sit above
+the match ticker, which holds each of the next matches for about five seconds
+before stepping to the next. A local folder is served only by this machine's
 overlay server; a remote OBS machine needs an http(s) URL.
 
-All four downtime screens draw in the same poster style: the identity mark and
-the title at the top, hairline rules instead of boxes, the countdown in large
-neutral digits, a thin ticker along the bottom that scrolls the next match and
-then the one after it, and the sponsor strip along the very bottom edge.
-**Screen heading** swaps the top title for the name of a tournament you pick in
-**Overlay → Setup**, and **Sponsors** adds up to five partner logos picked from
-the Assets library.
-
-A bar runs across the bottom of the two break screens. It carries the current
-match on one side - the two team logos, the two short names and the live score -
-and
-a branding section on the other, holding the tournament logo and the sponsor
-logo set under **Overlay → Appearance → Branding**. The bar needs a current
-match to be loaded; with none, only the branding is drawn.
+**Screen heading** lets the four screens follow a tournament heading. In Auto
+mode with exactly one tournament selected, that tournament's name is used
+automatically. Otherwise the combined / custom heading text wins, then the
+explicitly picked tournament, then the first Auto tournament, then the sole
+tournament. Line draws, wipes, the stepped match ticker and credits scrolling
+are compositor-only and switch off under reduced motion.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque
 background** switch alongside the match overlays: opaque paints the theme plate
