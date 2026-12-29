@@ -332,7 +332,9 @@ no match is loaded.
   is on and at least one replay URL resolved. `credits` is pure Markdown read by
   `ending.html` (headings, lists, bold, italic, inline code, block quotes and
   `---` rules). `ending.html` scrolls the credits upward, centred and sized
-  large, keeping the editor's line breaks, then shows the centred `text`.
+  large, keeping the editor's line breaks and blank lines (each blank line is a
+  spacer row) and leaving extra space before and after headings, then shows the
+  centred `text`.
 - `replays` holds either one http(s) video URL or sorted `.mp4`/`.webm` files
   from a local folder or single video file served at `/media/ending/{file}` by
   the local overlay server. When present, the replay stage sits side by side
@@ -392,6 +394,10 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 - `fullNames` is the operator's choice for the schedule board: `true` shows the
   full team name, `false` shows the short tag. It has no effect on the minimal
   table in the break screens, which always uses the short tag.
+- `schedule.html` draws a horizontal `Schedule` title above a centred board of
+  separate rounded match cards (with the tournament heading as an optional
+  eyebrow above the title). Cards have no gridlines or logo frames, and names,
+  stages and dates wrap instead of truncating.
 - `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding
   images - the tournament logo and the sponsor logo set in Overlay →
   Appearance → Branding. `tournamentLogoUrl` is null when no tournament logo is
@@ -406,7 +412,8 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
 - Bracket and group fixtures can be given a time and a date, hidden, and reordered
-  by the operator in the Schedule tab; the projection applies those overrides
+  by the operator in the Schedule tab (drag or Up/Down arrows, applied on Save);
+  manual matches reorder the same way. The projection applies those overrides
   before the rows are sent.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.
 
@@ -425,14 +432,16 @@ match is loaded. Both screens reuse the existing `matchTimer` and
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": []
+      "adverts": [],
+      "advertTransition": "crossfade"
     },
     "intermission": {
       "title": "Be Right Back",
       "showTimer": true,
       "showSchedule": true,
       "showAdverts": false,
-      "adverts": []
+      "adverts": [],
+      "advertTransition": "crossfade"
     }
   }
 }
@@ -442,6 +451,9 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
   a local folder served at `/media/{starting|intermission}/{file}` by the local
   overlay server. The overlays rotate adverts every 15 seconds.
+- `advertTransition` is chosen per screen in **Overlay → Setup**. `crossfade`
+  (the default) mixes the outgoing and incoming adverts together with both
+  animating at once; `cut` swaps straight to the next advert with no blend.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast
@@ -467,8 +479,9 @@ Shared chrome for the four downtime screens: `ending.html`, `schedule.html`,
   the explicitly picked tournament, then the first Auto tournament, then the
   sole tournament when there is only one.
 - The field is omitted when the switch is off or no heading resolves; each
-  screen then shows its own fallback: `FRUITERRA` on `ending.html`,
-  `Schedule` on `schedule.html`, and the screen title on the two break screens.
+  screen then shows its own fallback: `FRUITERRA` on `ending.html`, the
+  `Schedule` title on `schedule.html` (the heading eyebrow sits above it when
+  present), and the screen title on the two break screens.
 - There is no sponsor field. The sponsor strip was removed from the protocol and
   all four downtime screens.
 - The key is also present in `init` as `data.downtimeChrome` and is re-broadcast

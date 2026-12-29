@@ -33,8 +33,9 @@ shows the text set under **Overlay → Setup → Stream ending** (default
 screen. Edits reach the source live. It is also the tenth scene in the
 **Auto-overlay scenes** switcher, on key `0`. **Show credits** rolls large,
 centred pure Markdown credits (headings, lists, bold, italic, inline code,
-quotes and `---` rules) upward and then shows the ending text; line breaks in
-the editor are kept on screen. With credits off or empty the text appears
+quotes and `---` rules) upward and then shows the ending text; line breaks and
+blank lines in the editor are kept on screen, with extra space around headings.
+With credits off or empty the text appears
 straight away. **Play replays** adds a 16:9 replay stage on the right, playing
 one video or cycling a folder of `.mp4`/`.webm` clips, a single local video
 file, or an http(s) video URL. **Replay sound** switches replay audio on or off
@@ -47,9 +48,11 @@ It shows up to five matches from the source chosen in the **Schedule** tab.
 **Auto bracket schedule** on fills the board from the selected tournaments'
 fixtures (upcoming first, then your custom order); off shows only the manual
 rows. The Match Controller's current match and the saved match library are
-never pulled. Each row shows the time and optional date, both team names with
-logos in light hairline frames, the score or `VS`, and the stage or round on the
-right, divided by full-height vertical ticks in a centred table. The date follows the
+never pulled. A horizontal `Schedule` title sits above a centred board of
+separate rounded match cards, with no gridlines, dividers or logo frames. Each
+card shows the time and optional date, both team names with plain unframed
+logos, the score or `VS`, and the stage or round on the right; names, stages and
+dates wrap instead of truncating. The date follows the
 **Show dates** switch, and the names are full names or short tags depending on
 the **Full team names** switch in the Schedule tab. With no matches, the source
 stays blank. It is not part of the auto-overlay scene switcher; add it as its
@@ -61,22 +64,26 @@ its own panel under **Overlay → Setup** with an editable title, switches to sh
 the existing match timer, the schedule, and rotating images or 16:9 videos every
 15 seconds. Adverts come from a local folder path or an http(s) URL entered in
 that screen's **Advert folder or URL** box; a local folder is served only by the
-machine running the app, so a remote OBS machine needs an http(s) URL. With
-adverts off, the title and countdown sit compactly on the left spine; with
-adverts on, the big framed advert stage dominates and a compact title and
-countdown sit above the match ticker, which holds each of the next matches for
-about five seconds before stepping to the next. One advert fades fully out
-before the next fades in, with no overlap and no progress bar. These two sources
+machine running the app, so a remote OBS machine needs an http(s) URL. The
+per-screen **Advert transition** choice sets **Crossfade** (default), which
+mixes one advert into the next with both animating together, or **Clean cut**,
+which swaps straight to the next advert. With adverts off, the title and
+countdown sit compactly on the left spine; with adverts on, the big framed
+advert stage dominates and a compact title and countdown sit above the match
+ticker, which holds each of the next matches for about five seconds before
+stepping to the next. There is no progress bar. These two sources
 are not part of the auto-overlay scene switcher; add each as its own Browser
 Source.
 
-All four downtime screens share the **Left Spine** frame: the hexagon mark, the
-vertical section label and an orange position tick sit at the left spine without
-a vertical hairline, with the content anchored to the right. Extra rule, corner
-and bracket decoration is removed. Line draws and wipes are compositor-only; ending and
-schedule freeze them under reduced motion, while the break screens always play
-their reveals, ticker and clean advert fade and only the shared FX block freezes
-under reduced motion. No sponsor logos are drawn.
+All four downtime screens share the **Left Spine** frame without a vertical
+hairline, hexagon mark or orange position pill. The ending screen keeps its
+vertical section label at the left spine; the schedule screen moves its label to
+the horizontal `Schedule` title above the cards; the break screens use the spine
+for their compact title and countdown. Extra rule, corner and bracket decoration
+is removed. Line draws and wipes are compositor-only; ending and schedule freeze
+them under reduced motion, while the break screens always play their reveals,
+ticker and advert transition and only the shared FX block freezes under reduced
+motion. No sponsor logos are drawn.
 
 **Screen heading** in **Overlay → Setup** makes all four downtime screens follow
 a tournament heading. In Auto mode with exactly one tournament selected, that

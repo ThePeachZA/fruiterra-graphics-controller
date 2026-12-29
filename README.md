@@ -86,17 +86,20 @@ overlays are served from the overlay server and embedded in the executable.
 | Starting (standalone) | `/overlays/starting.html` |
 | Intermission (standalone) | `/overlays/intermission.html` |
 
-All four downtime screens share one **Left Spine** frame: the hexagon mark,
-vertical section label and orange position tick sit at the left spine without a
-vertical hairline, while the content is anchored to the right. No sponsor logos
-are drawn anywhere in the package.
+All four downtime screens share one **Left Spine** frame. The ending screen keeps
+a vertical section label at the left spine; the schedule screen moves its label
+to a horizontal `Schedule` title above its cards; the break screens use the left
+spine for their compact title and countdown. There is no vertical hairline,
+hexagon mark or orange position pill. No sponsor logos are drawn anywhere in the
+package.
 
 The ending overlay shows the text set under **Overlay → Setup → Stream
 ending** (default `Thanks for watching!`), and is also the tenth scene in the
 auto-overlay switcher on key `0`. **Show credits** scrolls a block of pure
 Markdown (headings, lists, bold, italic, inline code, quotes and `---` rules)
-upward and then shows the ending text. Credits are large, centred and keep the
-line breaks typed in the editor. With credits off or empty, the ending text
+upward and then shows the ending text. Credits are large, centred, keep the line
+breaks and blank lines typed in the editor, and leave generous space before and
+after headings. With credits off or empty, the ending text
 appears straight away. **Play replays** adds a 16:9 replay stage on the right,
 playing a single video or cycling a folder of `.mp4`/`.webm` clips, a single
 local video file, or an http(s) video URL. Credits scroll centred on the left
@@ -109,9 +112,12 @@ The schedule overlay shows up to five matches from one source chosen in the
 selected tournaments' brackets and group fixtures (upcoming matches first,
 then your custom order), or leave it off to show only the manual rows. The
 Match Controller's current match and the saved match library are never pulled.
-Each row shows the time and optional date, both team names with logos in
-light hairline frames, the score or `VS`, and the stage or round on the right,
-separated by full-height vertical ticks in a centred table roughly 1200px wide.
+Each match is its own rounded card without gridlines or dividers, showing the
+time and optional date, both team names with plain unframed logos, the score or
+`VS`, and the stage or round on the right. Names and stages wrap rather than
+truncate, the cards sit in a centred board roughly 1520px wide, and the
+`Schedule` title sits above the board (with the tournament heading as an eyebrow
+when enabled).
 
 The **Schedule** tab builds that board. **Show dates** adds the date to each
 row, and **Full team names** chooses between the full team name and the short
@@ -119,19 +125,22 @@ tag on the board. In Auto mode, turn specific tournaments on to use only those
 brackets, or leave them all off to use every tournament; in Manual mode each
 row card carries Complete or Reopen, score/winner fields once completed, and
 custom name fields when no team was picked from the library. **Reorder
-matches** opens a drag-and-drop organiser applied only on save, so a stray drag
-cannot change the board. **Bracket schedule** lets you set a time and date on a
-fixture, hide it from the board, and drag fixtures into the order they air.
+matches** opens a drag-and-drop organiser with Up/Down arrow controls, applied
+only on save, so a stray drag cannot change the board. **Bracket schedule** lets
+you set a time and date on a fixture, hide it from the board, and reorder
+fixtures with drag or Up/Down arrows in the order they air.
 
 The Starting and Intermission downtime overlays each have their own panel under
 **Overlay → Setup**: editable title, switches to show the existing match timer,
-the schedule and the big framed advert stage, and a source of rotating images
-or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL. With
-no adverts the title and countdown sit compactly on the left spine; with adverts
-on, the big advert stage dominates and a compact title and countdown sit above
-the match ticker, which holds each of the next matches for about five seconds
-before stepping to the next. Adverts fade fully out one at a time and the next
-fades in with no overlap and no progress bar. A local folder is served only by
+the schedule and the big framed advert stage, a source of rotating images
+or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL, and an
+**Advert transition** choice. **Crossfade** is the default and mixes one advert
+into the next with both animating at once; **Clean cut** swaps straight to the
+next advert. With no adverts the title and countdown sit compactly on the left
+spine; with adverts on, the big advert stage dominates and a compact title and
+countdown sit above the match ticker, which holds each of the next matches for
+about five seconds before stepping to the next. There is no progress bar. A
+local folder is served only by
 this machine's overlay server; a remote OBS machine needs an http(s) URL.
 
 **Screen heading** lets the four screens follow a tournament heading. In Auto
@@ -140,7 +149,7 @@ automatically. Otherwise the combined / custom heading text wins, then the
 explicitly picked tournament, then the first Auto tournament, then the sole
 tournament. Line draws, wipes and credits scrolling are compositor-only; the
 ending and schedule screens freeze their motion under reduced motion. The two
-break screens always play their reveals, stepped ticker and clean advert fade,
+break screens always play their reveals, stepped ticker and advert transition,
 while the shared background FX still freezes under reduced motion.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque
