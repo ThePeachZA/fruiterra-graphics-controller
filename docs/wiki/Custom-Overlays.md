@@ -204,7 +204,10 @@ Content anchors to the right.
   separate rounded match cards for up to five matches, with no gridlines,
   dividers or logo frames. Each card shows both names with plain unframed logos
   spaced from the text, the result, and a right-hand block with the stage or
-  round label above the time and optional date; text wraps instead of truncating.
+  round label above the time and optional date; text wraps instead of
+  truncating. The board narrows from about 1520px to about 1120px when the short
+  team codes are shown, and a balanced left counterweight keeps the matchup
+  centred in each card.
 - `starting.html` and `intermission.html` show a compact title and neutral
   countdown, with the big 16:9 advert stage when adverts are on, and a stepped
   match ticker along the bottom that holds each match for about five seconds.

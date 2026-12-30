@@ -399,9 +399,11 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   separate rounded match cards (with the tournament heading as an optional
   eyebrow above the title). Each card places home team, score, away team and a
   right-hand meta block: round or stage label first, then the time, then the
-  optional date. Logos have an 18px gap from their names. Cards have no
-  gridlines or logo frames, and names, labels, times and dates wrap instead of
-  truncating.
+  optional date. Logos have an 18px gap from their names. A matching empty left
+  column balances the right-hand meta column so the score and matchup stay
+  centred in the card, and the board narrows from about 1520px to about 1120px
+  when `fullNames` is false. Cards have no gridlines or logo frames, and names,
+  labels, times and dates wrap instead of truncating.
 - `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding
   images - the tournament logo and the sponsor logo set in Overlay →
   Appearance → Branding. `tournamentLogoUrl` is null when no tournament logo is
@@ -417,7 +419,7 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
 - Bracket and group fixtures can be given a time and a date, hidden, and reordered
-  by the operator in the Schedule tab (pointer drag handle or Up/Down arrows,
+  by the operator in the Schedule tab (pointer-drag a row or use Up/Down arrows,
   applied on Save); manual matches reorder the same way. The projection applies
   those overrides before the rows are sent.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.

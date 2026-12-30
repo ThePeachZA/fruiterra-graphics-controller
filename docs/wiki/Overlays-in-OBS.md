@@ -52,8 +52,10 @@ never pulled. A horizontal `Schedule` title sits above a centred board of
 separate rounded match cards, with no gridlines, dividers or logo frames. Each
 card shows both team names with plain unframed logos, the score or `VS`, and a
 right-hand block with the stage or round label above the time and optional
-date; names, labels, times and dates wrap instead of truncating. Manual rows get
-that label from the **Label** field in the Schedule tab. The date follows the
+date; names, labels, times and dates wrap instead of truncating. Short team
+codes narrow the board from about 1520px to about 1120px, and a balanced empty
+left column keeps the score and matchup visually centred in each card. Manual
+rows get that label from the **Label** field in the Schedule tab. The date follows the
 **Show dates** switch, and the names are full names or short tags depending on
 the **Full team names** switch in the Schedule tab. With no matches, the source
 stays blank. It is not part of the auto-overlay scene switcher; add it as its

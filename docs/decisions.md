@@ -2234,3 +2234,23 @@ and no-sponsor rule are unchanged.
 Label field for non-bracket matches, slightly more space between logo and name,
 seamless advert mixing with no grey frame and clean cut swaps, working animated
 drag/drop alongside the arrows, and correct centring when adverts are off.
+
+### D51 - Round-5 schedule centring, compact abbreviation width and whole-row drag
+
+**Decision.** The schedule board narrows from `min(100%, 1520px)` to
+`min(100%, 1120px)` when `fullNames` is false, so short team codes do not sit on
+a full-name-width card. Each card grid becomes five tracks: an empty
+`minmax(160px, 230px)` counterweight column, home `1fr`, score `64px`, away
+`1fr`, and the right-hand meta column of the same `minmax(160px, 230px)` width;
+the previous four-track row had shifted the score and matchup left for the
+right-only meta column even though the card itself was centred. The manual-match
+and bracket-fixture organisers now initiate pointer drag on the whole row
+(except the arrow action group) and commit the reorder from the container's
+`pointerup` against the hovered drop target, retaining the pointer-following
+animated ghost and the Up/Down arrows.
+
+**Reason.** Round-5 owner QA confirmed the schedule label/time, logo spacing,
+advert transitions, persistence and adverts-off centring, but asked for
+narrower cards with team code abbreviations, reported that the board still felt
+visually off-centre despite mathematical centring, and found drag-and-drop still
+did nothing while arrows worked.

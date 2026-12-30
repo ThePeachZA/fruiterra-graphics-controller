@@ -115,9 +115,11 @@ Match Controller's current match and the saved match library are never pulled.
 Each match is its own rounded card without gridlines or dividers, showing both
 team names with plain unframed logos, the score or `VS`, and a right-hand block
 with the stage or round label above the time and optional date. Names, labels,
-times and dates wrap rather than truncate, the cards sit in a centred board
-roughly 1520px wide, and the `Schedule` title sits above the board (with the
-tournament heading as an eyebrow when enabled).
+times and dates wrap rather than truncate. The cards sit in a centred board
+roughly 1520px wide with full names, narrowing to about 1120px when short team
+codes are shown, and a matching counterweight column on the left keeps the score
+and matchup centred in every card. The `Schedule` title sits above the board
+(with the tournament heading as an eyebrow when enabled).
 
 The **Schedule** tab builds that board. **Show dates** adds the date to each
 row, and **Full team names** chooses between the full team name and the short
@@ -126,9 +128,9 @@ brackets, or leave them all off to use every tournament; in Manual mode each
 row card carries a **Label** field for the round or match label above the time
 (non-bracket matches), Complete or Reopen, score/winner fields once completed,
 and custom name fields when no team was picked from the library. **Reorder
-matches** opens a drag organiser whose handle follows the pointer with a moving
-label, alongside Up/Down arrow controls, applied only on save, so a stray drag
-cannot change the board. **Bracket schedule** lets you set a time and date on a
+matches** opens a drag organiser where dragging a row follows the pointer with
+a moving label, alongside Up/Down arrow controls, applied only on save, so a
+stray drag cannot change the board. **Bracket schedule** lets you set a time and date on a
 fixture, hide it from the board, and reorder fixtures with the drag handle or
 Up/Down arrows in the order they air.
 
