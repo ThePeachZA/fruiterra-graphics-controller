@@ -2934,9 +2934,14 @@ fn schedule_overlay_is_titled_cards_without_frames_ticks_or_truncation() {
         schedule.contains("gap: 18px;")
             && !schedule.contains(".schedule-when")
             && schedule.contains(
-                "grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) minmax(160px, 230px);"
+                "grid-template-columns:\n        minmax(160px, 230px)\n        minmax(0, 1fr)\n        64px\n        minmax(0, 1fr)\n        minmax(160px, 230px);"
+            )
+            && schedule.contains(".schedule-row::before {\n      content: '';\n    }")
+            && schedule.contains(".schedule-panel--compact {\n      width: min(100%, 1120px);\n    }")
+            && schedule.contains(
+                "if (panel) panel.classList.toggle('schedule-panel--compact', !fullNames);"
             ),
-        "schedule should give logo/name more room and reserve the right column for label and time"
+        "schedule should give logo/name more room, balance the card around its centre, and narrow the board for abbreviations"
     );
     let meta_js = schedule
         .split("const meta = document.createElement('div');")

@@ -197,7 +197,7 @@ pub fn ScheduleView() -> Element {
                             },
                             "Cancel"
                         }
-                        p { class: "fgc-note", "Drag the handle or use the arrows to set the board order." }
+                        p { class: "fgc-note", "Drag a row or use the arrows to set the board order." }
                     } else {
                         Button {
                             variant: ButtonVariant::Secondary,
@@ -265,6 +265,12 @@ fn MatchOrganizer(
                 pointer.set(Some((point.x, point.y)));
             },
             onpointerup: move |_| {
+                if let (Some(source), Some(target)) = (drag(), drop())
+                    && source != target
+                {
+                    let next = reordered_ids(&draft(), &source, Some(&target));
+                    draft.set(next);
+                }
                 drag.set(None);
                 drop.set(None);
                 pointer.set(None);
@@ -300,63 +306,40 @@ fn MatchOrganizer(
                     } else {
                         "fgc-schedule-organizer__row"
                     };
-                    let target_id = original_index;
                     let hover_id = original_index;
-                    let leave_id = original_index;
                     let drag_id = original_index;
                     let drag_summary = summary.clone();
                     rsx! {
                         div {
                             key: "{original_index}",
                             class: row_class,
+                            title: "Drag to reorder",
                             onpointerenter: move |_| {
                                 if drag().is_some() && drag() != Some(hover_id) && drop() != Some(hover_id) {
                                     drop.set(Some(hover_id));
                                 }
                             },
-                            onpointerleave: move |_| {
-                                if drop() == Some(leave_id) {
-                                    drop.set(None);
-                                }
-                            },
-                            onpointerup: move |event: PointerEvent| {
-                                event.stop_propagation();
-                                let Some(source) = drag() else {
-                                    drop.set(None);
-                                    return;
-                                };
-                                if source != target_id {
-                                    let next = reordered_ids(&draft(), &source, Some(&target_id));
-                                    draft.set(next);
-                                }
-                                drag.set(None);
+                            onpointerdown: move |event: PointerEvent| {
+                                event.prevent_default();
+                                drag.set(Some(drag_id));
                                 drop.set(None);
-                                pointer.set(None);
-                                label.set(None);
-                            },
-                            onpointercancel: move |_| {
-                                drag.set(None);
-                                drop.set(None);
-                                pointer.set(None);
-                                label.set(None);
+                                let point = event.client_coordinates();
+                                pointer.set(Some((point.x, point.y)));
+                                label.set(Some(drag_summary.clone()));
                             },
                             button {
                                 r#type: "button",
                                 class: "fgc-schedule-organizer__handle",
                                 aria_label: "Drag match to reorder",
                                 title: "Drag to reorder",
-                                onpointerdown: move |event: PointerEvent| {
-                                    event.prevent_default();
-                                    drag.set(Some(drag_id));
-                                    drop.set(None);
-                                    let point = event.client_coordinates();
-                                    pointer.set(Some((point.x, point.y)));
-                                    label.set(Some(drag_summary.clone()));
-                                },
                                 "\u{2195}"
                             }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
-                            div { class: "fgc-schedule-organizer__actions",
+                            div {
+                                class: "fgc-schedule-organizer__actions",
+                                onpointerdown: move |event: PointerEvent| {
+                                    event.stop_propagation();
+                                },
                                 Button {
                                     variant: ButtonVariant::Ghost,
                                     size: ButtonSize::Sm,
@@ -843,6 +826,12 @@ fn FixtureOrganizer(
                 pointer.set(Some((point.x, point.y)));
             },
             onpointerup: move |_| {
+                if let (Some(source), Some(target)) = (drag(), drop())
+                    && source != target
+                {
+                    let next = reordered_ids(&draft(), &source, Some(&target));
+                    draft.set(next);
+                }
                 drag.set(None);
                 drop.set(None);
                 pointer.set(None);
@@ -879,63 +868,40 @@ fn FixtureOrganizer(
                     } else {
                         "fgc-schedule-organizer__row"
                     };
-                    let target_id = fixture_id.clone();
                     let hover_id = fixture_id.clone();
-                    let leave_id = fixture_id.clone();
                     let drag_id = fixture_id.clone();
                     let drag_summary = summary.clone();
                     rsx! {
                         div {
                             key: "{fixture_id}",
                             class: row_class,
+                            title: "Drag to reorder",
                             onpointerenter: move |_| {
                                 if drag().is_some() && drag().as_ref() != Some(&hover_id) && drop().as_ref() != Some(&hover_id) {
                                     drop.set(Some(hover_id.clone()));
                                 }
                             },
-                            onpointerleave: move |_| {
-                                if drop().as_ref() == Some(&leave_id) {
-                                    drop.set(None);
-                                }
-                            },
-                            onpointerup: move |event: PointerEvent| {
-                                event.stop_propagation();
-                                let Some(source) = drag() else {
-                                    drop.set(None);
-                                    return;
-                                };
-                                if source != target_id {
-                                    let next = reordered_ids(&draft(), &source, Some(&target_id));
-                                    draft.set(next);
-                                }
-                                drag.set(None);
+                            onpointerdown: move |event: PointerEvent| {
+                                event.prevent_default();
+                                drag.set(Some(drag_id.clone()));
                                 drop.set(None);
-                                pointer.set(None);
-                                label.set(None);
-                            },
-                            onpointercancel: move |_| {
-                                drag.set(None);
-                                drop.set(None);
-                                pointer.set(None);
-                                label.set(None);
+                                let point = event.client_coordinates();
+                                pointer.set(Some((point.x, point.y)));
+                                label.set(Some(drag_summary.clone()));
                             },
                             button {
                                 r#type: "button",
                                 class: "fgc-schedule-organizer__handle",
                                 aria_label: "Drag fixture to reorder",
                                 title: "Drag to reorder",
-                                onpointerdown: move |event: PointerEvent| {
-                                    event.prevent_default();
-                                    drag.set(Some(drag_id.clone()));
-                                    drop.set(None);
-                                    let point = event.client_coordinates();
-                                    pointer.set(Some((point.x, point.y)));
-                                    label.set(Some(drag_summary.clone()));
-                                },
                                 "\u{2195}"
                             }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
-                            div { class: "fgc-schedule-organizer__actions",
+                            div {
+                                class: "fgc-schedule-organizer__actions",
+                                onpointerdown: move |event: PointerEvent| {
+                                    event.stop_propagation();
+                                },
                                 Button {
                                     variant: ButtonVariant::Ghost,
                                     size: ButtonSize::Sm,

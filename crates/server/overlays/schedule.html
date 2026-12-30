@@ -161,6 +161,10 @@
       animation: wipeIn 520ms var(--fgc-ease-out) 160ms both;
     }
 
+    .schedule-panel--compact {
+      width: min(100%, 1120px);
+    }
+
     .schedule-head {
       display: flex;
       flex-direction: column;
@@ -213,7 +217,12 @@
 
     .schedule-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) minmax(160px, 230px);
+      grid-template-columns:
+        minmax(160px, 230px)
+        minmax(0, 1fr)
+        64px
+        minmax(0, 1fr)
+        minmax(160px, 230px);
       align-items: center;
       column-gap: 20px;
       min-height: 96px;
@@ -222,6 +231,10 @@
       border-radius: var(--fgc-radius-lg);
       background: var(--fgc-surface-raised);
       animation: wipeIn 440ms var(--fgc-ease-out) both;
+    }
+
+    .schedule-row::before {
+      content: '';
     }
 
     .schedule-meta {
@@ -512,6 +525,7 @@
       const query = new URLSearchParams(location.search);
       const root = document.getElementById('broadcast');
       const heading = document.getElementById('schedule-heading');
+      const panel = document.querySelector('.schedule-panel');
       const table = document.getElementById('schedule-table');
       const list = document.getElementById('schedule-list');
 
@@ -682,6 +696,7 @@
         if (!data || typeof data !== 'object') return;
         showDates = data.showDate === true;
         fullNames = data.fullNames === true;
+        if (panel) panel.classList.toggle('schedule-panel--compact', !fullNames);
         const source = Array.isArray(data.matches) ? data.matches : [];
         const entries = source
           .filter((entry) => entry && typeof entry === 'object')

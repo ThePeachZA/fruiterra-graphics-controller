@@ -82,6 +82,7 @@
     background: var(--fgc-bg-elevated);
     color: var(--fgc-text);
     cursor: grab;
+    touch-action: none;
     user-select: none;
     transition:
         border-color 120ms ease,
