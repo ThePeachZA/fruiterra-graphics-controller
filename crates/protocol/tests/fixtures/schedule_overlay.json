@@ -11,6 +11,7 @@
         "date": "Dec 24",
         "home": "Alpha",
         "away": "Beta",
+        "stage": "Opening Match",
         "scoreText": "VS",
         "winner": "none",
         "completed": false
@@ -20,6 +21,7 @@
         "date": "Dec 24",
         "home": "Gamma",
         "away": "Delta",
+        "stage": "Final",
         "scoreText": "2-1",
         "winner": "home",
         "completed": true

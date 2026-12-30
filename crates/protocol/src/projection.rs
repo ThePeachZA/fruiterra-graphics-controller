@@ -841,7 +841,7 @@ pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayD
                 (Some(home), Some(away)) => format!("{home}-{away}"),
                 _ => "VS".to_owned(),
             };
-            ScheduleOverlayMatchDto::new(
+            let mut row = ScheduleOverlayMatchDto::new(
                 entry.time.clone(),
                 entry.date.clone(),
                 entry.home.clone(),
@@ -849,7 +849,12 @@ pub fn schedule_overlay(settings: &ScheduleSettings) -> Message<ScheduleOverlayD
                 score_text,
                 entry.winner.as_str(),
                 entry.completed,
-            )
+            );
+            let label = entry.label.trim();
+            if !label.is_empty() {
+                row.stage = Some(label.to_owned());
+            }
+            row
         })
         .collect();
     Message::new(
@@ -1080,6 +1085,7 @@ pub fn schedule_overlay_for_state(
                 (Some(home_score), Some(away_score)) => format!("{home_score}-{away_score}"),
                 _ => "VS".to_owned(),
             };
+            let label = entry.label.trim();
             rows.push(ScheduleOverlayMatchDto {
                 time: entry.time.clone(),
                 date: entry.date.clone(),
@@ -1099,7 +1105,7 @@ pub fn schedule_overlay_for_state(
                 away_color: away.color,
                 home_abbr,
                 away_abbr,
-                stage: None,
+                stage: (!label.is_empty()).then(|| label.to_owned()),
                 round_label: None,
                 score_text,
                 winner: entry.winner.as_str().to_owned(),

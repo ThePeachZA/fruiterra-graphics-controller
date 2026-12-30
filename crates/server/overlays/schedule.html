@@ -213,7 +213,7 @@
 
     .schedule-row {
       display: grid;
-      grid-template-columns: 132px minmax(0, 1fr) 64px minmax(0, 1fr) minmax(150px, 220px);
+      grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) minmax(160px, 230px);
       align-items: center;
       column-gap: 20px;
       min-height: 96px;
@@ -224,11 +224,13 @@
       animation: wipeIn 440ms var(--fgc-ease-out) both;
     }
 
-    .schedule-when {
+    .schedule-meta {
       min-width: 0;
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 6px;
+      text-align: right;
     }
 
     .schedule-time {
@@ -263,7 +265,7 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 18px;
     }
 
     .schedule-team--home {
@@ -614,20 +616,6 @@
         row.setAttribute('role', 'listitem');
         row.style.animationDelay = prefersReducedMotion() ? '0ms' : `${80 + index * 55}ms`;
 
-        const when = document.createElement('div');
-        when.className = 'schedule-when';
-        const time = document.createElement('span');
-        time.className = 'schedule-time';
-        time.textContent = textValue(entry.time);
-        when.appendChild(time);
-        if (showDates) {
-          const date = document.createElement('span');
-          date.className = 'schedule-date';
-          date.textContent = textValue(entry.date);
-          when.appendChild(date);
-        }
-        row.appendChild(when);
-
         const home = document.createElement('span');
         home.className = 'schedule-team schedule-team--home';
         const homeName = document.createElement('span');
@@ -664,12 +652,28 @@
         away.appendChild(awayName);
         row.appendChild(away);
 
+        const meta = document.createElement('div');
+        meta.className = 'schedule-meta';
+
         const stageText = textValue(entry.roundLabel) || textValue(entry.stage);
         const stage = document.createElement('span');
         stage.className = 'schedule-stage';
         stage.textContent = stageText;
         stage.title = stageText;
-        row.appendChild(stage);
+        meta.appendChild(stage);
+
+        const time = document.createElement('span');
+        time.className = 'schedule-time';
+        time.textContent = textValue(entry.time);
+        meta.appendChild(time);
+
+        if (showDates) {
+          const date = document.createElement('span');
+          date.className = 'schedule-date';
+          date.textContent = textValue(entry.date);
+          meta.appendChild(date);
+        }
+        row.appendChild(meta);
 
         return row;
       }

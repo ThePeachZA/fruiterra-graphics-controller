@@ -1410,6 +1410,9 @@ pub struct ScheduleMatch {
     /// Optional match date, shown when `show_date` is enabled.
     #[serde(default)]
     pub date: String,
+    /// Optional round or match label shown above the time on the board.
+    #[serde(default)]
+    pub label: String,
     /// Stored home team, when the row uses a team from the library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_team_id: Option<TeamId>,
@@ -2041,6 +2044,21 @@ mod tests {
         state.matches.push(current);
         let json = serde_json::to_string(&state).expect("serialise state");
         assert!(json.contains("\"matches\":["));
+    }
+
+    #[test]
+    fn schedule_match_label_defaults_empty_and_round_trips() {
+        let legacy: ScheduleMatch =
+            serde_json::from_str(r#"{"time":"19:00","home":"Alpha","away":"Beta"}"#)
+                .expect("legacy schedule match");
+        assert!(legacy.label.is_empty());
+
+        let mut entry = legacy;
+        entry.label = "Grand Final".to_owned();
+        let value = serde_json::to_value(&entry).expect("schedule match JSON");
+        assert_eq!(value["label"], "Grand Final");
+        let reloaded: ScheduleMatch = serde_json::from_value(value).expect("reload schedule match");
+        assert_eq!(reloaded.label, "Grand Final");
     }
 
     #[test]

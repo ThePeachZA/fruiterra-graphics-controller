@@ -258,12 +258,37 @@ fn manual_rows_omit_round_label_key() {
 }
 
 #[test]
+fn manual_row_label_projects_as_stage_without_round_label() {
+    let mut state = support::fixture_state();
+    state.current_match = None;
+    state.settings.display.schedule.matches = vec![ScheduleMatch {
+        time: "20:00".to_owned(),
+        label: "  Grand Final  ".to_owned(),
+        home: "Alpha".to_owned(),
+        away: "Bravo".to_owned(),
+        ..ScheduleMatch::default()
+    }];
+
+    let message =
+        schedule_overlay_for_state(&state, &support::fixture_catalog(), &support::resolver());
+    assert_eq!(
+        message.data.matches[0].stage.as_deref(),
+        Some("Grand Final")
+    );
+    assert_eq!(message.data.matches[0].round_label, None);
+    let value = serde_json::to_value(&message).expect("scheduleOverlay JSON");
+    assert_eq!(value["data"]["matches"][0]["stage"], "Grand Final");
+    assert!(value["data"]["matches"][0].get("roundLabel").is_none());
+}
+
+#[test]
 fn manual_rows_resolve_stored_team_names_logos_and_colours() {
     let mut state = support::fixture_state();
     state.current_match = None;
     state.settings.display.schedule.matches = vec![ScheduleMatch {
         time: "20:00".to_owned(),
         date: "Dec 26".to_owned(),
+        label: String::new(),
         home_team_id: Some(TeamId::from_raw("team-a")),
         away_team_id: Some(TeamId::from_raw("team-b")),
         home: "Fallback".to_owned(),

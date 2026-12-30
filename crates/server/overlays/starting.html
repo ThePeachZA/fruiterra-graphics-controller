@@ -145,8 +145,12 @@
       bottom: 24px;
       left: 0;
       display: grid;
-      grid-template-columns: var(--spine-width) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       min-height: 0;
+    }
+
+    .broadcast[data-adverts="on"] .broadcast__layout {
+      grid-template-columns: var(--spine-width) minmax(0, 1fr);
     }
 
     .broadcast[data-ticker="on"] .broadcast__layout {
@@ -156,8 +160,12 @@
     .spine-column {
       min-width: 0;
       min-height: 0;
-      display: flex;
+      display: none;
       flex-direction: column;
+    }
+
+    .broadcast[data-adverts="on"] .spine-column {
+      display: flex;
     }
 
     .spine-meta,
@@ -271,10 +279,14 @@
       position: relative;
       min-width: 0;
       min-height: 0;
-      margin-left: 64px;
+      margin-left: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .broadcast[data-adverts="on"] .main-stage {
+      margin-left: 64px;
     }
 
     .main-lockup {
@@ -321,7 +333,7 @@
       aspect-ratio: 16 / 9;
       overflow: hidden;
       border: 1px solid var(--fgc-line-strong);
-      background: var(--fgc-surface);
+      background: transparent;
     }
 
     .media-stage__slot {
@@ -338,15 +350,11 @@
       height: 100%;
       object-fit: contain;
       object-position: center;
-      background: var(--fgc-surface);
+      background: transparent;
     }
 
     .media-stage__media--in {
       animation: advertIn 240ms var(--fgc-ease-out) both;
-    }
-
-    .media-stage__media--out {
-      animation: advertOut 240ms var(--fgc-ease-out) both;
     }
 
     .match-ticker {
@@ -534,11 +542,6 @@
     @keyframes advertIn {
       from { opacity: 0; }
       to { opacity: 1; }
-    }
-
-    @keyframes advertOut {
-      from { opacity: 1; }
-      to { opacity: 0; }
     }
 
     @keyframes tickerStepOut {
@@ -747,6 +750,7 @@
       let lastTimerText = '';
       let advertTimer = null;
       let advertSwapTimer = null;
+      let advertLoadToken = 0;
       let advertSignature = null;
       let advertList = [];
       let advertIndex = 0;
@@ -888,56 +892,92 @@
         renderText();
       }
 
-      function makeMedia(candidates) {
-        const src = candidates[0];
-        const lower = src.split('?')[0].toLowerCase();
-        const isVideo = /\.(mp4|webm)$/.test(lower);
-        const media = document.createElement(isVideo ? 'video' : 'img');
-        media.className = 'media-stage__media';
-        if (isVideo) {
-          media.autoplay = true;
-          media.muted = true;
-          media.loop = true;
-          media.playsInline = true;
-          media.setAttribute('playsinline', '');
-          media.setAttribute('muted', '');
-        } else {
-          media.alt = '';
-        }
-        let attempt = 0;
-        media.addEventListener('error', () => {
-          if (!media.isConnected) return;
-          attempt += 1;
-          if (attempt < candidates.length) {
-            media.src = candidates[attempt];
-            return;
+      function prepareMedia(candidates) {
+        return new Promise((resolve) => {
+          const src = candidates[0];
+          const lower = src.split('?')[0].toLowerCase();
+          const isVideo = /\.(mp4|webm)$/.test(lower);
+          const media = document.createElement(isVideo ? 'video' : 'img');
+          media.className = 'media-stage__media';
+          if (isVideo) {
+            media.autoplay = true;
+            media.muted = true;
+            media.loop = true;
+            media.playsInline = true;
+            media.preload = 'auto';
+            media.setAttribute('playsinline', '');
+            media.setAttribute('muted', '');
+          } else {
+            media.alt = '';
           }
-          media.remove();
+          let attempt = 0;
+          let settled = false;
+          const cleanup = () => {
+            media.removeEventListener(isVideo ? 'loadeddata' : 'load', onReady);
+            media.removeEventListener('error', onError);
+          };
+          const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve(value);
+          };
+          const onReady = () => finish(media);
+          const onError = () => {
+            if (settled) return;
+            attempt += 1;
+            if (attempt < candidates.length) {
+              media.src = candidates[attempt];
+              if (isVideo && media.load) {
+                try { media.load(); } catch (_) {}
+              }
+              return;
+            }
+            finish(null);
+          };
+          media.addEventListener(isVideo ? 'loadeddata' : 'load', onReady);
+          media.addEventListener('error', onError);
+          media.src = src;
+          if (isVideo && media.load) {
+            try { media.load(); } catch (_) {}
+          }
+          if (!isVideo && media.complete && media.naturalWidth > 0) onReady();
         });
-        media.src = src;
-        return media;
+      }
+
+      function startMedia(media) {
+        if (!media || media.tagName !== 'VIDEO') return;
+        try {
+          const played = media.play();
+          if (played && played.catch) played.catch(() => {});
+        } catch (_) {}
       }
 
       function mountAdvert(candidates, animate) {
-        const media = makeMedia(candidates);
-        const previous = advertSlot.querySelector('.media-stage__media');
+        const token = ++advertLoadToken;
         window.clearTimeout(advertSwapTimer);
         advertSwapTimer = null;
-        if (!animate || !previous || screen.advertTransition === 'cut') {
-          advertSlot.replaceChildren(media);
-          return;
-        }
-        previous.classList.remove('media-stage__media--in');
-        previous.classList.add('media-stage__media--out');
-        media.classList.add('media-stage__media--in');
-        advertSlot.appendChild(media);
-        advertSwapTimer = window.setTimeout(() => {
-          advertSwapTimer = null;
-          if (previous.isConnected) previous.remove();
-        }, 240);
+        prepareMedia(candidates).then((media) => {
+          if (!media || token !== advertLoadToken) return;
+          const previous = advertSlot.querySelector('.media-stage__media');
+          if (!animate || !previous || screen.advertTransition === 'cut') {
+            advertSlot.replaceChildren(media);
+            startMedia(media);
+            return;
+          }
+          advertSlot.appendChild(media);
+          void media.offsetWidth;
+          media.classList.add('media-stage__media--in');
+          startMedia(media);
+          advertSwapTimer = window.setTimeout(() => {
+            advertSwapTimer = null;
+            if (previous.isConnected) previous.remove();
+          }, 240);
+        });
       }
 
       function stopAdverts() {
+        advertLoadToken += 1;
         if (advertTimer !== null) {
           clearInterval(advertTimer);
           advertTimer = null;

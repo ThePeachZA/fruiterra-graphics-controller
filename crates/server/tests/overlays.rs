@@ -2794,12 +2794,15 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
             "{file} should walk the logo candidates before falling back to initials"
         );
 
-        let media = function_body(&text, "makeMedia");
+        let media = function_body(&text, "prepareMedia");
         assert!(
             media.contains("const src = candidates[0];")
-                && media.contains("media.addEventListener('error',")
+                && media.contains("const onReady = () => finish(media);")
+                && media
+                    .contains("media.addEventListener(isVideo ? 'loadeddata' : 'load', onReady);")
+                && media.contains("media.addEventListener('error', onError);")
                 && media.contains("media.src = candidates[attempt];"),
-            "{file} should walk the advert media candidates on an error event"
+            "{file} should walk the advert media candidates on an error event and wait until ready"
         );
 
         let adverts = function_body(&text, "advertCandidates");
@@ -2815,11 +2818,12 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
 
         let mount = function_body(&text, "mountAdvert");
         assert!(
-            mount.contains("const media = makeMedia(candidates);")
-                && mount.contains("window.clearTimeout(advertSwapTimer);")
+            mount.contains("prepareMedia(candidates).then((media) => {")
+                && mount.contains("if (!media || token !== advertLoadToken) return;")
                 && mount.contains("if (!animate || !previous || screen.advertTransition === 'cut')")
                 && mount.contains("advertSlot.replaceChildren(media);")
-                && mount.contains("previous.classList.add('media-stage__media--out');")
+                && !mount.contains("media-stage__media--out")
+                && !mount.contains("advertOut")
                 && mount.contains("media.classList.add('media-stage__media--in');")
                 && mount.contains("advertSlot.appendChild(media);")
                 && mount.contains("advertSwapTimer = window.setTimeout(() => {")
@@ -2831,6 +2835,31 @@ fn schedule_overlays_try_each_image_candidate_before_falling_back() {
                     "screen.advertTransition = data.advertTransition === 'cut' ? 'cut' : 'crossfade';"
                 ),
             "{file} should crossfade mixed adverts by default and swap cleanly when cut is chosen"
+        );
+        assert!(
+            !text.contains("advertOut")
+                && text.contains(".media-stage {\n      position: relative;")
+                && text.contains("background: transparent;"),
+            "{file} should not flash a surface background while adverts load or mix"
+        );
+    }
+}
+
+#[test]
+fn downtime_screens_centre_the_main_lockup_when_adverts_are_off() {
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains(
+                "grid-template-columns: minmax(0, 1fr);\n      min-height: 0;\n    }\n\n    .broadcast[data-adverts=\"on\"] .broadcast__layout {\n      grid-template-columns: var(--spine-width) minmax(0, 1fr);"
+            ) && text.contains(
+                ".spine-column {\n      min-width: 0;\n      min-height: 0;\n      display: none;\n      flex-direction: column;\n    }\n\n    .broadcast[data-adverts=\"on\"] .spine-column {\n      display: flex;"
+            ) && text.contains(
+                ".main-stage {\n      position: relative;\n      min-width: 0;\n      min-height: 0;\n      margin-left: 0;"
+            ) && text.contains(
+                ".broadcast[data-adverts=\"on\"] .main-stage {\n      margin-left: 64px;\n    }"
+            ),
+            "{file} should centre the main lockup across the full canvas when adverts are off"
         );
     }
 }
@@ -2900,6 +2929,28 @@ fn schedule_overlay_is_titled_cards_without_frames_ticks_or_truncation() {
             && !stage_rule.contains("nowrap")
             && !stage_rule.contains("text-overflow"),
         "schedule team names and stages should wrap instead of truncating"
+    );
+    assert!(
+        schedule.contains("gap: 18px;")
+            && !schedule.contains(".schedule-when")
+            && schedule.contains(
+                "grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) minmax(160px, 230px);"
+            ),
+        "schedule should give logo/name more room and reserve the right column for label and time"
+    );
+    let meta_js = schedule
+        .split("const meta = document.createElement('div');")
+        .nth(1)
+        .and_then(|rest| rest.split("row.appendChild(meta);").next())
+        .unwrap_or("");
+    assert!(
+        meta_js
+            .contains("const stageText = textValue(entry.roundLabel) || textValue(entry.stage);")
+            && meta_js.contains("meta.appendChild(stage);")
+            && meta_js.contains("meta.appendChild(time);")
+            && meta_js.find("meta.appendChild(stage);") < meta_js.find("meta.appendChild(time);")
+            && meta_js.contains("meta.appendChild(date);"),
+        "schedule should stack the round/label above the match time"
     );
 }
 

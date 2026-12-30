@@ -45,6 +45,8 @@ pub fn ScheduleView() -> Element {
     let mut reorder_draft = use_signal(Vec::<usize>::new);
     let mut drag_match = use_signal(|| None::<usize>);
     let mut drop_match = use_signal(|| None::<usize>);
+    let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
+    let mut drag_label = use_signal(|| None::<String>);
     let reordering = reorder_active();
 
     rsx! {
@@ -140,6 +142,8 @@ pub fn ScheduleView() -> Element {
                         draft: reorder_draft,
                         drag: drag_match,
                         drop: drop_match,
+                        pointer: drag_pointer,
+                        label: drag_label,
                     }
                 } else {
                     div { class: "fgc-schedule-list",
@@ -176,6 +180,8 @@ pub fn ScheduleView() -> Element {
                                 reorder_draft.set(Vec::new());
                                 drag_match.set(None);
                                 drop_match.set(None);
+                                drag_pointer.set(None);
+                                drag_label.set(None);
                             },
                             "Save"
                         }
@@ -186,10 +192,12 @@ pub fn ScheduleView() -> Element {
                                 reorder_draft.set(Vec::new());
                                 drag_match.set(None);
                                 drop_match.set(None);
+                                drag_pointer.set(None);
+                                drag_label.set(None);
                             },
                             "Cancel"
                         }
-                        p { class: "fgc-note", "Drag rows or use the arrows to set the board order." }
+                        p { class: "fgc-note", "Drag the handle or use the arrows to set the board order." }
                     } else {
                         Button {
                             variant: ButtonVariant::Secondary,
@@ -211,6 +219,8 @@ pub fn ScheduleView() -> Element {
                                 reorder_draft.set((0..match_count).collect());
                                 drag_match.set(None);
                                 drop_match.set(None);
+                                drag_pointer.set(None);
+                                drag_label.set(None);
                                 reorder_active.set(true);
                             },
                             "Reorder matches"
@@ -240,13 +250,40 @@ fn MatchOrganizer(
     draft: Signal<Vec<usize>>,
     drag: Signal<Option<usize>>,
     drop: Signal<Option<usize>>,
+    pointer: Signal<Option<(f64, f64)>>,
+    label: Signal<Option<String>>,
 ) -> Element {
     let order = draft();
     let dragged = drag();
     let drop_before = drop();
 
     rsx! {
-        div { class: "fgc-schedule-organizer",
+        div {
+            class: "fgc-schedule-organizer fgc-seed-drag-surface",
+            onpointermove: move |event: PointerEvent| {
+                let point = event.client_coordinates();
+                pointer.set(Some((point.x, point.y)));
+            },
+            onpointerup: move |_| {
+                drag.set(None);
+                drop.set(None);
+                pointer.set(None);
+                label.set(None);
+            },
+            onpointercancel: move |_| {
+                drag.set(None);
+                drop.set(None);
+                pointer.set(None);
+                label.set(None);
+            },
+            onpointerleave: move |_| {
+                if drag().is_some() {
+                    drag.set(None);
+                    drop.set(None);
+                    pointer.set(None);
+                    label.set(None);
+                }
+            },
             if order.is_empty() {
                 p { class: "fgc-note", "No matches to reorder." }
             }
@@ -263,56 +300,61 @@ fn MatchOrganizer(
                     } else {
                         "fgc-schedule-organizer__row"
                     };
+                    let target_id = original_index;
+                    let hover_id = original_index;
+                    let leave_id = original_index;
+                    let drag_id = original_index;
+                    let drag_summary = summary.clone();
                     rsx! {
                         div {
                             key: "{original_index}",
                             class: row_class,
-                            draggable: "true",
-                            title: "Drag to reorder",
-                            ondragstart: move |event: DragEvent| {
-                                drag.set(Some(original_index));
-                                drop.set(None);
-                                let _ = event.data_transfer().set_data("text/plain", "fgc-schedule-match");
-                            },
-                            ondragover: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                    if drag() != Some(original_index) && drop() != Some(original_index) {
-                                        drop.set(Some(original_index));
-                                    }
+                            onpointerenter: move |_| {
+                                if drag().is_some() && drag() != Some(hover_id) && drop() != Some(hover_id) {
+                                    drop.set(Some(hover_id));
                                 }
                             },
-                            ondragenter: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                }
-                            },
-                            ondragleave: move |_| {
-                                if drop() == Some(original_index) {
+                            onpointerleave: move |_| {
+                                if drop() == Some(leave_id) {
                                     drop.set(None);
                                 }
                             },
-                            ondrop: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                    event.stop_propagation();
-                                }
+                            onpointerup: move |event: PointerEvent| {
+                                event.stop_propagation();
                                 let Some(source) = drag() else {
                                     drop.set(None);
                                     return;
                                 };
-                                if source != original_index {
-                                    let next = reordered_ids(&draft(), &source, Some(&original_index));
+                                if source != target_id {
+                                    let next = reordered_ids(&draft(), &source, Some(&target_id));
                                     draft.set(next);
                                 }
                                 drag.set(None);
                                 drop.set(None);
+                                pointer.set(None);
+                                label.set(None);
                             },
-                            ondragend: move |_| {
+                            onpointercancel: move |_| {
                                 drag.set(None);
                                 drop.set(None);
+                                pointer.set(None);
+                                label.set(None);
                             },
-                            span { class: "fgc-schedule-organizer__handle", aria_hidden: "true", "⠿" }
+                            button {
+                                r#type: "button",
+                                class: "fgc-schedule-organizer__handle",
+                                aria_label: "Drag match to reorder",
+                                title: "Drag to reorder",
+                                onpointerdown: move |event: PointerEvent| {
+                                    event.prevent_default();
+                                    drag.set(Some(drag_id));
+                                    drop.set(None);
+                                    let point = event.client_coordinates();
+                                    pointer.set(Some((point.x, point.y)));
+                                    label.set(Some(drag_summary.clone()));
+                                },
+                                "\u{2195}"
+                            }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
                             div { class: "fgc-schedule-organizer__actions",
                                 Button {
@@ -326,8 +368,10 @@ fn MatchOrganizer(
                                         draft.set(next);
                                         drag.set(None);
                                         drop.set(None);
+                                        pointer.set(None);
+                                        label.set(None);
                                     },
-                                    "↑"
+                                    "\u{2191}"
                                 }
                                 Button {
                                     variant: ButtonVariant::Ghost,
@@ -340,18 +384,45 @@ fn MatchOrganizer(
                                         draft.set(next);
                                         drag.set(None);
                                         drop.set(None);
+                                        pointer.set(None);
+                                        label.set(None);
                                     },
-                                    "↓"
+                                    "\u{2193}"
                                 }
                             }
                         }
                     }
                 }
             }
+            ScheduleDragGhost { pointer, label }
         }
     }
 }
 
+/// Pointer-following label shown while dragging a schedule row.
+#[component]
+fn ScheduleDragGhost(
+    pointer: Signal<Option<(f64, f64)>>,
+    label: Signal<Option<String>>,
+) -> Element {
+    let (Some((x, y)), Some(label)) = (pointer(), label()) else {
+        return rsx! {};
+    };
+    let style = format!(
+        "transform: translate3d({:.0}px, {:.0}px, 0);",
+        x + 14.0,
+        y + 12.0
+    );
+    rsx! {
+        div {
+            class: "fgc-drag-ghost",
+            style: "{style}",
+            aria_hidden: "true",
+            span { class: "fgc-drag-ghost__grip", "\u{2195}" }
+            span { class: "fgc-drag-ghost__label", "{label}" }
+        }
+    }
+}
 /// One editable schedule match card.
 #[component]
 fn ScheduleRow(index: usize, show_date: bool, entry: ScheduleMatch, teams: Vec<Team>) -> Element {
@@ -451,6 +522,22 @@ fn ScheduleRow(index: usize, show_date: bool, entry: ScheduleMatch, teams: Vec<T
                                 });
                             },
                         }
+                    }
+                }
+                Field { label: "Label".to_owned(),
+                    Input {
+                        r#type: "text",
+                        value: "{entry.label}",
+                        aria_label: "Match label",
+                        placeholder: "Round 1 or Finals",
+                        oninput: move |event: FormEvent| {
+                            let value = event.value();
+                            store.mutate(|state| {
+                                if let Some(item) = state.settings.display.schedule.matches.get_mut(index) {
+                                    item.label = value;
+                                }
+                            });
+                        },
                     }
                 }
                 Field { label: "Home team from library".to_owned(),
@@ -622,6 +709,8 @@ fn BracketSchedulePanel(
     let mut reorder_draft = use_signal(Vec::<MatchId>::new);
     let mut drag_fixture = use_signal(|| None::<MatchId>);
     let mut drop_fixture = use_signal(|| None::<MatchId>);
+    let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
+    let mut drag_label = use_signal(|| None::<String>);
     let active_tournament = reorder_tournament();
 
     rsx! {
@@ -663,6 +752,8 @@ fn BracketSchedulePanel(
                                                 reorder_draft.set(Vec::new());
                                                 drag_fixture.set(None);
                                                 drop_fixture.set(None);
+                                                drag_pointer.set(None);
+                                                drag_label.set(None);
                                             },
                                             "Save"
                                         }
@@ -674,6 +765,8 @@ fn BracketSchedulePanel(
                                                 reorder_draft.set(Vec::new());
                                                 drag_fixture.set(None);
                                                 drop_fixture.set(None);
+                                                drag_pointer.set(None);
+                                                drag_label.set(None);
                                             },
                                             "Cancel"
                                         }
@@ -686,6 +779,8 @@ fn BracketSchedulePanel(
                                                 reorder_draft.set(display_order.clone());
                                                 drag_fixture.set(None);
                                                 drop_fixture.set(None);
+                                                drag_pointer.set(None);
+                                                drag_label.set(None);
                                                 reorder_tournament.set(Some(enter_id.clone()));
                                             },
                                             "Reorder"
@@ -699,6 +794,8 @@ fn BracketSchedulePanel(
                                     draft: reorder_draft,
                                     drag: drag_fixture,
                                     drop: drop_fixture,
+                                    pointer: drag_pointer,
+                                    label: drag_label,
                                 }
                             } else if fixtures.is_empty() {
                                 p { class: "fgc-note", "No fixtures yet." }
@@ -731,13 +828,40 @@ fn FixtureOrganizer(
     draft: Signal<Vec<MatchId>>,
     drag: Signal<Option<MatchId>>,
     drop: Signal<Option<MatchId>>,
+    pointer: Signal<Option<(f64, f64)>>,
+    label: Signal<Option<String>>,
 ) -> Element {
     let order = draft();
     let dragged = drag();
     let drop_before = drop();
 
     rsx! {
-        div { class: "fgc-schedule-organizer",
+        div {
+            class: "fgc-schedule-organizer fgc-seed-drag-surface",
+            onpointermove: move |event: PointerEvent| {
+                let point = event.client_coordinates();
+                pointer.set(Some((point.x, point.y)));
+            },
+            onpointerup: move |_| {
+                drag.set(None);
+                drop.set(None);
+                pointer.set(None);
+                label.set(None);
+            },
+            onpointercancel: move |_| {
+                drag.set(None);
+                drop.set(None);
+                pointer.set(None);
+                label.set(None);
+            },
+            onpointerleave: move |_| {
+                if drag().is_some() {
+                    drag.set(None);
+                    drop.set(None);
+                    pointer.set(None);
+                    label.set(None);
+                }
+            },
             if order.is_empty() {
                 p { class: "fgc-note", "No fixtures to reorder." }
             }
@@ -755,60 +879,61 @@ fn FixtureOrganizer(
                     } else {
                         "fgc-schedule-organizer__row"
                     };
-                    let start_id = fixture_id.clone();
-                    let over_id = fixture_id.clone();
+                    let target_id = fixture_id.clone();
+                    let hover_id = fixture_id.clone();
                     let leave_id = fixture_id.clone();
-                    let drop_id = fixture_id.clone();
+                    let drag_id = fixture_id.clone();
+                    let drag_summary = summary.clone();
                     rsx! {
                         div {
                             key: "{fixture_id}",
                             class: row_class,
-                            draggable: "true",
-                            title: "Drag to reorder",
-                            ondragstart: move |event: DragEvent| {
-                                drag.set(Some(start_id.clone()));
-                                drop.set(None);
-                                let _ = event.data_transfer().set_data("text/plain", "fgc-schedule-fixture");
-                            },
-                            ondragover: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                    if drag().as_ref() != Some(&over_id) && drop().as_ref() != Some(&over_id) {
-                                        drop.set(Some(over_id.clone()));
-                                    }
+                            onpointerenter: move |_| {
+                                if drag().is_some() && drag().as_ref() != Some(&hover_id) && drop().as_ref() != Some(&hover_id) {
+                                    drop.set(Some(hover_id.clone()));
                                 }
                             },
-                            ondragenter: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                }
-                            },
-                            ondragleave: move |_| {
+                            onpointerleave: move |_| {
                                 if drop().as_ref() == Some(&leave_id) {
                                     drop.set(None);
                                 }
                             },
-                            ondrop: move |event: DragEvent| {
-                                if drag().is_some() {
-                                    event.prevent_default();
-                                    event.stop_propagation();
-                                }
+                            onpointerup: move |event: PointerEvent| {
+                                event.stop_propagation();
                                 let Some(source) = drag() else {
                                     drop.set(None);
                                     return;
                                 };
-                                if source != drop_id {
-                                    let next = reordered_ids(&draft(), &source, Some(&drop_id));
+                                if source != target_id {
+                                    let next = reordered_ids(&draft(), &source, Some(&target_id));
                                     draft.set(next);
                                 }
                                 drag.set(None);
                                 drop.set(None);
+                                pointer.set(None);
+                                label.set(None);
                             },
-                            ondragend: move |_| {
+                            onpointercancel: move |_| {
                                 drag.set(None);
                                 drop.set(None);
+                                pointer.set(None);
+                                label.set(None);
                             },
-                            span { class: "fgc-schedule-organizer__handle", aria_hidden: "true", "⠿" }
+                            button {
+                                r#type: "button",
+                                class: "fgc-schedule-organizer__handle",
+                                aria_label: "Drag fixture to reorder",
+                                title: "Drag to reorder",
+                                onpointerdown: move |event: PointerEvent| {
+                                    event.prevent_default();
+                                    drag.set(Some(drag_id.clone()));
+                                    drop.set(None);
+                                    let point = event.client_coordinates();
+                                    pointer.set(Some((point.x, point.y)));
+                                    label.set(Some(drag_summary.clone()));
+                                },
+                                "\u{2195}"
+                            }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
                             div { class: "fgc-schedule-organizer__actions",
                                 Button {
@@ -822,8 +947,10 @@ fn FixtureOrganizer(
                                         draft.set(next);
                                         drag.set(None);
                                         drop.set(None);
+                                        pointer.set(None);
+                                        label.set(None);
                                     },
-                                    "↑"
+                                    "\u{2191}"
                                 }
                                 Button {
                                     variant: ButtonVariant::Ghost,
@@ -836,18 +963,20 @@ fn FixtureOrganizer(
                                         draft.set(next);
                                         drag.set(None);
                                         drop.set(None);
+                                        pointer.set(None);
+                                        label.set(None);
                                     },
-                                    "↓"
+                                    "\u{2193}"
                                 }
                             }
                         }
                     }
                 }
             }
+            ScheduleDragGhost { pointer, label }
         }
     }
 }
-
 /// One quiet row of the Bracket schedule panel.
 #[component]
 fn BracketFixtureRow(fixture: BracketFixture, override_entry: Option<ScheduleOverride>) -> Element {

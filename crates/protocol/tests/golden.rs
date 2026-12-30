@@ -253,6 +253,7 @@ fn schedule_overlay_message() {
             ScheduleMatch {
                 time: "19:00".to_owned(),
                 date: "Dec 24".to_owned(),
+                label: "Opening Match".to_owned(),
                 home_team_id: None,
                 away_team_id: None,
                 home: "Alpha".to_owned(),
@@ -265,6 +266,7 @@ fn schedule_overlay_message() {
             ScheduleMatch {
                 time: "20:30".to_owned(),
                 date: "Dec 24".to_owned(),
+                label: "Final".to_owned(),
                 home_team_id: None,
                 away_team_id: None,
                 home: "Gamma".to_owned(),

@@ -35,15 +35,20 @@
 /* Two form rows per match: time/date and teams, then names and scores. */
 .fgc-schedule-row__grid {
     display: grid;
-    grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+    grid-template-columns:
+        minmax(5rem, 0.65fr)
+        minmax(7rem, 1.05fr)
+        minmax(0, 1.5fr)
+        minmax(0, 1.5fr);
     gap: var(--fgc-space-3);
     align-items: end;
 }
 
 .fgc-schedule-row__grid--dated {
     grid-template-columns:
-        minmax(5rem, 0.7fr)
-        minmax(5rem, 0.7fr)
+        minmax(5rem, 0.65fr)
+        minmax(5rem, 0.65fr)
+        minmax(7rem, 1.05fr)
         minmax(0, 1.5fr)
         minmax(0, 1.5fr);
 }
@@ -78,6 +83,11 @@
     color: var(--fgc-text);
     cursor: grab;
     user-select: none;
+    transition:
+        border-color 120ms ease,
+        background 120ms ease,
+        box-shadow 120ms ease,
+        opacity 120ms ease;
 }
 
 .fgc-schedule-organizer__row:active {
@@ -101,9 +111,20 @@
     height: 1.5rem;
     flex: none;
     place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--fgc-text-muted);
+    cursor: grab;
+    font: inherit;
     font-size: var(--fgc-text-sm);
     line-height: 1;
+    touch-action: none;
+}
+
+.fgc-schedule-organizer__handle:active {
+    cursor: grabbing;
 }
 
 .fgc-schedule-organizer__label {
