@@ -387,34 +387,39 @@ Upcoming-match rows for `schedule.html`, and the schedule block of
   overlays use when Team abbreviations is on. They are omitted when the team has
   no tag, so an overlay falls back to the full name.
 - `roundLabel` carries the round or group name of a fixture - "UB FINALS", a
-  group name - and is present only on Auto bracket and group rows. It is the
-  one schedule label that is safe to show, because it is never the tournament
-  name. `stage` remains on the wire for compatibility, and no bundled overlay
-  draws it.
+  group name - and is present only on Auto bracket and group rows. It is never
+  the tournament name. Manual rows instead project their optional `label` field
+  (edited as **Label** in the Schedule tab) into `stage` and omit `roundLabel`.
+  Bundled overlays draw `roundLabel || stage` above the time on the right-hand
+  side of the card.
 - `fullNames` is the operator's choice for the schedule board: `true` shows the
   full team name, `false` shows the short tag. It has no effect on the minimal
   table in the break screens, which always uses the short tag.
 - `schedule.html` draws a horizontal `Schedule` title above a centred board of
   separate rounded match cards (with the tournament heading as an optional
-  eyebrow above the title). Cards have no gridlines or logo frames, and names,
-  stages and dates wrap instead of truncating.
+  eyebrow above the title). Each card places home team, score, away team and a
+  right-hand meta block: round or stage label first, then the time, then the
+  optional date. Logos have an 18px gap from their names. Cards have no
+  gridlines or logo frames, and names, labels, times and dates wrap instead of
+  truncating.
 - `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding
   images - the tournament logo and the sponsor logo set in Overlay →
   Appearance → Branding. `tournamentLogoUrl` is null when no tournament logo is
   set. `watermarkLogoUrl` falls back to the bundled sponsor image when none is
   set, and is null when that asset is not in the library either. Both are always
   present in the payload; a null means "draw nothing".
-- `stage` carries the match title or the tournament round/group name when known.
-  The downtime tables do not show it.
+- `stage` carries the match title or the tournament round/group name when known,
+  or a manual row's **Label** field when non-empty. The schedule board shows it
+  above the time when `roundLabel` is absent; `roundLabel` takes precedence.
 - `time` and `date` come from the match's scheduled date/time (`YYYY-MM-DDTHH:MM`
   is split into `HH:MM` and a short date such as `Dec 24`), or from a manual row.
   A bracket or group fixture carries no time or date unless the operator sets one.
 - `scoreText` is `VS` when no score is entered, or a numeric score line such as `0-0`.
 - `winner` is `home`, `away` or `none`. Overlays may use it to mark a completed winner.
 - Bracket and group fixtures can be given a time and a date, hidden, and reordered
-  by the operator in the Schedule tab (drag or Up/Down arrows, applied on Save);
-  manual matches reorder the same way. The projection applies those overrides
-  before the rows are sent.
+  by the operator in the Schedule tab (pointer drag handle or Up/Down arrows,
+  applied on Save); manual matches reorder the same way. The projection applies
+  those overrides before the rows are sent.
 - The key is also present in `init` as `data.scheduleOverlay` and is re-broadcast live on every edit.
 
 ### 3.9 `downtimeOverlay`
@@ -452,8 +457,11 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   a local folder served at `/media/{starting|intermission}/{file}` by the local
   overlay server. The overlays rotate adverts every 15 seconds.
 - `advertTransition` is chosen per screen in **Overlay → Setup**. `crossfade`
-  (the default) mixes the outgoing and incoming adverts together with both
-  animating at once; `cut` swaps straight to the next advert with no blend.
+  The next advert is preloaded while detached. `crossfade` (the default) fades
+  the ready incoming advert over the still opaque outgoing advert so the two mix
+  seamlessly with no grey frame; `cut` swaps straight to the ready advert with
+  nothing in between. With adverts off the break-screen title and countdown are
+  centred on the full canvas.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast

@@ -2208,3 +2208,29 @@ Schedule rows come from exactly one operator-chosen source and never from the Ma
 **Decision.** The hexagon mark and orange position pill are removed from all four downtime screens. The ending screen keeps its vertical section label at the left spine; the schedule screen moves its label into a horizontal `Schedule` title above a wider (~1520px) centred board of separate rounded card rows. Cards carry no ticks, gridlines, outer rules or logo frames, and names, stages and dates wrap instead of truncating. Ending credits gain 28px of space before and after headings and preserve blank lines from the Markdown editor as spacer rows. Starting and Intermission gain a persisted per-screen `AdvertTransition` setting (`advert_transition` / `advertTransition`): `crossfade` is the default and mixes the outgoing and incoming adverts together with both animating at once; `cut` swaps instantly. The choice is exposed per overlay in **Overlay → Setup**. Schedule reordering now works reliably through explicit Up/Down arrow controls in both the manual-match and bracket-fixture organisers (drag is retained and Save still applies the order). The canonical FX block, byte-identical break-screen pair, Night Broadcast tokens, five Archivo faces, schedule sources and heading rules, ending replay sound and no-sponsor rule are unchanged.
 
 **Reason.** Round-3 owner QA reported that reordering did not work, the schedule was too crowded and truncated with off logos and dividers, the break-screen crossfade should mix both adverts with an optional clean cut, ending headings needed more space and the Markdown editor needed blank lines respected, and the hexagon and orange pill should be removed.
+
+### D50 - Round-4 QA fixes for schedule labels, drag, break-screen centring and advert transitions
+
+**Decision.** The schedule board's right-hand column stacks the stage/round
+label above the time, with the optional date below; teams and result take the
+left columns and logos keep an 18px gap from their names. `ScheduleMatch` gains
+a persisted `label` field edited as **Label** for manual/non-bracket rows and
+projected as `stage` when non-empty while `roundLabel` stays Auto-fixture-only;
+the overlay draws `roundLabel || stage` and preserves empty label space. The
+manual and bracket organisers replace HTML5 drag events with pointer-based
+handle dragging (`pointerdown`/`pointermove`/`pointerenter`/`pointerup`) and an
+animated pointer-following label, keeping the Up/Down arrow controls and Save
+behaviour. Starting and Intermission hide the spine column and remove the stage
+margin when adverts are off so the compact title, countdown and ticker centre on
+the full canvas. Advert media is preloaded detached before display; the stage
+and media backgrounds are transparent; crossfade appends the ready incoming
+advert over the still opaque outgoing advert and fades only the incoming one
+before removing the old after 240ms, while cut swaps directly to the ready
+advert. The canonical FX block, byte-identical break-screen pair, Night
+Broadcast tokens, five Archivo faces, schedule sources, ending credits/replays
+and no-sponsor rule are unchanged.
+
+**Reason.** Round-4 owner QA asked for the time underneath the round label with a
+Label field for non-bracket matches, slightly more space between logo and name,
+seamless advert mixing with no grey frame and clean cut swaps, working animated
+drag/drop alongside the arrows, and correct centring when adverts are off.

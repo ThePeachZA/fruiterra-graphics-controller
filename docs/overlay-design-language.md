@@ -371,33 +371,32 @@ and not a shape.
 ### 4.2 The schedule table
 
 Two schedules appear in the package: the board in `schedule.html` and the list
-in the break screens' Spine column. Both carry the same facts and nothing
-else:
+in the break screens. The board carries:
 
 | Cell | What it shows |
 |---|---|
-| When | the date and the time |
-| Who | the two team logos and their names |
+| Home | home logo and team name, spaced by 18px |
 | Result | `VS` until the match is played, then the scoreline |
+| Away | away logo and team name, spaced by 18px |
+| Meta | round or stage label above the time, then the optional date |
 
-Nothing else earns a column. The stage, the round and the tournament name are
-gone. A viewer does not need the name of the bracket to know when the match is
-on, and a table that names the tournament takes the eye away from the teams.
-The wire still carries the stage label for a third party that wants it; the
-overlays simply do not show it.
+The stage label is back on the board: Auto rows use `roundLabel` (the fixture
+round or group, never the tournament name) and manual rows use their **Label**
+field projected as `stage`; the overlay draws `roundLabel || stage` above the
+time. The tournament name stays out of the row; a viewer needs the round to
+know which match is coming, but not the name of the bracket.
 
-The break screens' list uses the team's short tag, because a narrow column
-cannot hold a full team name and still hold a date, a logo and a result. The
-board uses the full name or the short tag, chosen by the operator with the
+The board uses the full name or the short tag, chosen by the operator with the
 **Full team names** switch in the Schedule tab; it reads that choice from the
 wire as `fullNames`. It sits at up to 1520px, centred, under a horizontal
 `Schedule` title, as a stack of separate rounded cards with plain unframed
-logos, no ticks or gridlines, and wrapping names and stages.
+logos, no ticks or gridlines, and wrapping names, labels, times and dates.
 
-A row is read left to right: when, who, who, result. The score cell is the
-only cell that changes state - it reads `VS` in muted text until the match is
-played and then sits on the inverse surface with the scoreline in inverse ink,
-so a finished match is the one thing in the table that is bright.
+A row is read left to right: who, result, who, then when and which round. The
+score cell is the only cell that changes state - it reads `VS` in muted text
+until the match is played and then sits on the inverse surface with the
+scoreline in inverse ink, so a finished match is the one thing in the table
+that is bright.
 
 ## 5. The cut-out technique
 
@@ -865,9 +864,11 @@ The schedule board is centred at about 1520px wide with a horizontal `Schedule`
 title above it (the tournament heading appears as an eyebrow above the title
 when enabled). Each match is its own rounded card with a hairline edge and
 raised surface, no gridlines, dividers or logo frames, and generous padding and
-column gaps. Time and optional date, both team names with plain unframed logos,
-the score or `VS`, and the stage or round sit on one row; names, stages and
-dates wrap rather than truncating. Rows come from one chosen source: Auto
+column gaps. Home team, score or `VS`, away team, and a right-hand meta stack
+sit on one row; the meta stack puts the stage or round label above the time and
+then the optional date. Logos keep an 18px gap from their names, and names,
+labels, times and dates wrap rather than truncating. Manual matches gain a
+**Label** field for that round/match label. Rows come from one chosen source: Auto
 bracket builds from the selected tournaments' winners, losers, grand finals and
 group matches with upcoming rows first and the operator's custom order next;
 Manual uses only hand-entered rows. The Match Controller's current match and
@@ -875,18 +876,21 @@ the saved match library are never pulled, and Auto has no manual fallback.
 
 The two break screens show a big framed advert stage when adverts are on,
 with a compact title and countdown above a stepped ticker that holds each
-match for five seconds. With adverts off, the title and countdown sit
-compactly on the spine. The countdown stays neutral. Each overlay has an
-**Advert transition** choice: crossfade (the default) mixes the outgoing and
-incoming adverts together with both animating at once, while clean cut swaps
-straight to the next advert. There is no progress bar, and the two break screens
-have no custom reduced-motion handling beyond the shared canonical FX block.
+match for five seconds. With adverts off, the spine column is hidden and the
+title, countdown and ticker are centred on the full canvas. The countdown stays
+neutral. Each overlay has an **Advert transition** choice: the next advert is
+preloaded before display; crossfade (the default) fades it over the still
+opaque outgoing advert so the two mix seamlessly with no grey frame, while clean
+cut swaps straight to the ready advert with nothing in between. There is no
+progress bar, and the two break screens have no custom reduced-motion handling
+beyond the shared canonical FX block.
 
 The operator side lives in the Schedule and Overlay tabs. **Auto bracket
 schedule** toggles the source and exposes tournament selection (empty selects
 every tournament). Manual mode keeps the Complete/Reopen row cards, conditional
-fields, save-applied reordering with drag or explicit Up/Down arrow controls,
-and the Bracket schedule override panel.
+fields, save-applied reordering with a pointer drag handle, a pointer-following
+animated label, and explicit Up/Down arrow controls, and the Bracket schedule
+override panel.
 **Screen heading** follows the tournament when on: a single selected Auto
 tournament supplies its own name automatically; otherwise custom combined text,
 then the picked tournament, then the first Auto tournament, then a sole
@@ -1094,4 +1098,4 @@ it has shipped.
 | 2026-12-29 | A108 rebuilt all four downtime screens as one Left Spine package: shared vertical spine with hexagon mark and section label, big framed advert stage with compact title/clock on the break screens, a stepped 5s match ticker, a tight centred hairline schedule table, Markdown credits scrolling into the closing text with a side-by-side replay stage, Auto/Manual schedule source with tournament selection, follow-tournament heading with custom combined text, and complete removal of sponsor controls and strips from the app, protocol and overlays. |
 | 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. A110 then removed the vertical spine hairline from all four screens, leaving the hexagon mark, vertical label and orange tick. |
 | 2026-12-29 | A111 applied round-3 owner QA: the hexagon mark and orange position pill are removed from all four screens; the schedule screen moves its label into a horizontal `Schedule` title above a wider ~1520px centred board of separate rounded card rows with plain unframed logos, no ticks/gridlines/outer rules and wrapping names/stages; ending credits get 28px space before and after headings and preserve blank lines from the Markdown editor as spacer rows; Starting and Intermission gain a per-overlay persisted `advertTransition` (`crossfade` default mixes both adverts simultaneously, `cut` swaps instantly); and the schedule organiser gains reliable Up/Down arrow controls alongside drag for both manual matches and bracket fixtures, applied on Save. |
-| 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |
+| 2026-12-29 | A112 applied round-4 owner QA: the schedule meta block now puts the stage/round label above the time (optional date below), with a persisted manual **Label** field projected to `stage`, `roundLabel || stage` precedence, and an 18px logo-to-name gap; the schedule organiser replaces unreliable HTML5 drag with pointer-based handle dragging and an animated pointer-following ghost while keeping Up/Down arrows; Starting/Intermission hide the spine column and centre the main lockup on the full canvas when adverts are off; adverts preload the next image/video before showing it, crossfade fades the ready incoming advert over the still opaque outgoing one with transparent stage backgrounds (no grey flash), and cut swaps directly to the ready advert. |\n| 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

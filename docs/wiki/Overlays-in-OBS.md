@@ -50,9 +50,10 @@ fixtures (upcoming first, then your custom order); off shows only the manual
 rows. The Match Controller's current match and the saved match library are
 never pulled. A horizontal `Schedule` title sits above a centred board of
 separate rounded match cards, with no gridlines, dividers or logo frames. Each
-card shows the time and optional date, both team names with plain unframed
-logos, the score or `VS`, and the stage or round on the right; names, stages and
-dates wrap instead of truncating. The date follows the
+card shows both team names with plain unframed logos, the score or `VS`, and a
+right-hand block with the stage or round label above the time and optional
+date; names, labels, times and dates wrap instead of truncating. Manual rows get
+that label from the **Label** field in the Schedule tab. The date follows the
 **Show dates** switch, and the names are full names or short tags depending on
 the **Full team names** switch in the Schedule tab. With no matches, the source
 stays blank. It is not part of the auto-overlay scene switcher; add it as its
@@ -66,9 +67,9 @@ the existing match timer, the schedule, and rotating images or 16:9 videos every
 that screen's **Advert folder or URL** box; a local folder is served only by the
 machine running the app, so a remote OBS machine needs an http(s) URL. The
 per-screen **Advert transition** choice sets **Crossfade** (default), which
-mixes one advert into the next with both animating together, or **Clean cut**,
-which swaps straight to the next advert. With adverts off, the title and
-countdown sit compactly on the left spine; with adverts on, the big framed
+preloads the next advert and fades it over the still opaque outgoing advert with
+no grey frame, or **Clean cut**, which swaps straight to the ready advert. With
+adverts off, the title and countdown are centred on the full canvas; with adverts on, the big framed
 advert stage dominates and a compact title and countdown sit above the match
 ticker, which holds each of the next matches for about five seconds before
 stepping to the next. There is no progress bar. These two sources
@@ -79,7 +80,8 @@ All four downtime screens share the **Left Spine** frame without a vertical
 hairline, hexagon mark or orange position pill. The ending screen keeps its
 vertical section label at the left spine; the schedule screen moves its label to
 the horizontal `Schedule` title above the cards; the break screens use the spine
-for their compact title and countdown. Extra rule, corner and bracket decoration
+for their compact title and countdown when adverts are on and centre the title,
+countdown and ticker on the full canvas when adverts are off. Extra rule, corner and bracket decoration
 is removed. Line draws and wipes are compositor-only; ending and schedule freeze
 them under reduced motion, while the break screens always play their reveals,
 ticker and advert transition and only the shared FX block freezes under reduced
