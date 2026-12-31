@@ -121,30 +121,33 @@ codes are shown, and a matching counterweight column on the left keeps the score
 and matchup centred in every card. The `Schedule` title sits above the board
 (with the tournament heading as an eyebrow when enabled).
 
-The **Schedule** tab builds that board, split into **Manual matches** and
-**Bracket schedule** tabs (the bracket tab appears while Auto bracket schedule
-is on; manual matches stay editable either way). **Show dates** adds the date to each
-row, and **Full team names** chooses between the full team name and the short
-tag on the board. In Auto mode, turn specific tournaments on to use only those
-brackets, or leave them all off to use every tournament; in Manual mode each
-row card carries a **Label** field for the round or match label above the time
-(non-bracket matches), Complete or Reopen, score/winner fields once completed,
-and custom name fields when no team was picked from the library. **Reorder
-matches** opens a drag organiser where dragging a row follows the pointer with
-a moving label, alongside Up/Down arrow controls, applied only on save, so a
-stray drag cannot change the board. The **Bracket schedule** tab lets you set a time and date on a
-fixture, hide it from the board, and reorder fixtures by dragging a row or with
-Up/Down arrows in the order they air.
+The **Schedule** tab builds that board on one page. Its panel header carries
+three switches: **Auto bracket** chooses the bracket feed instead of the
+hand-entered rows, **Show dates** adds the date to each row, and **Full team
+names** chooses between the full team name and the short tag on the board. With
+Auto bracket on, a **Bracket schedule** section appears above the manual rows
+for picking tournaments and setting fixture times; the **Manual matches**
+section stays editable either way. In Auto mode, turn specific tournaments on to
+use only those brackets, or leave them all off to use every tournament; each
+manual row card carries a **Label** field for the round or match label above the
+time (non-bracket matches), Complete or Reopen, score/winner fields once
+completed, and custom name fields when no team was picked from the library.
+**Reorder matches** opens a drag organiser where dragging a row follows the
+pointer with a moving label, alongside Up/Down arrow controls, applied only on
+save, so a stray drag cannot change the board. The **Bracket schedule** section
+lets you set a time and date on a fixture, hide it from the board, and reorder
+fixtures by dragging a row or with Up/Down arrows in the order they air.
 
 The Starting and Intermission downtime overlays each have their own panel under
 **Overlay → Screens & scenes**: editable title, switches to show the existing match timer,
-the schedule and the big framed advert stage, a source of rotating images
-or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL, and an
-**Advert transition** choice. The next advert is fully loaded before it is
-shown. **Crossfade** is the default and fades the ready advert over the still
-opaque outgoing one so the two mix seamlessly with no grey frame; **Clean cut**
-swaps straight to the ready advert. With no adverts the title and countdown are
-centred on the full canvas; with adverts on, the big advert stage dominates and a compact title and
+the schedule and the big framed media stage, a source of rotating images
+or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL, and a
+**Media transition** choice (the fields hide while the header **Media** switch
+is off). The next media item is fully loaded before it is shown. **Crossfade**
+is the default and fades the ready media over the still opaque outgoing media
+so the two mix seamlessly with no grey frame; **Clean cut** swaps straight to
+the ready media. With no media the title and countdown are centred on the full
+canvas; with media on, the big media stage dominates and a compact title and
 countdown sit above the match ticker, which holds each of the next matches for
 about five seconds before stepping to the next. There is no progress bar. A
 local folder is served only by
@@ -156,7 +159,7 @@ automatically. Otherwise the combined / custom heading text wins, then the
 explicitly picked tournament, then the first Auto tournament, then the sole
 tournament. Line draws, wipes and credits scrolling are compositor-only; the
 ending and schedule screens freeze their motion under reduced motion. The two
-break screens always play their reveals, stepped ticker and advert transition,
+break screens always play their reveals, stepped ticker and media transition,
 while the shared background FX still freezes under reduced motion.
 
 The ending, schedule, Starting and Intermission overlays respect the **Opaque

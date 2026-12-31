@@ -135,7 +135,7 @@ no `data` object.
 | `matchTimer` | A tick (`hours`, `minutes`, `seconds`, `settings.showHours`) or an action (`start`, `pause`, `reset`) | The standalone `timer.html` renders ticks and folds hours into minutes when `showHours` is `false`; third-party timer overlays use the same frames. |
 | `endingOverlay` | `{ "text": "Thanks for watching!", "showCredits": true, "credits": "# Casters\n- Host One", "showReplays": true, "replays": ["..."], "replayAudio": true }` | Operator-editable ending text from **Overlay → Screens & scenes → Stream ending**. `showCredits`, `credits`, `showReplays`, `replays` and `replayAudio` are optional and omitted when inactive. `credits` is pure Markdown scrolled upward, centred and sized large, then `text` appears centred; line breaks and blank lines in the editor are preserved and headings have extra space before and after. `replays` holds http(s) or `/media/ending/{file}` video URLs played side by side with the credits or ending text. `replayAudio` appears only when replays are active and mirrors the saved **Replay sound** switch (on by default). Also present in `init` as `data.endingOverlay` and broadcast even with no match loaded. |
 | `scheduleOverlay` | `{ "showDate": true, "fullNames": true, "matches": [{ "time", "date", "home", "away", "homeAbbr", "awayAbbr", "homeLogo", "awayLogo", "homeColor", "awayColor", "stage", "roundLabel", "scoreText", "winner", "completed" }] }` | Up to five matches from the source chosen in the **Schedule** tab: in Auto bracket mode only the selected tournaments' bracket and group fixtures (upcoming first, then custom order); in Manual mode only the hand-entered rows. The current match and saved match library are never used. Team names, logos and colours come from stored team data where a team is attached; `homeLogo`, `awayLogo`, `homeColor`, `awayColor` and `stage` are optional. `homeAbbr` and `awayAbbr` are the team's short tag, omitted when the team has none. `roundLabel` carries the fixture round or group in Auto mode; manual rows instead project their optional `label` into `stage` and omit `roundLabel`. The bundled overlays draw `roundLabel || stage` above the time. `fullNames` is the operator's choice between the full name and the short tag on the large table. `scoreText` is `VS` until both scores are entered, otherwise a numeric line such as `2-1`; `winner` is `home`, `away` or `none`. `tournamentLogoUrl` and `watermarkLogoUrl` carry the operator's branding images from **Overlay → Appearance → Branding**; they are always present and may be null, and a null means draw nothing. Also in `init` as `data.scheduleOverlay`, broadcast even with no match loaded. |
-| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...], "advertTransition": "crossfade" }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Screens & scenes**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds. `advertTransition` is chosen per screen: `crossfade` (default) preloads the next advert and fades it over the opaque outgoing advert, `cut` swaps cleanly once the next advert is ready. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
+| `downtimeOverlay` | `{ "starting": { "title", "showTimer", "showSchedule", "showAdverts", "adverts": [...], "advertTransition": "crossfade" }, "intermission": { ... } }` | Operator-editable Starting and Intermission screens from **Overlay → Screens & scenes**. `adverts` holds http(s) URLs or `/media/{starting\|intermission}/{file}` URLs served from a local folder; the bundled overlays rotate them every 15 seconds (the UI labels this Media). `advertTransition` is chosen per screen: `crossfade` (default) preloads the next media item and fades it over the opaque outgoing media, `cut` swaps cleanly once the next media item is ready. Also in `init` as `data.downtimeOverlay`, broadcast even with no match loaded. |
 | `downtimeChrome` | `{ "heading": "Fruiterra Cup" }` | The shared chrome of the four downtime screens. `heading` is present only when **Overlay → Screens & scenes → Use the tournament name** is on. In Auto mode with one selected tournament its name wins; otherwise the combined / custom heading text, then the picked tournament, then the first Auto tournament, then the sole tournament. Each screen falls back to its own title when omitted. The sponsor list was removed. Also in `init` as `data.downtimeChrome`, broadcast even with no match loaded. |
 | `show` | No `data`; top-level `visible` | Supported by the seven bundled match overlays, `timer.html`, `ending.html`, `schedule.html`, `starting.html` and `intermission.html`; added after v1. A86 makes the three row overlays replay their card load-in reveal when `visible` changes from `false` to `true`; a duplicate `true` frame does not replay it. |
 
@@ -209,7 +209,7 @@ Content anchors to the right.
   team codes are shown, and a balanced left counterweight keeps the matchup
   centred in each card.
 - `starting.html` and `intermission.html` show a compact title and neutral
-  countdown, with the big 16:9 advert stage when adverts are on, and a stepped
+  countdown, with the big 16:9 media stage when media is on, and a stepped
   match ticker along the bottom that holds each match for about five seconds.
 
 The shared `downtimeChrome` message carries only `heading`. It replaces each
@@ -217,13 +217,13 @@ screen's own title with a tournament heading when **Overlay → Screens & scenes
 Tournament Name** is on; it is omitted when the switch is off or nothing
 resolves, and each screen then uses its fallback.
 
-Adverts play in a 16:9 transparent stage on the two break screens and rotate
-every 15 seconds with no progress bar. The next advert is preloaded before it is
-shown. The transition is chosen per overlay: crossfade (the default) fades the
-ready advert over the opaque outgoing advert so the two mix seamlessly with no
-grey frame, and clean cut swaps straight to the ready advert. With adverts off
-the title and countdown are centred on the full canvas. The ad URLs and
-`advertTransition` arrive in the `downtimeOverlay` message; ad URLs are http(s)
+Media plays in a 16:9 transparent stage on the two break screens and rotates
+every 15 seconds with no progress bar. The next media item is preloaded before
+it is shown. The transition is chosen per overlay: crossfade (the default) fades
+the ready media over the opaque outgoing media so the two mix seamlessly with no
+grey frame, and clean cut swaps straight to the ready media. With media off
+the title and countdown are centred on the full canvas. The media URLs and
+`advertTransition` arrive in the `downtimeOverlay` message; media URLs are http(s)
 URLs or `/media/{starting|intermission}/{file}` URLs served from a local folder.
 Replay videos arrive in `endingOverlay.replays` as http(s) URLs or as
 `/media/ending/{file}` URLs from a local folder or single video file.

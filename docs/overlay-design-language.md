@@ -515,8 +515,8 @@ The rules for the downtime screens:
 6. **Reduced motion freezes the design, never empties it.** Under
    `prefers-reduced-motion: reduce` every animation and transition stops and
    the composition still reads exactly as it was designed to read.
-7. **An advert that has not changed keeps playing.** When the operator's advert
-   list is unchanged, the current advert is left alone - it is not rebuilt and
+7. **Media that has not changed keeps playing.** When the operator's media
+   list is unchanged, the current media item is left alone - it is not rebuilt and
    it is not reset to the first item. Rebuilding it every fifteen seconds would
    restart the video in front of the audience.
 
@@ -844,7 +844,7 @@ and no sponsor strip is drawn. The ending screen keeps its vertical section
 label at the left spine; the schedule screen carries a horizontal `Schedule`
 title above its cards; the break screens use the spine for their compact title
 and countdown. Extra datum rules, corner marks and media corner brackets were
-removed earlier so the label, advert stage, title, clock and ticker carry the
+removed earlier so the label, media stage, title, clock and ticker carry the
 composition. The canonical FX block, Hex Night tokens, five Archivo faces
 and compositor-only motion contracts are unchanged.
 
@@ -852,7 +852,7 @@ and compositor-only motion contracts are unchanged.
 |---|---|---|
 | `ending.html` | closing text, optional Markdown credits and optional replay stage | hold the frame while the stream signs off |
 | `schedule.html` | up to five matches as separate cards under a `Schedule` title | tell the viewer what is coming |
-| `starting.html` | compact title and countdown, big advert stage, stepped match ticker | hold before a match starts |
+| `starting.html` | compact title and countdown, big media stage, stepped match ticker | hold before a match starts |
 | `intermission.html` | same as starting, with its own title, slot and console label | hold through a break |
 
 The ending screen shows the operator's ending text by default, or scrolls pure
@@ -880,14 +880,14 @@ group matches with upcoming rows first and the operator's custom order next;
 Manual uses only hand-entered rows. The Match Controller's current match and
 the saved match library are never pulled, and Auto has no manual fallback.
 
-The two break screens show a big framed advert stage when adverts are on,
+The two break screens show a big framed media stage when media is on,
 with a compact title and countdown above a stepped ticker that holds each
-match for five seconds. With adverts off, the spine column is hidden and the
+match for five seconds. With media off, the spine column is hidden and the
 title, countdown and ticker are centred on the full canvas. The countdown stays
-neutral. Each overlay has an **Advert transition** choice: the next advert is
+neutral. Each overlay has a **Media transition** choice: the next media item is
 preloaded before display; crossfade (the default) fades it over the still
-opaque outgoing advert so the two mix seamlessly with no grey frame, while clean
-cut swaps straight to the ready advert with nothing in between. There is no
+opaque outgoing media so the two mix seamlessly with no grey frame, while clean
+cut swaps straight to the ready media with nothing in between. There is no
 progress bar, and the two break screens have no custom reduced-motion handling
 beyond the shared canonical FX block.
 
@@ -1104,5 +1104,6 @@ it has shipped.
 | 2026-12-29 | A108 rebuilt all four downtime screens as one Left Spine package: shared vertical spine with hexagon mark and section label, big framed advert stage with compact title/clock on the break screens, a stepped 5s match ticker, a tight centred hairline schedule table, Markdown credits scrolling into the closing text with a side-by-side replay stage, Auto/Manual schedule source with tournament selection, follow-tournament heading with custom combined text, and complete removal of sponsor controls and strips from the app, protocol and overlays. |
 | 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. A110 then removed the vertical spine hairline from all four screens, leaving the hexagon mark, vertical label and orange tick. |
 | 2026-12-29 | A111 applied round-3 owner QA: the hexagon mark and orange position pill are removed from all four screens; the schedule screen moves its label into a horizontal `Schedule` title above a wider ~1520px centred board of separate rounded card rows with plain unframed logos, no ticks/gridlines/outer rules and wrapping names/stages; ending credits get 28px space before and after headings and preserve blank lines from the Markdown editor as spacer rows; Starting and Intermission gain a per-overlay persisted `advertTransition` (`crossfade` default mixes both adverts simultaneously, `cut` swaps instantly); and the schedule organiser gains reliable Up/Down arrow controls alongside drag for both manual matches and bracket fixtures, applied on Save. |
+| 2026-12-31 | A115 applied round-7 owner QA: Starting, Intermission and Schedule now actually play inside the auto overlay (the host page's own scene list gained the three files round 6 added to the app list); header toggles hide the fields they gate instead of disabling them (Stream ending Credits/Replays, break-screen media source/transition); the UI word Adverts becomes the general-purpose Media (header switch, Media folder or URL, Media transition) with wire keys unchanged; the Schedule page merges Manual and Bracket into one page with Auto bracket, Show dates and Full team names in the panel header and the Bracket schedule section stacked above Manual matches; Tournament becomes its own card in the Match tab; Sm/icon buttons, row icon buttons, the seed input and the bracket round name join `--fgc-control-h` so ordinary controls share one height. |
 | 2026-12-31 | A114 applied round-6 owner QA: the built-in theme is renamed **Hex Night** and is now the only preset (the Light preset is removed; saved `nightBroadcast`/`light` values load as Hex Night, and only imported theme files send token overrides; overlay token values are pinned consistent across all overlays by a server test); Starting, Intermission and Schedule join the auto-overlay scene list after Ending (13 scenes; keys 1-9 and 0 still reach the first ten, arrows cycle all); panel-level toggles move into card headers in Stream ending (Credits, Replays), Starting/Intermission (Adverts) and Schedule (Auto bracket), with the fields they gate disabled while off; the Match Controller Teams panel lays the two teams side by side around the VS swap; drag handles everywhere use the Lucide grip icon; form controls share one `--fgc-control-h` height token (inputs, selects, colour pickers and default buttons). No overlay markup, canonical FX block or start pair changed. |
 | 2026-12-30 | A113 applied round-5 owner QA: the schedule board narrows from 1520px to 1120px when short team codes are active, and each card adds a matching empty left counterweight so the score and matchup sit on the true centre line instead of shifting left; the schedule organisers start pointer drag from the whole row (action buttons excluded) and commit on pointer release, fixing non-working drag in both manual matches and bracket fixtures while arrows stay unchanged. |\n| 2026-12-29 | A112 applied round-4 owner QA: the schedule meta block now puts the stage/round label above the time (optional date below), with a persisted manual **Label** field projected to `stage`, `roundLabel || stage` precedence, and an 18px logo-to-name gap; the schedule organiser replaces unreliable HTML5 drag with pointer-based handle dragging and an animated pointer-following ghost while keeping Up/Down arrows; Starting/Intermission hide the spine column and centre the main lockup on the full canvas when adverts are off; adverts preload the next image/video before showing it, crossfade fades the ready incoming advert over the still opaque outgoing one with transparent stage backgrounds (no grey flash), and cut swaps directly to the ready advert. |\n| 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

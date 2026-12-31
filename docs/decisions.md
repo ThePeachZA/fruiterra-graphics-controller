@@ -2288,3 +2288,31 @@ panel to be horizontal like the rest of its tab, requested a sweep for toggles
 that belong in card headers, and asked to remove the light theme, rename the
 remaining theme to something fitting (Hex Night), verify overlay tokens support
 that theming, and update the wiki.
+
+### D53 - Round-7 owner QA: auto-overlay scenes actually play, Media rename, schedule single page, hide-when-off toggles
+
+**Decision.** The auto-overlay host page (`auto.html`) has its own hard-coded
+scene list, separate from the app's scene list; appending Starting,
+Intermission and Schedule to that host list (not only to the app list) is what
+makes the three downtime screens actually play inside the auto overlay. The
+round-6 header toggles now hide the fields they gate instead of disabling them:
+the Stream ending Credits and Replays fields, and the Starting/Intermission
+media source and transition fields, disappear while their header switch is off.
+The UI word "Adverts" is renamed to the general-purpose "Media" (header switch,
+**Media folder or URL**, **Media transition**) in the app and in current docs
+prose; the wire keys `showAdverts`, `adverts` and `advertTransition` are
+unchanged. The Schedule page drops its Manual/Bracket tabs: Auto bracket, Show
+dates and Full team names sit in the Schedule panel header, the Bracket schedule
+section appears above Manual matches while Auto is on, and manual matches stay
+editable either way. The Match Controller Tournament select becomes its own
+card above Teams. Control heights: the shared `--fgc-control-h` token now also
+drives Sm and icon/icon-sm buttons, row icon buttons, the seed-order input and
+the bracket round name field, so ordinary buttons and inputs in a row share one
+height; Xs, Lg and icon-lg remain deliberate dense/emphasis sizes.
+
+**Reason.** Round-7 owner QA found the three new scenes still did not work in
+the auto overlay, asked for gated options to hide when their header toggle is
+off, renamed adverts to Media for general use, asked for Show dates and Full
+team names to move into the Schedule header with Manual and Bracket merged into
+one page, asked for Tournament on its own card, and still found form-control
+heights uneven.

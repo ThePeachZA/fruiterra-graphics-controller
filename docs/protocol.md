@@ -461,13 +461,13 @@ match is loaded. Both screens reuse the existing `matchTimer` and
 - `adverts` holds either one http(s) URL from the operator's source box, or sorted
   URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
   a local folder served at `/media/{starting|intermission}/{file}` by the local
-  overlay server. The overlays rotate adverts every 15 seconds.
-- `advertTransition` is chosen per screen in **Overlay → Screens & scenes**. `crossfade`
-  The next advert is preloaded while detached. `crossfade` (the default) fades
-  the ready incoming advert over the still opaque outgoing advert so the two mix
-  seamlessly with no grey frame; `cut` swaps straight to the ready advert with
-  nothing in between. With adverts off the break-screen title and countdown are
-  centred on the full canvas.
+  overlay server. The overlays rotate media every 15 seconds.
+- `advertTransition` is chosen per screen in **Overlay → Screens & scenes**
+  (labelled **Media transition** in the UI). The next media item is preloaded
+  while detached. `crossfade` (the default) fades the ready incoming media over
+  the still opaque outgoing media so the two mix seamlessly with no grey frame;
+  `cut` swaps straight to the ready media with nothing in between. With media
+  off the break-screen title and countdown are centred on the full canvas.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast

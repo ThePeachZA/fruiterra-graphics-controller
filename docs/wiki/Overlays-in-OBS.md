@@ -65,14 +65,14 @@ The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
 its own panel under **Overlay → Screens & scenes** with an editable title, switches to show
 the existing match timer, the schedule, and rotating images or 16:9 videos every
-15 seconds. Adverts come from a local folder path or an http(s) URL entered in
-that screen's **Advert folder or URL** box; a local folder is served only by the
+15 seconds. Media comes from a local folder path or an http(s) URL entered in
+that screen's **Media folder or URL** box; a local folder is served only by the
 machine running the app, so a remote OBS machine needs an http(s) URL. The
-per-screen **Advert transition** choice sets **Crossfade** (default), which
-preloads the next advert and fades it over the still opaque outgoing advert with
-no grey frame, or **Clean cut**, which swaps straight to the ready advert. With
-adverts off, the title and countdown are centred on the full canvas; with adverts on, the big framed
-advert stage dominates and a compact title and countdown sit above the match
+per-screen **Media transition** choice sets **Crossfade** (default), which
+preloads the next media item and fades it over the still opaque outgoing media
+with no grey frame, or **Clean cut**, which swaps straight to the ready media.
+With media off, the title and countdown are centred on the full canvas; with media on, the big framed
+media stage dominates and a compact title and countdown sit above the match
 ticker, which holds each of the next matches for about five seconds before
 stepping to the next. There is no progress bar. These two sources are also
 scenes eleven and twelve in the auto-overlay scene switcher; or add each as its
@@ -82,11 +82,11 @@ All four downtime screens share the **Left Spine** frame without a vertical
 hairline, hexagon mark or orange position pill. The ending screen keeps its
 vertical section label at the left spine; the schedule screen moves its label to
 the horizontal `Schedule` title above the cards; the break screens use the spine
-for their compact title and countdown when adverts are on and centre the title,
-countdown and ticker on the full canvas when adverts are off. Extra rule, corner and bracket decoration
+for their compact title and countdown when media is on and centre the title,
+countdown and ticker on the full canvas when media is off. Extra rule, corner and bracket decoration
 is removed. Line draws and wipes are compositor-only; ending and schedule freeze
 them under reduced motion, while the break screens always play their reveals,
-ticker and advert transition and only the shared FX block freezes under reduced
+ticker and media transition and only the shared FX block freezes under reduced
 motion. No sponsor logos are drawn.
 
 **Screen heading** in **Overlay → Screens & scenes** makes all four downtime screens follow
