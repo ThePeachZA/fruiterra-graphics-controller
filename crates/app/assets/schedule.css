@@ -2,15 +2,13 @@
     gap: var(--fgc-space-4);
 }
 
-.fgc-schedule-view__toggles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    align-items: start;
-    gap: var(--fgc-space-3) var(--fgc-space-5);
-}
-
-.fgc-schedule-view__toggles .fgc-toggle-row {
-    align-items: flex-start;
+.fgc-schedule-view__heading {
+    margin: 0;
+    color: var(--fgc-text);
+    font-size: var(--fgc-text-sm);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .fgc-schedule-list {

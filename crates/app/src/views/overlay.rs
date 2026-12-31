@@ -310,6 +310,7 @@ pub fn OverlayView() -> Element {
                         }
                     }
                 }
+                if ending_show_credits {
                 Field {
                     label: "Credits (Markdown)".to_owned(),
                     hint: Some("Supports # headings, - lists, **bold**, *italic* and --- dividers.".to_owned()),
@@ -317,7 +318,6 @@ pub fn OverlayView() -> Element {
                         class: "fgc-native-textarea",
                         value: "{ending_credits}",
                         aria_label: "Ending credits Markdown",
-                        disabled: !ending_show_credits,
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             store.mutate(|state| {
@@ -326,6 +326,8 @@ pub fn OverlayView() -> Element {
                         }
                     }
                 }
+                }
+                if ending_show_replays {
                 Field {
                     label: "Replays folder or video".to_owned(),
                     hint: Some("Local folder of .mp4/.webm clips, local video file, or http(s) URL.".to_owned()),
@@ -333,7 +335,6 @@ pub fn OverlayView() -> Element {
                         r#type: "text",
                         value: "{ending_replay_source}",
                         aria_label: "Ending replay source",
-                        disabled: !ending_show_replays,
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             store.mutate(|state| {
@@ -347,7 +348,6 @@ pub fn OverlayView() -> Element {
                     hint: None,
                     Switch {
                         checked: ending_replay_audio,
-                        disabled: !ending_show_replays,
                         aria_label: "Play ending replay audio",
                         on_checked_change: move |checked| {
                             store.mutate(|state| {
@@ -355,6 +355,7 @@ pub fn OverlayView() -> Element {
                             });
                         }
                     }
+                }
                 }
             }
             DowntimeScreenPanel {
@@ -845,8 +846,8 @@ pub(crate) fn copy_to_clipboard(text: &str) {
 fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen) -> Element {
     let store = use_context::<AppStore>();
     let advert_hint = match slot {
-        "starting" => "Folder path or http(s) URL for starting adverts",
-        _ => "Folder path or http(s) URL for intermission adverts",
+        "starting" => "Folder path or http(s) URL for starting media",
+        _ => "Folder path or http(s) URL for intermission media",
     };
 
     rsx! {
@@ -855,10 +856,10 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
             class: "fgc-overlay__panel fgc-overlay__panel--downtime".to_owned(),
             actions: Some(rsx! {
                 div { class: "fgc-panel-action-toggle",
-                    span { class: "fgc-panel-action-toggle__label", "Adverts" }
+                    span { class: "fgc-panel-action-toggle__label", "Media" }
                     Switch {
                         checked: screen.show_adverts,
-                        aria_label: "{title} show adverts",
+                        aria_label: "{title} show media",
                         on_checked_change: move |checked| {
                             store.mutate(|state| {
                                 let target = if slot == "starting" {
@@ -926,15 +927,15 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                     },
                 }
             }
+            if screen.show_adverts {
             Field {
-                label: "Advert folder or URL".to_owned(),
+                label: "Media folder or URL".to_owned(),
                 hint: Some(advert_hint.to_owned()),
                 Input {
                     r#type: "text",
                     value: "{screen.advert_source}",
-                    aria_label: "{title} advert folder or URL",
-                    disabled: !screen.show_adverts,
-                    placeholder: "C:\\Adverts or https://example.com/ad.png",
+                    aria_label: "{title} media folder or URL",
+                    placeholder: "C:\\Media or https://example.com/media.png",
                     oninput: move |event: FormEvent| {
                         let value = event.value();
                         store.mutate(|state| {
@@ -949,12 +950,11 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                 }
             }
             Field {
-                label: "Advert transition".to_owned(),
+                label: "Media transition".to_owned(),
                 hint: None,
                 select {
                     class: "fgc-native-select",
-                    aria_label: "{title} advert transition",
-                    disabled: !screen.show_adverts,
+                    aria_label: "{title} media transition",
                     value: match screen.advert_transition {
                         AdvertTransition::Crossfade => "crossfade",
                         AdvertTransition::Cut => "cut",
@@ -984,6 +984,7 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                         "Clean cut"
                     }
                 }
+            }
             }
         }
     }

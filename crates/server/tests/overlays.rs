@@ -2242,6 +2242,31 @@ fn auto_overlay_forwards_the_background_mode_to_its_scenes() {
 }
 
 #[test]
+fn auto_overlay_hosts_every_scene_including_the_downtime_screens() {
+    let text = overlay_text("auto.html");
+    for file in [
+        "game-overlay.html",
+        "map-select.html",
+        "hero-bans.html",
+        "map-pool.html",
+        "team-roster-home.html",
+        "team-roster-away.html",
+        "row-casters.html",
+        "row-hosts.html",
+        "row-interviews.html",
+        "ending.html",
+        "starting.html",
+        "intermission.html",
+        "schedule.html",
+    ] {
+        assert!(
+            text.contains(&format!("'{file}'")),
+            "auto.html should host the {file} scene"
+        );
+    }
+}
+
+#[test]
 fn background_overlay_is_broadcast_safe_and_supports_url_variants() {
     let text = overlay_text("background.html");
 

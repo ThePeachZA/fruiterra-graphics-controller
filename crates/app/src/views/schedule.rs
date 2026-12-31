@@ -15,24 +15,6 @@ use crate::components::switch::Switch;
 use crate::components::{Field, Panel, ToggleRow};
 use crate::state::AppStore;
 
-/// Manual matches vs bracket fixtures. The bracket tab only exists while
-/// Auto bracket schedule is on; the manual tab is always available.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ScheduleTab {
-    Manual,
-    Bracket,
-}
-
-impl ScheduleTab {
-    const ALL: [Self; 2] = [Self::Manual, Self::Bracket];
-    fn label(self) -> &'static str {
-        match self {
-            Self::Manual => "Manual matches",
-            Self::Bracket => "Bracket schedule",
-        }
-    }
-}
-
 /// Editor for the schedule overlay.
 #[component]
 pub fn ScheduleView() -> Element {
@@ -60,7 +42,6 @@ pub fn ScheduleView() -> Element {
             .cloned()
             .collect()
     };
-    let mut tab = use_signal(|| ScheduleTab::Manual);
     let mut reorder_active = use_signal(|| false);
     let mut reorder_draft = use_signal(Vec::<usize>::new);
     let mut drag_match = use_signal(|| None::<usize>);
@@ -68,65 +49,48 @@ pub fn ScheduleView() -> Element {
     let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
     let mut drag_label = use_signal(|| None::<String>);
     let reordering = reorder_active();
-    let bracket_active = auto_bracket && tab() == ScheduleTab::Bracket;
-    let manual_active = !bracket_active;
 
     rsx! {
         div { class: "fgc-view fgc-stack fgc-schedule-view",
-            if auto_bracket {
-                div { class: "fgc-tabs",
-                    for item in ScheduleTab::ALL {
-                        button {
-                            key: "{item.label()}",
-                            r#type: "button",
-                            aria_pressed: tab() == item,
-                            class: if tab() == item { "fgc-tab fgc-tab--active" } else { "fgc-tab" },
-                            onclick: move |_| tab.set(item),
-                            "{item.label()}"
-                        }
-                    }
-                }
-            }
             Panel {
                 title: "Schedule overlay".to_owned(),
                 class: "fgc-schedule-view__panel".to_owned(),
                 actions: Some(rsx! {
-                    div { class: "fgc-panel-action-toggle",
-                        span { class: "fgc-panel-action-toggle__label", "Auto bracket" }
-                        Switch {
-                            checked: auto_bracket,
-                            aria_label: "Fill the schedule from tournament brackets automatically",
-                            on_checked_change: move |checked| {
-                                store.mutate(|state| state.settings.display.schedule.auto_bracket = checked);
-                            },
+                    div { class: "fgc-panel-action-toggle-group",
+                        div { class: "fgc-panel-action-toggle",
+                            span { class: "fgc-panel-action-toggle__label", "Auto bracket" }
+                            Switch {
+                                checked: auto_bracket,
+                                aria_label: "Fill the schedule from tournament brackets automatically",
+                                on_checked_change: move |checked| {
+                                    store.mutate(|state| state.settings.display.schedule.auto_bracket = checked);
+                                },
+                            }
+                        }
+                        div { class: "fgc-panel-action-toggle",
+                            span { class: "fgc-panel-action-toggle__label", "Show dates" }
+                            Switch {
+                                checked: show_date,
+                                aria_label: "Show dates on schedule overlay",
+                                on_checked_change: move |checked| {
+                                    store.mutate(|state| state.settings.display.schedule.show_date = checked);
+                                },
+                            }
+                        }
+                        div { class: "fgc-panel-action-toggle",
+                            span { class: "fgc-panel-action-toggle__label", "Full team names" }
+                            Switch {
+                                checked: full_names,
+                                aria_label: "Show full team names on schedule overlay (off shows the short team tag)",
+                                on_checked_change: move |checked| {
+                                    store.mutate(|state| state.settings.display.schedule.full_names = checked);
+                                },
+                            }
                         }
                     }
                 }),
-                div { class: "fgc-schedule-view__toggles",
-                ToggleRow {
-                    title: "Show dates".to_owned(),
-                    hint: None,
-                    Switch {
-                        checked: show_date,
-                        aria_label: "Show dates on schedule overlay",
-                        on_checked_change: move |checked| {
-                            store.mutate(|state| state.settings.display.schedule.show_date = checked);
-                        },
-                    }
-                }
-                ToggleRow {
-                    title: "Full team names".to_owned(),
-                    hint: "Off shows the short team tag.".to_owned(),
-                    Switch {
-                        checked: full_names,
-                        aria_label: "Show full team names on schedule overlay",
-                        on_checked_change: move |checked| {
-                            store.mutate(|state| state.settings.display.schedule.full_names = checked);
-                        },
-                    }
-                }
-                }
-                if bracket_active {
+                if auto_bracket {
+                    h3 { class: "fgc-schedule-view__heading", "Bracket schedule" }
                     div { class: "fgc-schedule-tournaments",
                         p { class: "fgc-note",
                             if selected_count == 0 {
@@ -169,7 +133,9 @@ pub fn ScheduleView() -> Element {
                             }
                         }
                     }
-                } else if reordering {
+                }
+                h3 { class: "fgc-schedule-view__heading", "Manual matches" }
+                if reordering {
                     MatchOrganizer {
                         entries: matches.clone(),
                         teams: teams.clone(),
@@ -189,8 +155,7 @@ pub fn ScheduleView() -> Element {
                         }
                     }
                 }
-                if manual_active {
-                    div { class: "fgc-actions",
+                div { class: "fgc-actions",
                     if reordering {
                         Button {
                             variant: ButtonVariant::Primary,
@@ -263,10 +228,9 @@ pub fn ScheduleView() -> Element {
                             p { class: "fgc-note", "{matches.len()} / {MAX_SCHEDULE_MATCHES} shown" }
                         }
                     }
-                    }
                 }
             }
-            if bracket_active && !auto_tournaments.is_empty() {
+            if auto_bracket && !auto_tournaments.is_empty() {
                 BracketSchedulePanel {
                     tournaments: auto_tournaments.clone(),
                     teams: teams.clone(),

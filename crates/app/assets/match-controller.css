@@ -128,7 +128,8 @@
 }
 
 .fgc-match-setup__panel--score,
-.fgc-match-setup__panel--teams {
+.fgc-match-setup__panel--teams,
+.fgc-match-setup__panel--tournament {
     grid-column: span 1;
 }
 
@@ -139,7 +140,8 @@
 
     .fgc-match-setup__panel--info,
     .fgc-match-setup__panel--score,
-    .fgc-match-setup__panel--teams {
+    .fgc-match-setup__panel--teams,
+    .fgc-match-setup__panel--tournament {
         grid-column: span 1;
     }
 }

@@ -371,21 +371,8 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                     }
                 }
                 Panel {
-                    title: "Teams".to_owned(),
-                    class: "fgc-match-setup__panel fgc-match-setup__panel--teams".to_owned(),
-                    actions: Some(rsx! {
-                        div { class: "fgc-panel-action-toggle",
-                            ArrowLeftRight { size: 14, class: "fgc-panel-action-toggle__icon" }
-                            span { class: "fgc-panel-action-toggle__label", "Swap sides" }
-                            Switch {
-                                checked: match_state.swap_sides,
-                                aria_label: "Swap sides",
-                                on_checked_change: move |checked| {
-                                    store.update_match(|current| current.swap_sides = checked);
-                                },
-                            }
-                        }
-                    }),
+                    title: "Tournament".to_owned(),
+                    class: "fgc-match-setup__panel fgc-match-setup__panel--tournament".to_owned(),
                     label { class: "fgc-field",
                         span { class: "fgc-field__label", "Tournament" }
                         select {
@@ -413,6 +400,23 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                         }
                     }
                     p { class: "fgc-note", "{record_note}" }
+                }
+                Panel {
+                    title: "Teams".to_owned(),
+                    class: "fgc-match-setup__panel fgc-match-setup__panel--teams".to_owned(),
+                    actions: Some(rsx! {
+                        div { class: "fgc-panel-action-toggle",
+                            ArrowLeftRight { size: 14, class: "fgc-panel-action-toggle__icon" }
+                            span { class: "fgc-panel-action-toggle__label", "Swap sides" }
+                            Switch {
+                                checked: match_state.swap_sides,
+                                aria_label: "Swap sides",
+                                on_checked_change: move |checked| {
+                                    store.update_match(|current| current.swap_sides = checked);
+                                },
+                            }
+                        }
+                    }),
                     div { class: "fgc-match-teams",
                         div { class: "fgc-match-teams__side",
                         label { class: "fgc-field",
