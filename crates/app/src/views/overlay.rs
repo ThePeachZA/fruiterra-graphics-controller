@@ -23,15 +23,17 @@ use crate::status::{status_text, status_tone};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum OverlayTab {
-    Setup,
+    Server,
+    Screens,
     Appearance,
 }
 
 impl OverlayTab {
-    const ALL: [Self; 2] = [Self::Setup, Self::Appearance];
+    const ALL: [Self; 3] = [Self::Server, Self::Screens, Self::Appearance];
     fn label(self) -> &'static str {
         match self {
-            Self::Setup => "Setup",
+            Self::Server => "Server",
+            Self::Screens => "Screens & scenes",
             Self::Appearance => "Appearance",
         }
     }
@@ -44,7 +46,7 @@ pub fn OverlayView() -> Element {
     let server = store.server();
     let status = server.status();
     let busy = server.busy();
-    let mut tab = use_signal(|| OverlayTab::Setup);
+    let mut tab = use_signal(|| OverlayTab::Server);
 
     let asset_mode = server.asset_mode();
     let state = store.state();
@@ -102,7 +104,7 @@ pub fn OverlayView() -> Element {
                     }
                 }
             }
-            if active == OverlayTab::Setup {
+            if active == OverlayTab::Server {
             div { class: "fgc-overlay__grid fgc-overlay__grid--setup",
             Panel {
                 title: "Overlay server".to_owned(),
@@ -257,6 +259,10 @@ pub fn OverlayView() -> Element {
                     "Drop an HTML file into this folder to override a built-in overlay. Broken files fall back to the built-in version."
                 }
             }
+            OverlayUrls {}
+            }
+            } else if active == OverlayTab::Screens {
+            div { class: "fgc-overlay__grid fgc-overlay__grid--setup",
             AutoOverlayController {}
             Panel {
                 title: "Stream ending".to_owned(),
@@ -413,7 +419,6 @@ pub fn OverlayView() -> Element {
                     }
                 }
             }
-            OverlayUrls {}
             }
             } else {
             div { class: "fgc-overlay__grid fgc-overlay__grid--appearance",

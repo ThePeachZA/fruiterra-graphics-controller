@@ -2,6 +2,12 @@
     gap: var(--fgc-space-4);
 }
 
+.fgc-schedule-view__toggles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--fgc-space-3) var(--fgc-space-5);
+}
+
 .fgc-schedule-list {
     display: flex;
     flex-direction: column;

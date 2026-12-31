@@ -14,6 +14,24 @@ use crate::components::switch::Switch;
 use crate::components::{Field, Panel, ToggleRow};
 use crate::state::AppStore;
 
+/// Manual matches vs bracket fixtures. The bracket tab only exists while
+/// Auto bracket schedule is on; the manual tab is always available.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScheduleTab {
+    Manual,
+    Bracket,
+}
+
+impl ScheduleTab {
+    const ALL: [Self; 2] = [Self::Manual, Self::Bracket];
+    fn label(self) -> &'static str {
+        match self {
+            Self::Manual => "Manual matches",
+            Self::Bracket => "Bracket schedule",
+        }
+    }
+}
+
 /// Editor for the schedule overlay.
 #[component]
 pub fn ScheduleView() -> Element {
@@ -41,6 +59,7 @@ pub fn ScheduleView() -> Element {
             .cloned()
             .collect()
     };
+    let mut tab = use_signal(|| ScheduleTab::Manual);
     let mut reorder_active = use_signal(|| false);
     let mut reorder_draft = use_signal(Vec::<usize>::new);
     let mut drag_match = use_signal(|| None::<usize>);
@@ -48,12 +67,29 @@ pub fn ScheduleView() -> Element {
     let mut drag_pointer = use_signal(|| None::<(f64, f64)>);
     let mut drag_label = use_signal(|| None::<String>);
     let reordering = reorder_active();
+    let bracket_active = auto_bracket && tab() == ScheduleTab::Bracket;
+    let manual_active = !bracket_active;
 
     rsx! {
         div { class: "fgc-view fgc-stack fgc-schedule-view",
+            if auto_bracket {
+                div { class: "fgc-tabs",
+                    for item in ScheduleTab::ALL {
+                        button {
+                            key: "{item.label()}",
+                            r#type: "button",
+                            aria_pressed: tab() == item,
+                            class: if tab() == item { "fgc-tab fgc-tab--active" } else { "fgc-tab" },
+                            onclick: move |_| tab.set(item),
+                            "{item.label()}"
+                        }
+                    }
+                }
+            }
             Panel {
                 title: "Schedule overlay".to_owned(),
                 class: "fgc-schedule-view__panel".to_owned(),
+                div { class: "fgc-schedule-view__toggles",
                 ToggleRow {
                     title: "Auto bracket schedule".to_owned(),
                     hint: Some("Fill from tournament brackets; off uses only manual matches below.".to_owned()),
@@ -87,7 +123,8 @@ pub fn ScheduleView() -> Element {
                         },
                     }
                 }
-                if auto_bracket {
+                }
+                if bracket_active {
                     div { class: "fgc-schedule-tournaments",
                         p { class: "fgc-note",
                             if selected_count == 0 {
@@ -150,7 +187,7 @@ pub fn ScheduleView() -> Element {
                         }
                     }
                 }
-                if !auto_bracket {
+                if manual_active {
                     div { class: "fgc-actions",
                     if reordering {
                         Button {
@@ -227,7 +264,7 @@ pub fn ScheduleView() -> Element {
                     }
                 }
             }
-            if auto_bracket && !auto_tournaments.is_empty() {
+            if bracket_active && !auto_tournaments.is_empty() {
                 BracketSchedulePanel {
                     tournaments: auto_tournaments.clone(),
                     teams: teams.clone(),
