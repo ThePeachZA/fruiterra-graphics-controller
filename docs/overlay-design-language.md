@@ -51,8 +51,8 @@ The language has four jobs:
 2. Keep the game feed readable. Nothing an overlay does may compete with the
    play area for attention.
 3. Stay cheap for a source that may be alive for three hours or more.
-4. Leave room for an operator to use team colours, a light theme, reduced
-   motion and a persistent background without redesigning each scene.
+4. Leave room for an operator to use team colours, reduced motion and a
+   persistent background without redesigning each scene.
 
 ## 2. The shape language
 
@@ -162,7 +162,7 @@ chose.
 
 ### 3.1 The token block
 
-Night Broadcast is the default theme. The full token block is in
+Hex Night is the only built-in theme. The full token block is in
 [`docs/overlay-refresh-specs.md`](overlay-refresh-specs.md) §0 and is inlined in
 each overlay's `<head>`. The values that carry the language are:
 
@@ -179,10 +179,11 @@ each overlay's `<head>`. The values that carry the language are:
 | `--fgc-ink-on-art` | `#eef2f8` | text laid over hero artwork |
 | `--fgc-plate-dark` | `#0b0d12` | the plate behind that text |
 
-The Light theme's `LIGHT_THEME_TOKENS` in `crates/protocol/src/theme.rs` sets
-`--fgc-surface` to `#f4f6fb`. A `theme` message applies the new properties to
-the document element and removes the ones the new set omits, so every overlay
-repaints without a reload.
+There is no second built-in theme: the Hex Night values in each overlay's own
+`:root` block are the theme, and only an imported theme file sends token
+overrides. A `theme` message applies the new properties to the document
+element and removes the ones the new set omits, so every overlay repaints
+without a reload.
 
 Orange is a system signal, not a team colour. It marks one primary state per
 view: the active map, the live score, the selected caster, the first-ban
@@ -531,7 +532,7 @@ broadcast while scenes replace one another.
 
 The page paints a **solid, opaque plate**, not a transparent wash. `html`,
 `body` and `.background` all use `var(--fgc-surface)`: `rgb(11, 13, 18)` under
-Night Broadcast and `rgb(244, 246, 251)` under Light. A `theme` message repaints
+Hex Night (an imported theme may override it). A `theme` message repaints
 all three. Because the plate is opaque, the OBS source must sit **below** the
 scene sources; above them it would hide the show.
 
@@ -844,7 +845,7 @@ label at the left spine; the schedule screen carries a horizontal `Schedule`
 title above its cards; the break screens use the spine for their compact title
 and countdown. Extra datum rules, corner marks and media corner brackets were
 removed earlier so the label, advert stage, title, clock and ticker carry the
-composition. The canonical FX block, Night Broadcast tokens, five Archivo faces
+composition. The canonical FX block, Hex Night tokens, five Archivo faces
 and compositor-only motion contracts are unchanged.
 
 | Overlay | What it shows | Its one job |
@@ -905,7 +906,7 @@ Sponsor controls were removed.
 
 Every one of these screens carries the same set of states: empty, one row,
 five rows, a long team name, a missing logo, a completed match, a winner, a
-light theme and opaque and transparent backgrounds. Ending and schedule also
+opaque and transparent backgrounds. Ending and schedule also
 carry reduced motion; the break screens deliberately keep their motion and rely
 only on the canonical FX block's reduced-motion freeze.
 
@@ -941,10 +942,10 @@ configuration. Reduced motion must never mean "empty overlay".
 ### 10.4 Contrast
 
 Text over artwork is neutral and sits on a plate. Team colour is reserved for
-edges and identity marks. Orange marks one state. The Light theme is a first
-class theme, not an afterthought; the background plate was verified in both
-themes in A73. Any new text treatment has to be checked against both the dark
-and light token sets before it ships.
+edges and identity marks. Orange marks one state. Hex Night is the only
+built-in theme (the Light preset was removed in round 6); an imported theme
+file may still override individual tokens, so any new text treatment has to
+stay readable under arbitrary token overrides before it ships.
 
 ### 10.5 Long-broadcast hygiene
 
@@ -1103,4 +1104,5 @@ it has shipped.
 | 2026-12-29 | A108 rebuilt all four downtime screens as one Left Spine package: shared vertical spine with hexagon mark and section label, big framed advert stage with compact title/clock on the break screens, a stepped 5s match ticker, a tight centred hairline schedule table, Markdown credits scrolling into the closing text with a side-by-side replay stage, Auto/Manual schedule source with tournament selection, follow-tournament heading with custom combined text, and complete removal of sponsor controls and strips from the app, protocol and overlays. |
 | 2026-12-29 | A109 applied owner QA feedback: cleaner minimal chrome on all four screens (datum rules, corner marks and media brackets removed), light 44px schedule logo frames with tighter cell padding and full-height dividers, sequential advert fade-out then fade-in with no progress bar or custom reduced-motion handling on the break screens, larger centred Markdown credits that preserve editor line breaks with centred closing text, and a saved replay-sound switch sent as optional `replayAudio` only while replays are active. A110 then removed the vertical spine hairline from all four screens, leaving the hexagon mark, vertical label and orange tick. |
 | 2026-12-29 | A111 applied round-3 owner QA: the hexagon mark and orange position pill are removed from all four screens; the schedule screen moves its label into a horizontal `Schedule` title above a wider ~1520px centred board of separate rounded card rows with plain unframed logos, no ticks/gridlines/outer rules and wrapping names/stages; ending credits get 28px space before and after headings and preserve blank lines from the Markdown editor as spacer rows; Starting and Intermission gain a per-overlay persisted `advertTransition` (`crossfade` default mixes both adverts simultaneously, `cut` swaps instantly); and the schedule organiser gains reliable Up/Down arrow controls alongside drag for both manual matches and bracket fixtures, applied on Save. |
+| 2026-12-31 | A114 applied round-6 owner QA: the built-in theme is renamed **Hex Night** and is now the only preset (the Light preset is removed; saved `nightBroadcast`/`light` values load as Hex Night, and only imported theme files send token overrides; overlay token values are pinned consistent across all overlays by a server test); Starting, Intermission and Schedule join the auto-overlay scene list after Ending (13 scenes; keys 1-9 and 0 still reach the first ten, arrows cycle all); panel-level toggles move into card headers in Stream ending (Credits, Replays), Starting/Intermission (Adverts) and Schedule (Auto bracket), with the fields they gate disabled while off; the Match Controller Teams panel lays the two teams side by side around the VS swap; drag handles everywhere use the Lucide grip icon; form controls share one `--fgc-control-h` height token (inputs, selects, colour pickers and default buttons). No overlay markup, canonical FX block or start pair changed. |
 | 2026-12-30 | A113 applied round-5 owner QA: the schedule board narrows from 1520px to 1120px when short team codes are active, and each card adds a matching empty left counterweight so the score and matchup sit on the true centre line instead of shifting left; the schedule organisers start pointer drag from the whole row (action buttons excluded) and commit on pointer release, fixing non-working drag in both manual matches and bracket fixtures while arrows stay unchanged. |\n| 2026-12-29 | A112 applied round-4 owner QA: the schedule meta block now puts the stage/round label above the time (optional date below), with a persisted manual **Label** field projected to `stage`, `roundLabel || stage` precedence, and an 18px logo-to-name gap; the schedule organiser replaces unreliable HTML5 drag with pointer-based handle dragging and an animated pointer-following ghost while keeping Up/Down arrows; Starting/Intermission hide the spine column and centre the main lockup on the full canvas when adverts are off; adverts preload the next image/video before showing it, crossfade fades the ready incoming advert over the still opaque outgoing one with transparent stage backgrounds (no grey flash), and cut swaps directly to the ready advert. |\n| 2026-12-28 | A104 rebuilt the two compositions to the owner's layout mockups - the Spine is a 429px column with a much larger video beside it and a bottom row split between the countdown and a full-width strip carrying the current match and the branding, the Aperture is two columns with the clock on the left and the schedule list on the right - and added the optional `roundLabel` so a schedule can show a round or group name without ever showing the tournament name. |

@@ -2254,3 +2254,37 @@ advert transitions, persistence and adverts-off centring, but asked for
 narrower cards with team code abbreviations, reported that the board still felt
 visually off-centre despite mathematical centring, and found drag-and-drop still
 did nothing while arrows worked.
+
+### D52 - Round-6 owner QA: Hex Night only, downtime scenes, header toggles, control sizing
+
+**Decision.** The only built-in overlay theme is renamed `Hex Night`
+(`hexNight`); the Light preset is removed from the core enum, the protocol
+theme projection and the app picker, and the vendored app component theme no
+longer carries light rules. Saved `nightBroadcast` and `light` values
+deserialize to Hex Night (serde aliases), the preset sends no token overrides,
+and only imported theme files change tokens. Starting, Intermission and
+Schedule are appended to the auto-overlay scene list after Ending (13 scenes),
+with keyboard `1`-`9`/`0` still selecting the first ten scenes and the arrow
+keys cycling all thirteen; Browser Sources already listed every overlay.
+Panel-level toggles move into card headers where the toggle gates the rest of
+the card: Stream ending gains Credits and Replays header switches (their
+fields disable while off), Starting/Intermission gain an Adverts header switch
+(advert source and transition disable while off), and the Schedule panel gains
+the Auto bracket header switch, leaving Show dates and Full team names in the
+card. The Match Controller Teams panel lays Team A, the VS swap and Team B out
+horizontally like its sibling panels. All drag handles (schedule organisers,
+tournament seed picker, drag ghosts) use the Lucide GripVertical icon instead
+of text glyphs. Form controls share one height token, `--fgc-control-h`
+(2.25rem): text inputs, select triggers, native selects, colour inputs and the
+default button height all use it, while deliberate button sizes (sm/xs/lg/icon)
+stay. Overlay token values were audited identical across every overlay and are
+now pinned by a server test; no overlay markup changed.
+
+**Reason.** Round-6 owner QA found Starting, Intermission, Schedule and the
+schedule-auto scene missing from the scene switcher, found the schedule toggle
+row misaligned, asked for drag affordances to match the tournament seed picker,
+reported inconsistent form-control heights across the app, asked for the Teams
+panel to be horizontal like the rest of its tab, requested a sweep for toggles
+that belong in card headers, and asked to remove the light theme, rename the
+remaining theme to something fitting (Hex Night), verify overlay tokens support
+that theming, and update the wiki.

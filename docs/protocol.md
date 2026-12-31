@@ -267,12 +267,13 @@ Post-v1 section carrying the active overlay theme:
 }
 ```
 
-- `preset` is the built-in theme name: `nightBroadcast` (the default) or
-  `light`.
+- `preset` is the built-in theme name: `hexNight`, the only preset. Older
+  `nightBroadcast` and `light` values in saved state load as `hexNight`.
 - `tokens` is the **complete** set of CSS custom properties to override, not a
   patch. A property that is absent is removed, so an empty `tokens` map
-  restores each overlay's stylesheet defaults. The Night Broadcast values live
-  in the overlays' own `:root` blocks; only the Light theme is sent.
+  restores each overlay's stylesheet defaults. The Hex Night values live in
+  the overlays' own `:root` blocks and the built-in preset sends no overrides;
+  only imported theme tokens are sent.
 - The app broadcasts this section on server start and whenever the theme or
   the imported tokens change, so switching repaints every connected overlay at
   once without a reload. It is present in `init` even with no match loaded.
@@ -294,8 +295,11 @@ Post-v1 section used only by `auto.html` and the app's auto-overlay controller:
 ```
 
 - `included` contains zero or more bundled overlay filenames in fixed bundled
-  order. It is session-only and is never read from or written to `/state` or
-  `app.json`.
+  order: the nine match overlays first, then `ending.html`, `starting.html`,
+  `intermission.html` and `schedule.html`. It is session-only and is never read
+  from or written to `/state` or `app.json`. In the app switcher, keys `1`-`9`
+  select the first nine scenes and key `0` the tenth (`ending.html`); the last
+  three scenes have no number key and are reached with the arrow keys.
 - `active` is either a filename present in `included` or `null` when nothing is
   included.
 - The app broadcasts this section on server start/restart and on every

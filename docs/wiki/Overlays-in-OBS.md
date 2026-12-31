@@ -58,8 +58,8 @@ left column keeps the score and matchup visually centred in each card. Manual
 rows get that label from the **Label** field in the Schedule tab. The date follows the
 **Show dates** switch, and the names are full names or short tags depending on
 the **Full team names** switch in the Schedule tab. With no matches, the source
-stays blank. It is not part of the auto-overlay scene switcher; add it as its
-own Browser Source.
+stays blank. It is also the last (thirteenth) scene in the auto-overlay scene
+switcher if you want it there; otherwise add it as its own Browser Source.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
@@ -74,9 +74,9 @@ no grey frame, or **Clean cut**, which swaps straight to the ready advert. With
 adverts off, the title and countdown are centred on the full canvas; with adverts on, the big framed
 advert stage dominates and a compact title and countdown sit above the match
 ticker, which holds each of the next matches for about five seconds before
-stepping to the next. There is no progress bar. These two sources
-are not part of the auto-overlay scene switcher; add each as its own Browser
-Source.
+stepping to the next. There is no progress bar. These two sources are also
+scenes eleven and twelve in the auto-overlay scene switcher; or add each as its
+own Browser Source.
 
 All four downtime screens share the **Left Spine** frame without a vertical
 hairline, hexagon mark or orange position pill. The ending screen keeps its
@@ -104,9 +104,10 @@ reaches connected sources without an OBS refresh.
 ## Change the theme
 
 Match Controller → Config → Overlay theme switches every bundled overlay
-between **Night Broadcast** (dark) and **Light**. The change reaches the
+The built-in **Hex Night** theme is the only preset. The change reaches the
 overlays live, so the OBS Browser Source picks it up without a reload. You can
-also import a JSON theme file to override individual colour tokens.
+also import a JSON theme file to override individual colour tokens; an older
+**Light** choice loads as Hex Night.
 
 The **Overlay** page lists the same match-overlay URLs with a **Copy URL** button
 for each. URLs are hidden by default, but **Copy URL** works without revealing

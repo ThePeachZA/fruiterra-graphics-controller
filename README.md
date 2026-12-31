@@ -169,10 +169,10 @@ block next to the score. Match Controller → Config → Overlay appearance has 
 name; it is off by default.
 
 Match Controller → Config → Overlay theme switches every bundled overlay
-between the built-in **Night Broadcast** (dark) and **Light** themes. The
-change is applied live, with no restart and no reload of the OBS Browser
-Source. **Import theme file** loads a JSON file of your own to override
-individual colour tokens.
+the built-in **Hex Night** theme is the only preset. The change is applied
+live, with no restart and no reload of the OBS Browser Source. **Import theme
+file** loads a JSON file of your own to override individual colour tokens; an
+empty import restores the Hex Night defaults.
 
 Add each one to OBS as a Browser Source at 1920×1080 with a transparent
 background. The default base URL is `http://127.0.0.1:3001`. A third-party
