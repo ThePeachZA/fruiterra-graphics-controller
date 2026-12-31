@@ -43,8 +43,9 @@
 
 .fgc-access-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
     gap: var(--fgc-space-3);
+    align-items: stretch;
 }
 
 .fgc-access-card {
@@ -52,7 +53,8 @@
     min-width: 0;
     flex-direction: column;
     gap: var(--fgc-space-3);
-    padding: var(--fgc-space-3);
+    height: 100%;
+    padding: var(--fgc-space-4);
     border: 1px solid var(--fgc-line);
     border-radius: var(--fgc-radius-md);
     background: var(--fgc-bg-elevated);
@@ -93,7 +95,14 @@
     font-size: var(--fgc-text-sm);
 }
 
+.fgc-access-card--local .fgc-access-card__icon {
+    border-color: transparent;
+    background: var(--fgc-accent-soft);
+}
+
 .fgc-access-card--tailscale .fgc-access-card__icon {
+    border-color: transparent;
+    background: rgb(62 207 142 / 14%);
     color: var(--fgc-success);
 }
 
@@ -114,6 +123,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--fgc-space-2);
+    margin-top: auto;
     padding-top: var(--fgc-space-2);
     border-top: 1px solid var(--fgc-line);
 }
@@ -128,6 +138,7 @@
     gap: var(--fgc-space-2);
     padding: var(--fgc-space-2) var(--fgc-space-3);
     border: 1px solid var(--fgc-line);
+    border-left: 3px solid var(--fgc-accent);
     border-radius: var(--fgc-radius-sm);
     background: var(--fgc-panel-hover);
     font-size: var(--fgc-text-sm);
@@ -137,11 +148,9 @@
 
 .fgc-access-status__label {
     flex: 0 0 auto;
-    color: var(--fgc-accent);
+    color: var(--fgc-accent-strong);
     font-size: var(--fgc-text-xs);
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 @media (max-width: 620px) {

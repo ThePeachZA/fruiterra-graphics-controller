@@ -43,15 +43,15 @@
     --fgc-space-7: 3.5rem;
 
     /* Radii */
-    --fgc-radius-sm: 0.4rem;
-    --fgc-radius-md: 0.7rem;
-    --fgc-radius-lg: 1rem;
+    --fgc-radius-sm: 0.375rem;
+    --fgc-radius-md: 0.5rem;
+    --fgc-radius-lg: 0.625rem;
     --fgc-radius-pill: 999px;
 
     /* Typography */
     --fgc-font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
     --fgc-font-mono: "Cascadia Mono", "Consolas", monospace;
-    --fgc-text-xs: 0.72rem;
+    --fgc-text-xs: 0.75rem;
     --fgc-text-sm: 0.82rem;
     --fgc-text-md: 0.92rem;
     --fgc-text-lg: 1.1rem;
@@ -59,9 +59,7 @@
     --fgc-text-2xl: 2rem;
 
     /* Depth */
-    --fgc-shadow-panel: 0 12px 32px rgb(0 0 0 / 28%);
-    /* Room below page content so the floating timer never covers controls. */
-    --fgc-timer-clearance: 6.5rem;
+    --fgc-shadow-panel: 0 1px 2px rgb(0 0 0 / 24%), 0 8px 24px rgb(0 0 0 / 14%);
     --fgc-z-sticky: 10;
     --fgc-z-toast: 1000;
 
@@ -171,8 +169,6 @@ textarea[class^="dx-textarea"]:focus-visible {
     color: var(--fgc-accent);
     font-size: var(--fgc-text-xs);
     font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
 }
 
 .fgc-muted {
@@ -196,10 +192,8 @@ textarea[class^="dx-textarea"]:focus-visible {
     gap: var(--fgc-space-2);
     padding: var(--fgc-space-1) var(--fgc-space-2);
     border: 1px solid var(--fgc-line);
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-sm);
     color: var(--fgc-text-muted);
     font-size: var(--fgc-text-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }

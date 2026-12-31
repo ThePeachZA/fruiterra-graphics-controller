@@ -35,7 +35,6 @@ pub fn TalentView() -> Element {
             div { class: "fgc-talent",
                 Panel {
                     title: format!("Talent ({})", talents.len()),
-                    description: "Casters, panel members and interviewers available to the match controller.".to_owned(),
                     div { class: "fgc-actions",
                         Button {
                             variant: ButtonVariant::Primary,
@@ -82,8 +81,7 @@ pub fn TalentView() -> Element {
                 } else {
                     Panel {
                         title: "No talent selected".to_owned(),
-                        description: "Choose a member from the list, or add a new one.".to_owned(),
-                        div { class: "fgc-empty", "Select a talent member to edit their details." }
+                        div { class: "fgc-empty", "Select a talent member or add a new one." }
                     }
                 }
             }
@@ -216,8 +214,7 @@ fn TalentEditor(talent: Talent, on_request_delete: EventHandler<Talent>) -> Elem
     rsx! {
         div { class: "fgc-talent-detail",
             Panel {
-                title: format!("Edit: {}", display_name(&talent)),
-                description: "Changes are saved automatically.".to_owned(),
+                title: format!("Edit {}", display_name(&talent)),
                 Field { label: "Display name".to_owned(),
                     Input {
                         value: "{talent.display_name}",

@@ -78,11 +78,9 @@
     grid-area: status;
     align-self: center;
     padding: 0.1rem 0.45rem;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     font-size: 0.65rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-tournament-list__status--setup,
@@ -144,11 +142,9 @@
 
 .fgc-tournament__status {
     padding: var(--fgc-space-1) var(--fgc-space-2);
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-tournament-status-field {
@@ -230,8 +226,6 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 .fgc-start-tournament__preview h3 {
     margin: 0;
     font-size: var(--fgc-text-sm);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-start-tournament__config,
@@ -249,8 +243,6 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 .fgc-start-tournament__seeds h3 {
     margin: 0;
     font-size: var(--fgc-text-sm);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-start-tournament__seed-list {
@@ -279,7 +271,7 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     height: 1.35rem;
     flex: none;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: rgb(141 153 173 / 14%);
     color: var(--fgc-text-muted);
     font-size: 0.65rem;
@@ -411,7 +403,7 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     width: 1.65rem;
     height: 1.65rem;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-accent-soft);
     color: var(--fgc-accent-strong);
     font-size: var(--fgc-text-xs);
@@ -533,8 +525,6 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 .fgc-bracket-section__title {
     font-size: var(--fgc-text-sm);
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--fgc-text-muted);
 }
 
@@ -644,8 +634,6 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     flex: 1;
     color: var(--fgc-text-faint);
     font-size: var(--fgc-text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .fgc-bracket-match--complete .fgc-bracket-match__status {
@@ -736,7 +724,7 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     height: 1.1rem;
     flex: none;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: rgb(141 153 173 / 14%);
     color: var(--fgc-text-muted);
     font-size: 0.6rem;
@@ -771,11 +759,9 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 
 .fgc-badge {
     padding: var(--fgc-space-1) var(--fgc-space-2);
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     font-size: 0.6rem;
     font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
 }
 
 .fgc-badge--manual {
@@ -825,8 +811,6 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     color: var(--fgc-text-faint);
     font-size: var(--fgc-text-xs);
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-standings tbody tr:last-child td {
@@ -903,11 +887,9 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 
 .fgc-fixture__status {
     padding: var(--fgc-space-1) var(--fgc-space-2);
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     font-size: var(--fgc-text-xs);
     font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
 }
 
 .fgc-fixture__status--upcoming {
@@ -952,7 +934,7 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
     width: 1.5rem;
     height: 1.5rem;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-accent-soft);
     color: var(--fgc-accent-strong);
     font-size: var(--fgc-text-xs);
@@ -1046,7 +1028,7 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
 }
 
 .fgc-generation-preview--bracket {
-    grid-template-columns: minmax(11rem, 0.45fr) minmax(34rem, 1.55fr);
+    grid-template-columns: minmax(11rem, 0.45fr) minmax(min(34rem, 100%), 1.55fr);
 }
 
 .fgc-generation-preview__column {
@@ -1065,8 +1047,6 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
 .fgc-generation-preview__column h4 {
     margin: 0 0 var(--fgc-space-1);
     font-size: var(--fgc-text-xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .fgc-generation-preview__seeds {
@@ -1101,7 +1081,7 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
     height: 1.35rem;
     flex: none;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: rgb(141 153 173 / 14%);
     color: var(--fgc-text-muted);
     font-size: 0.65rem;
@@ -1133,7 +1113,7 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
     overflow: hidden;
     padding: var(--fgc-space-1) var(--fgc-space-2);
     border: 1px solid var(--fgc-line);
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-panel-hover);
     color: var(--fgc-text);
     cursor: grab;
@@ -1312,7 +1292,7 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
     gap: var(--fgc-space-2);
     padding: var(--fgc-space-1) var(--fgc-space-3);
     border: 1px solid var(--fgc-accent);
-    border-radius: 999px;
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-panel);
     box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
     color: var(--fgc-text);

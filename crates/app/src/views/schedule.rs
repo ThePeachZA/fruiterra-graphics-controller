@@ -53,15 +53,10 @@ pub fn ScheduleView() -> Element {
         div { class: "fgc-view fgc-stack fgc-schedule-view",
             Panel {
                 title: "Schedule overlay".to_owned(),
-                description: if auto_bracket {
-                    "Up to five upcoming matches filled from the selected tournament brackets, then any completed ties. Never pulls from the Match Controller or saved match library.".to_owned()
-                } else {
-                    "Up to five manual matches. These rows are the only source in Manual mode.".to_owned()
-                },
                 class: "fgc-schedule-view__panel".to_owned(),
                 ToggleRow {
                     title: "Auto bracket schedule".to_owned(),
-                    hint: Some("On fills the board from tournament brackets. Off uses only the manual matches below.".to_owned()),
+                    hint: Some("Fill from tournament brackets; off uses only manual matches below.".to_owned()),
                     Switch {
                         checked: auto_bracket,
                         aria_label: "Fill the schedule from tournament brackets automatically",
@@ -72,7 +67,7 @@ pub fn ScheduleView() -> Element {
                 }
                 ToggleRow {
                     title: "Show dates".to_owned(),
-                    hint: Some("Show or hide the date on every match row.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: show_date,
                         aria_label: "Show dates on schedule overlay",
@@ -83,7 +78,7 @@ pub fn ScheduleView() -> Element {
                 }
                 ToggleRow {
                     title: "Full team names".to_owned(),
-                    hint: "On shows the full team name on the schedule board. Off shows the short tag.".to_owned(),
+                    hint: "Off shows the short team tag.".to_owned(),
                     Switch {
                         checked: full_names,
                         aria_label: "Show full team names on schedule overlay",
@@ -96,13 +91,13 @@ pub fn ScheduleView() -> Element {
                     div { class: "fgc-schedule-tournaments",
                         p { class: "fgc-note",
                             if selected_count == 0 {
-                                "Using every tournament. Turn tournaments on to pick specific events."
+                                "Using every tournament."
                             } else {
-                                "Using the selected tournaments. Turn them all off to use every tournament."
+                                "Using selected tournaments; turn all off to use every tournament."
                             }
                         }
                         if tournaments.is_empty() {
-                            p { class: "fgc-note", "No tournaments yet. Add a tournament bracket to fill the schedule." }
+                            p { class: "fgc-note", "No tournaments yet. Add a tournament to fill the schedule." }
                         }
                         for tournament in tournaments.iter().cloned() {
                             {
@@ -112,7 +107,7 @@ pub fn ScheduleView() -> Element {
                                     ToggleRow {
                                         key: "{tournament.id}",
                                         title: tournament.name.clone(),
-                                        hint: Some("Include this tournament's bracket and group fixtures.".to_owned()),
+                                        hint: None,
                                         Switch {
                                             checked,
                                             aria_label: format!("Include {}", tournament.name),
@@ -200,7 +195,7 @@ pub fn ScheduleView() -> Element {
                         p { class: "fgc-note", "Drag a row or use the arrows to set the board order." }
                     } else {
                         Button {
-                            variant: ButtonVariant::Secondary,
+                            variant: ButtonVariant::Primary,
                             disabled: !can_add,
                             onclick: move |_| {
                                 store.mutate(|state| {
@@ -225,7 +220,9 @@ pub fn ScheduleView() -> Element {
                             },
                             "Reorder matches"
                         }
-                        p { class: "fgc-note", "{matches.len()} / {MAX_SCHEDULE_MATCHES} shown" }
+                        if !matches.is_empty() {
+                            p { class: "fgc-note", "{matches.len()} / {MAX_SCHEDULE_MATCHES} shown" }
+                        }
                     }
                     }
                 }
@@ -601,7 +598,7 @@ fn ScheduleRow(index: usize, show_date: bool, entry: ScheduleMatch, teams: Vec<T
                     }
                     if completed {
                         Field { label: "Home score".to_owned(),
-                    hint: Some("Leave both blank for VS.".to_owned()),
+                    hint: None,
                             Input {
                                 r#type: "number",
                                 min: "0",
@@ -618,7 +615,7 @@ fn ScheduleRow(index: usize, show_date: bool, entry: ScheduleMatch, teams: Vec<T
                             }
                         }
                         Field { label: "Away score".to_owned(),
-                    hint: Some("Leave both blank for VS.".to_owned()),
+                    hint: None,
                             Input {
                                 r#type: "number",
                                 min: "0",

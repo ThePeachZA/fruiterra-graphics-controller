@@ -1,7 +1,5 @@
 //! Overlay destination: server controls and OBS Browser Source URLs.
 
-use std::time::{Duration, Instant};
-
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use fgc_core::{
@@ -21,7 +19,7 @@ use crate::server::{
     overlay_url_with_background,
 };
 use crate::state::AppStore;
-use crate::status::{broadcast_age_text, client_count_text, status_text, status_tone};
+use crate::status::{status_text, status_tone};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum OverlayTab {
@@ -83,22 +81,10 @@ pub fn OverlayView() -> Element {
     let _urls_visible = store.urls_visible();
     let overlays_visible = store.overlays_visible();
     let background_opaque = store.background_opaque();
-    let mut clock = use_signal(Instant::now);
-
-    use_future(move || async move {
-        loop {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            clock.set(Instant::now());
-        }
-    });
-
     let clients = match &status {
         ServerStatus::Running { clients, .. } => *clients,
         _ => 0,
     };
-    let last_broadcast_age = server
-        .last_broadcast()
-        .map(|last| clock.read().saturating_duration_since(last));
     let needs_reconnect = running && clients == 0;
     let active = tab();
 
@@ -120,7 +106,6 @@ pub fn OverlayView() -> Element {
             div { class: "fgc-overlay__grid fgc-overlay__grid--setup",
             Panel {
                 title: "Overlay server".to_owned(),
-                description: "Start the local server and control the live overlays.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--server".to_owned(),
                 div { class: "fgc-status-row",
                     span { class: "fgc-status fgc-status--{tone}",
@@ -140,14 +125,6 @@ pub fn OverlayView() -> Element {
                     KeyValue {
                         label: "Background".to_owned(),
                         value: if background_opaque { "Opaque".to_owned() } else { "Transparent".to_owned() },
-                    }
-                    KeyValue {
-                        label: "Connected clients".to_owned(),
-                        value: client_count_text(clients),
-                    }
-                    KeyValue {
-                        label: "Last broadcast".to_owned(),
-                        value: broadcast_age_text(last_broadcast_age),
                     }
                 }
                 div { class: "fgc-actions",
@@ -209,10 +186,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Start server on launch".to_owned(),
-                    hint: Some(
-                        "Start the overlay server as soon as the application opens."
-                            .to_owned(),
-                    ),
+                    hint: None,
                     Switch {
                         checked: settings.overlay.auto_start,
                         aria_label: "Start server on launch",
@@ -222,7 +196,7 @@ pub fn OverlayView() -> Element {
                 Field {
                     label: "Asset URLs".to_owned(),
                     hint: Some(
-                        "Served URLs keep payloads small. Inline data URLs embed every image in each message."
+                        "Served keeps payloads small; inline embeds images in every message."
                             .to_owned(),
                     ),
                     select {
@@ -243,10 +217,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Opaque background".to_owned(),
-                    hint: Some(
-                        "Use a solid background instead of transparency."
-                            .to_owned(),
-                    ),
+                    hint: None,
                     Switch {
                         checked: background_opaque,
                         disabled: !running || busy,
@@ -263,7 +234,6 @@ pub fn OverlayView() -> Element {
             }
             Panel {
                 title: "Overlay files".to_owned(),
-                description: "Replace built-in overlay files locally.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--files".to_owned(),
                 KeyValues {
                     KeyValue { label: "Overlays folder".to_owned(), value: overlays_path }
@@ -284,17 +254,16 @@ pub fn OverlayView() -> Element {
                     }
                 }
                 p { class: "fgc-note",
-                    "Put an overlay HTML file in this folder to override it. Missing or broken files fall back to the built-in version."
+                    "Drop an HTML file into this folder to override a built-in overlay. Broken files fall back to the built-in version."
                 }
             }
             AutoOverlayController {}
             Panel {
                 title: "Stream ending".to_owned(),
-                description: "Closing text, optional scrolling credits and replay videos.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--ending".to_owned(),
                 Field {
                     label: "Ending text".to_owned(),
-                    hint: Some("Shown by ending.html and the tenth auto-overlay scene (key 0). Also the closing line after credits finish. Leave empty for a blank ending.".to_owned()),
+                    hint: Some("Also the closing line after credits. Leave empty for a blank ending.".to_owned()),
                     textarea {
                         class: "fgc-native-textarea",
                         value: "{ending_text}",
@@ -309,7 +278,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Show credits".to_owned(),
-                    hint: Some("Scrolls the credits upward, then shows the ending text.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: ending_show_credits,
                         aria_label: "Show credits on ending overlay",
@@ -322,7 +291,7 @@ pub fn OverlayView() -> Element {
                 }
                 Field {
                     label: "Credits (Markdown)".to_owned(),
-                    hint: Some("Plain Markdown: headings with #, lists with -, **bold**, *italic*, a line with --- separates sections.".to_owned()),
+                    hint: Some("Supports # headings, - lists, **bold**, *italic* and --- dividers.".to_owned()),
                     textarea {
                         class: "fgc-native-textarea",
                         value: "{ending_credits}",
@@ -337,7 +306,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Play replays".to_owned(),
-                    hint: Some("Plays replay videos beside the credits, or on their own when credits are off.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: ending_show_replays,
                         aria_label: "Play replays on ending overlay",
@@ -350,7 +319,7 @@ pub fn OverlayView() -> Element {
                 }
                 Field {
                     label: "Replays folder or video".to_owned(),
-                    hint: Some("A local folder of .mp4/.webm clips, a single local video file, or an http(s) video URL. Local files only play on the machine running the app.".to_owned()),
+                    hint: Some("Local folder of .mp4/.webm clips, local video file, or http(s) URL.".to_owned()),
                     Input {
                         r#type: "text",
                         value: "{ending_replay_source}",
@@ -365,7 +334,7 @@ pub fn OverlayView() -> Element {
                 }
                 ToggleRow {
                     title: "Replay sound".to_owned(),
-                    hint: Some("Plays replay videos with their sound. The last choice is saved with your settings.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: ending_replay_audio,
                         aria_label: "Play ending replay audio",
@@ -380,22 +349,19 @@ pub fn OverlayView() -> Element {
             DowntimeScreenPanel {
                 slot: "starting",
                 title: "Starting screen".to_owned(),
-                description: "Shown by starting.html before the broadcast begins.".to_owned(),
                 screen: starting_screen,
             }
             DowntimeScreenPanel {
                 slot: "intermission",
                 title: "Intermission screen".to_owned(),
-                description: "Shown by intermission.html during a break.".to_owned(),
                 screen: intermission_screen,
             }
             Panel {
                 title: "Screen heading".to_owned(),
-                description: "The top line shown on the ending, schedule, starting and intermission overlays.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--heading".to_owned(),
                 ToggleRow {
                     title: "Use the tournament name".to_owned(),
-                    hint: Some("Replaces each screen's own title with a tournament heading. With Auto schedule and one tournament selected its name is used automatically.".to_owned()),
+                    hint: Some("Uses a tournament name instead of each screen's own title.".to_owned()),
                     Switch {
                         checked: use_tournament_heading,
                         aria_label: "Use the tournament name as the screen heading",
@@ -408,7 +374,7 @@ pub fn OverlayView() -> Element {
                 }
                 Field {
                     label: "Combined / custom heading".to_owned(),
-                    hint: Some("Used when Auto schedule covers multiple tournaments. Leave empty to use the tournament picked below (or the first selected tournament).".to_owned()),
+                    hint: Some("Used when Auto schedule spans multiple tournaments.".to_owned()),
                     Input {
                         r#type: "text",
                         value: "{heading_custom_text}",
@@ -423,7 +389,7 @@ pub fn OverlayView() -> Element {
                 }
                 Field {
                     label: "Tournament".to_owned(),
-                    hint: Some("Which tournament name the overlays show when a custom heading is not set.".to_owned()),
+                    hint: None,
                     select {
                         class: "fgc-native-select",
                         aria_label: "Heading tournament",
@@ -453,7 +419,6 @@ pub fn OverlayView() -> Element {
             div { class: "fgc-overlay__grid fgc-overlay__grid--appearance",
             Panel {
                 title: "Overlay appearance".to_owned(),
-                description: "Choose what the overlays show.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--appearance".to_owned(),
                 ToggleRow {
                     title: "Team colours".to_owned(),
@@ -490,7 +455,6 @@ pub fn OverlayView() -> Element {
             }
             Panel {
                 title: "Branding".to_owned(),
-                description: "Tournament logo and watermark used by the overlays.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--branding".to_owned(),
                 AssetPicker {
                     label: "Tournament logo".to_owned(),
@@ -511,11 +475,10 @@ pub fn OverlayView() -> Element {
             }
             Panel {
                 title: "Overlay theme".to_owned(),
-                description: "Apply a preset to every bundled overlay.".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--theme".to_owned(),
                 Field {
                     label: "Theme".to_owned(),
-                    hint: Some("Applied to every bundled overlay straight away.".to_owned()),
+                    hint: None,
                     select {
                         class: "fgc-native-select",
                         aria_label: "Overlay theme",
@@ -581,13 +544,12 @@ fn AutoOverlayController() -> Element {
     let status_text = if active.is_some() {
         format!("Active scene: {active_text}")
     } else {
-        "Active scene: none — include at least one overlay".to_owned()
+        "No active scene — include at least one overlay.".to_owned()
     };
 
     rsx! {
         Panel {
             title: "Auto-overlay scenes".to_owned(),
-            description: "Pick the scenes available to the auto source and choose the active one.".to_owned(),
             class: "fgc-overlay__panel fgc-overlay__panel--scenes".to_owned(),
             div {
                 class: "fgc-auto-scenes",
@@ -676,9 +638,9 @@ fn AutoOverlayController() -> Element {
                     p { class: "fgc-auto-scenes__status", role: "status", "{status_text}" }
                     Disclosure {
                         title: "Keyboard shortcuts".to_owned(),
-                        hint: Some("while this controller has focus".to_owned()),
-                        p { class: "fgc-note", "Press 1–9 or 0 (tenth scene) to activate that numbered overlay when it is included." }
-                        p { class: "fgc-note", "Use Left and Right arrow keys to cycle through the included overlays." }
+                        hint: None,
+                        p { class: "fgc-note", "With this controller focused, press 1-9 or 0 for the tenth scene." }
+                        p { class: "fgc-note", "Left and Right arrows cycle through included overlays." }
                     }
                     p { class: "fgc-note",
                         "Scene selection lasts for this session only."
@@ -707,7 +669,6 @@ pub(crate) fn OverlayUrls() -> Element {
     rsx! {
         Panel {
             title: "Browser sources".to_owned(),
-            description: "Copy a URL into an OBS Browser Source (1920x1080).".to_owned(),
             div { class: "fgc-url-toolbar",
                 Button {
                     variant: ButtonVariant::Outline,
@@ -718,9 +679,9 @@ pub(crate) fn OverlayUrls() -> Element {
                 }
                 p { class: "fgc-note",
                     if visible {
-                        "Use the address your OBS computer can reach."
+                        "Use an address your OBS computer can reach (1920x1080)."
                     } else {
-                        "URLs are hidden. Show them when you are ready to copy."
+                        "URLs are hidden."
                     }
                 }
             }
@@ -743,16 +704,12 @@ fn UrlGroupCard(group: OverlayUrlGroup, visible: bool) -> Element {
     let store = use_context::<AppStore>();
     let background_opaque = store.background_opaque();
     let key = group.key;
-    let count = format!("{} sources", overlay_source_files().count());
 
     rsx! {
         details { class: "fgc-url-group fgc-url-group--{key}",
             summary { class: "fgc-url-group__head",
                 div { class: "fgc-url-group__identity",
-                    div { class: "fgc-url-group__title-row",
-                        h3 { class: "fgc-url-group__title", "{group.label}" }
-                        span { class: "fgc-url-group__count", "{count}" }
-                    }
+                    h3 { class: "fgc-url-group__title", "{group.label}" }
                     p { class: "fgc-url-group__description", "{group.description}" }
                 }
                 span { class: "fgc-url-group__chevron", aria_hidden: "true", "▾" }
@@ -872,12 +829,7 @@ pub(crate) fn copy_to_clipboard(text: &str) {
 }
 
 #[component]
-fn DowntimeScreenPanel(
-    slot: &'static str,
-    title: String,
-    description: String,
-    screen: DowntimeScreen,
-) -> Element {
+fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen) -> Element {
     let store = use_context::<AppStore>();
     let advert_hint = match slot {
         "starting" => "Folder path or http(s) URL for starting adverts",
@@ -887,7 +839,6 @@ fn DowntimeScreenPanel(
     rsx! {
         Panel {
             title: title.clone(),
-            description,
             class: "fgc-overlay__panel fgc-overlay__panel--downtime".to_owned(),
             Field { label: "Title".to_owned(),
                 Input {
@@ -909,7 +860,7 @@ fn DowntimeScreenPanel(
             }
             ToggleRow {
                 title: "Show countdown timer".to_owned(),
-                hint: Some("Reuse the existing match timer on this screen.".to_owned()),
+                hint: None,
                 Switch {
                     checked: screen.show_timer,
                     aria_label: "{title} show countdown timer",
@@ -927,7 +878,7 @@ fn DowntimeScreenPanel(
             }
             ToggleRow {
                 title: "Show schedule".to_owned(),
-                hint: Some("Show matches from the match controller, saved matches, Schedule tab, or tournament.".to_owned()),
+                hint: Some("Shows the active match, saved matches, Schedule or tournament.".to_owned()),
                 Switch {
                     checked: screen.show_schedule,
                     aria_label: "{title} show schedule",
@@ -945,7 +896,7 @@ fn DowntimeScreenPanel(
             }
             ToggleRow {
                 title: "Show adverts".to_owned(),
-                hint: Some("Rotate images and 16:9 videos every 15 seconds.".to_owned()),
+                hint: Some("Rotates images and 16:9 videos every 15 seconds.".to_owned()),
                 Switch {
                     checked: screen.show_adverts,
                     aria_label: "{title} show adverts",
@@ -984,7 +935,7 @@ fn DowntimeScreenPanel(
             }
             Field {
                 label: "Advert transition".to_owned(),
-                hint: Some("Crossfade mixes one advert into the next; Clean cut swaps straight to the next advert.".to_owned()),
+                hint: None,
                 select {
                     class: "fgc-native-select",
                     aria_label: "{title} advert transition",

@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{ArrowLeftRight, FilePlus, Library, RefreshCw, Sparkles};
+use dioxus_icons::lucide::{ArrowLeftRight, FilePlus, Library, RefreshCw};
 use fgc_core::{
     AssetCategory, Match, PlayerId, Scoring, Side, Talent, TalentId, TalentType, Team, TeamId,
     TeamSide, TournamentId, empty_hero_bans, team_record as core_team_record,
@@ -86,9 +86,8 @@ pub fn MatchControllerView() -> Element {
             div { class: "fgc-view",
                 Panel {
                     title: "No current match".to_owned(),
-                    description: "Create a match to start preparing the overlays.".to_owned(),
                     div { class: "fgc-empty",
-                        p { "The match controller edits one current match at a time." }
+                        p { "Create a match to start preparing overlays." }
                     }
                     div { class: "fgc-actions",
                         Button {
@@ -126,16 +125,16 @@ pub fn MatchControllerView() -> Element {
                 }
                 div { class: "fgc-actions",
                     Button {
-                        variant: ButtonVariant::Primary,
+                        variant: ButtonVariant::Secondary,
                         size: ButtonSize::Sm,
                         disabled: !running,
                         onclick: move |_| store.force_update(),
                         RefreshCw { size: 14 }
-                        "Force update"
+                        "Refresh overlays"
                     }
                     MatchLibraryButton { saved: state.read().matches.clone(), teams: teams.clone() }
                     Button {
-                        variant: ButtonVariant::Destructive,
+                        variant: ButtonVariant::Primary,
                         size: ButtonSize::Sm,
                         onclick: move |_| store.create_match(),
                         FilePlus { size: 14 }
@@ -227,12 +226,12 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
     let record_note = match selected_tournament {
         Some(tournament) if !has_manual_record => {
             format!(
-                "From {} — placeholders show group win-loss where played, otherwise seed. Clear a record to use it.",
+                "Using {} records and seeds. Clear a record to restore it.",
                 tournament.name
             )
         }
-        Some(_) => "Manual records override the selected tournament.".to_owned(),
-        None => "Optional. Use a tournament for records/seed.".to_owned(),
+        Some(_) => "Manual records override the tournament.".to_owned(),
+        None => "Optional. Select a tournament to fill records and seeds.".to_owned(),
     };
     let team_a_tag = team_a
         .as_ref()
@@ -327,7 +326,6 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                     class: "fgc-match-setup__panel fgc-match-setup__panel--score".to_owned(),
                     actions: Some(rsx! {
                         div { class: "fgc-panel-action-toggle",
-                            Sparkles { size: 14, class: "fgc-panel-action-toggle__icon" }
                             span { class: "fgc-panel-action-toggle__label", "Auto" }
                             Switch {
                                 checked: !manual,
@@ -635,7 +633,7 @@ fn MapSelectionTab(match_state: Match, teams: Vec<Team>) -> Element {
         div { class: "fgc-view",
             div { class: "fgc-match__section-header",
                 p { class: "fgc-note",
-                    "{map_count} map slots for a first-to-{match_state.first_to} series. The first map is picked by {team_a_label}; later maps follow the previous map's loser when loser picks is on. A map's mode follows the selected map."
+                    "{map_count} maps for first-to-{match_state.first_to}. {team_a_label} picks first; later maps follow the previous loser when enabled."
                 }
                 div { class: "fgc-actions",
                     Button {
@@ -950,7 +948,6 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
         div { class: "fgc-view",
             Panel {
                 title: "Talent assignments".to_owned(),
-                description: "Add as many casters, hosts, analysts and interviewers as the broadcast needs.".to_owned(),
                 div { class: "fgc-actions",
                     Button {
                         variant: ButtonVariant::Secondary,
@@ -1074,7 +1071,6 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
 
             Panel {
                 title: "Interview".to_owned(),
-                description: "Choose the guest for the post-series interview.".to_owned(),
                 div { class: "fgc-interview",
                     label { class: "fgc-field",
                         span { class: "fgc-field__label", "Interviewee" }
@@ -1117,7 +1113,7 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                         }
                         if player_options.is_empty() {
                             span { class: "fgc-field__hint",
-                                "No players on the match teams yet. Choose Custom... to enter a name."
+                                "No players on the match teams yet."
                             }
                         }
                     }
@@ -1171,7 +1167,7 @@ fn TalentTab(match_state: Match, talents: Vec<Talent>, teams: Vec<Team>) -> Elem
                         }
                     } else if interviewee_source.starts_with("player:") {
                         p { class: "fgc-note",
-                            "Portrait, team, role, position and pronouns come from the roster."
+                            "Portrait and details come from the roster."
                         }
                     }
                 }
@@ -1193,11 +1189,10 @@ fn ConfigTab(match_state: Match) -> Element {
         div { class: "fgc-view",
             Panel {
                 title: "Match behaviour".to_owned(),
-                description: "Controls that apply to the current match and its overlays.".to_owned(),
                 ToggleRow {
                     title: "Loser picks".to_owned(),
                     hint: Some(
-                        "Each map after the first is picked by the previous map's loser.".to_owned(),
+                        "Later maps are picked by the previous map's loser.".to_owned(),
                     ),
                     Switch {
                         checked: loser_picks,
@@ -1232,7 +1227,7 @@ fn ConfigTab(match_state: Match) -> Element {
                     }
                 }
                 p { class: "fgc-note",
-                    "Team colours and abbreviations live on the Overlay page with the rest of the overlay appearance."
+                    "Team colours and abbreviations are on the Overlay page."
                 }
             }
         }
@@ -1251,10 +1246,9 @@ fn MapPoolTab(match_state: Match) -> Element {
         div { class: "fgc-stack",
             Panel {
                 title: "Available maps".to_owned(),
-                description: "Select maps to include. The map-pool overlay only shows maps that have a map asset.".to_owned(),
                 if groups.is_empty() {
                     p { class: "fgc-note",
-                        "No map assets are bundled yet. Add map images in Assets; the overlay only shows maps that have an asset."
+                        "No map assets yet. Add map images in Assets."
                     }
                 } else {
                     for (mode, names) in groups.iter() {

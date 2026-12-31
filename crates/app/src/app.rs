@@ -162,7 +162,6 @@ pub fn App() -> Element {
                         DestinationView { destination: destination() }
                     }
                 }
-                FloatingTimer {}
             }
             UpdateConfirmationDialog { compact: compact_nav() }
         }
@@ -248,14 +247,14 @@ fn nav_icon(destination: Destination) -> Element {
     }
 }
 
-/// Page title and description for the current destination.
+/// Page title and the always-on timer control.
 #[component]
 fn PageHeader(destination: Destination) -> Element {
     rsx! {
         header { class: "fgc-page-header",
-            div {
-                h1 { class: "fgc-page-header__title", "{destination.label()}" }
-                p { class: "fgc-page-header__blurb", "{destination.blurb()}" }
+            h1 { class: "fgc-page-header__title", "{destination.label()}" }
+            div { class: "fgc-page-header__actions",
+                FloatingTimer {}
             }
         }
     }
@@ -1214,7 +1213,7 @@ fn NoticeToasts() -> Element {
     rsx! {}
 }
 
-/// Compact always-on timer control pinned above the status bar.
+/// Compact always-on timer control in the page header.
 ///
 /// The icon row starts, pauses and stops the clock from any destination.
 /// Expanding the sliders button reveals the settings that used to live in
@@ -1424,7 +1423,7 @@ fn FloatingTimer() -> Element {
                     if mode == TimerMode::Target {
                         Field {
                             label: "Target date and time".to_owned(),
-                            hint: Some("Set a target before starting.".to_owned()),
+                            hint: None,
                             Input {
                                 r#type: "datetime-local",
                                 value: "{target}",
@@ -1438,7 +1437,7 @@ fn FloatingTimer() -> Element {
                     if mode == TimerMode::Scheduled {
                         Field {
                             label: "Scheduled start".to_owned(),
-                            hint: Some("Set this on the Match tab.".to_owned()),
+                            hint: None,
                             p { class: "fgc-field__value",
                                 if let Some(scheduled) = scheduled_start.as_deref() {
                                     "{scheduled}"
@@ -1472,7 +1471,7 @@ fn FloatingTimer() -> Element {
                     }
                     ToggleRow {
                         title: "Show hours".to_owned(),
-                        hint: Some("When off, hours are added to the minutes.".to_owned()),
+                        hint: None,
                         Switch {
                             checked: settings.show_hours,
                             aria_label: "Show hours",
@@ -1485,7 +1484,7 @@ fn FloatingTimer() -> Element {
                     }
                     ToggleRow {
                         title: "Leading zeroes".to_owned(),
-                        hint: Some("Pad single-digit values on the overlay.".to_owned()),
+                        hint: None,
                         Switch {
                             checked: settings.leading_zeroes,
                             aria_label: "Leading zeroes",
@@ -1494,7 +1493,7 @@ fn FloatingTimer() -> Element {
                     }
                     ToggleRow {
                         title: "Standalone timer".to_owned(),
-                        hint: Some("Hide the timer surround.".to_owned()),
+                        hint: None,
                         Switch {
                             checked: settings.standalone,
                             aria_label: "Standalone timer",

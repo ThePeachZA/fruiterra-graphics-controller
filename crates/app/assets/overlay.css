@@ -75,7 +75,7 @@
     border: 1px solid var(--fgc-line);
     border-left: 3px solid var(--fgc-accent);
     border-radius: var(--fgc-radius-lg);
-    background: linear-gradient(180deg, var(--fgc-bg-elevated) 0%, var(--fgc-panel) 100%);
+    background: var(--fgc-bg-elevated);
     box-shadow: var(--fgc-shadow-panel);
 }
 
@@ -140,7 +140,7 @@
 .fgc-url-group__count {
     padding: 0.1rem var(--fgc-space-2);
     border: 1px solid var(--fgc-line-strong);
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-sm);
     color: var(--fgc-text-faint);
     font-size: var(--fgc-text-xs);
     font-weight: 600;
@@ -215,9 +215,14 @@
 
 .fgc-auto-scenes__list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
     gap: var(--fgc-space-2);
     min-width: 0;
+}
+
+.fgc-auto-scene:has(.fgc-auto-scene__active input:checked) {
+    border-color: var(--fgc-accent);
+    background: var(--fgc-accent-soft);
 }
 
 .fgc-auto-scene {

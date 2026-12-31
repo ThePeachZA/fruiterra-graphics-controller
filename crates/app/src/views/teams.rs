@@ -142,7 +142,6 @@ pub fn TeamsView() -> Element {
             div { class: "fgc-teams",
                 Panel {
                     title: format!("Teams ({})", teams.len()),
-                    description: "Select a team to edit its identity, colours and roster.".to_owned(),
                     div { class: "fgc-actions",
                         Button {
                             variant: ButtonVariant::Primary,
@@ -153,7 +152,7 @@ pub fn TeamsView() -> Element {
                                 section.set(TeamSection::Info);
                                 editing_player_id.set(None);
                             },
-                            "+ New team"
+                            "New team"
                         }
                         Button {
                             variant: ButtonVariant::Outline,
@@ -236,8 +235,7 @@ pub fn TeamsView() -> Element {
                 } else {
                     Panel {
                         title: "No team selected".to_owned(),
-                        description: "Choose a team from the list, or create a new one.".to_owned(),
-                        div { class: "fgc-empty", "Select a team to edit its roster." }
+                        div { class: "fgc-empty", "Select a team or create a new one." }
                     }
                 }
             }
@@ -670,7 +668,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                         },
                     }
                     p { class: "fgc-note",
-                        "Logos come from the Logo category. Automatic from logo fills the selected colour field with the recommended value."
+                        "Automatic colour uses the selected logo."
                     }
                 }
             }
@@ -701,7 +699,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                 }
                 ToggleRow {
                     title: "Background from logo".to_owned(),
-                    hint: Some("Fills Background with the recommended logo colour.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: team.color_from_logo,
                         aria_label: "Background from logo",
@@ -748,7 +746,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                 }
                 ToggleRow {
                     title: "Text from logo".to_owned(),
-                    hint: Some("Fills Text with the recommended logo colour.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: team.text_color_from_logo,
                         aria_label: "Text from logo",
@@ -786,7 +784,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                 }
                 ToggleRow {
                     title: "Computed contrast".to_owned(),
-                    hint: Some("Applies to Text only and can run with automatic logo colours.".to_owned()),
+                    hint: None,
                     Switch {
                         checked: team.computed_contrast,
                         aria_label: "Computed contrast",
@@ -817,7 +815,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                     }
                 }
                 p { class: "fgc-note",
-                    "Computed contrast changes Text only. Turn off an automatic option to edit that colour by hand."
+                    "Computed contrast only changes Text."
                 }
                 ColorField {
                     label: "Logo background".to_owned(),
@@ -826,14 +824,7 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
                 }
                 ToggleRow {
                     title: "Separate logo background".to_owned(),
-                    hint: Some(
-                        if team.logo_background {
-                            "The logo sits on its own colour."
-                        } else {
-                            "The logo uses the normal background colour."
-                        }
-                        .to_owned(),
-                    ),
+                    hint: None,
                     Switch {
                         checked: team.logo_background,
                         aria_label: "Separate logo background",
@@ -845,7 +836,6 @@ fn TeamInfoPanel(team: Team, logo: Option<CoreAsset>, assets: Vec<CoreAsset>) ->
             }
             Panel {
                 title: "Team info preview".to_owned(),
-                description: "Replica of team header on game overlay and roster header.".to_owned(),
                 TeamPreview {
                     team: team.clone(),
                     logo,
@@ -1261,10 +1251,9 @@ fn RosterPanel(
         } else {
             Panel {
                 title: format!("Players ({})", team.players.len()),
-                description: "Roster order is preserved in the saved project and overlays.".to_owned(),
                 div { class: "fgc-roster-header",
                     p { class: "fgc-note",
-                        "Core players, substitutes, managers and coaches share one ordered roster."
+                        "Core players, substitutes, managers and coaches."
                     }
                     Button {
                         variant: ButtonVariant::Primary,
@@ -1331,7 +1320,6 @@ fn PlayerEditor(
     rsx! {
         Panel {
             title: format!("Edit {}", player.name),
-            description: "Changes are saved automatically.".to_owned(),
             Field { label: "Player name".to_owned(),
                 Input {
                     value: "{player.name}",
@@ -1413,7 +1401,6 @@ fn PlayerEditor(
             }
             Panel {
                 title: "Roster card preview".to_owned(),
-                description: "Literal replica of the core player card on the home/away roster overlays.".to_owned(),
                 OverlayPlayerCardPreview { player: player.clone(), assets: assets.clone() }
             }
             div { class: "fgc-actions",

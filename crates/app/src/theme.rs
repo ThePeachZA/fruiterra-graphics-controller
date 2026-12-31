@@ -55,21 +55,6 @@ impl Destination {
         }
     }
 
-    /// Short description shown in the page header.
-    #[must_use]
-    pub const fn blurb(self) -> &'static str {
-        match self {
-            Self::Overlay => "Server, scenes, theme, and Browser Source URLs.",
-            Self::Schedule => "Upcoming matches shown on the schedule overlay.",
-            Self::Settings => "Network, access, control, and project.",
-            Self::Talent => "Casters, panel members, and interviewers.",
-            Self::Teams => "Teams, colours, logos, and rosters.",
-            Self::MatchController => "Live match, maps, talent, and map pool.",
-            Self::Tournament => "Brackets, groups, and standings.",
-            Self::Assets => "Images for matches, teams, and overlays.",
-        }
-    }
-
     /// Milestone that fills this destination in.
     ///
     /// Every destination ships in this build, so this is only read by the

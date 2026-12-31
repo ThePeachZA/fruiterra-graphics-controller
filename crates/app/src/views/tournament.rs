@@ -315,7 +315,7 @@ pub fn TournamentView() -> Element {
                                 generation_error.set(String::new());
                                 preview.set(None);
                             },
-                            "+ New tournament"
+                            "New tournament"
                         }
                     }
                     div { id: "fgc-tournaments-list", class: "fgc-tournaments__region",
@@ -1982,16 +1982,6 @@ fn TournamentDetail(
                         class: "fgc-tournament__status fgc-tournament__status--{status_key(tournament.status)}",
                         "{status_label(tournament.status)}"
                     }
-                    if tournament.status == TournamentStatus::Setup {
-                        Button {
-                            id: "fgc-start-tournament",
-                            variant: ButtonVariant::Primary,
-                            size: ButtonSize::Sm,
-                            disabled: tournament.entrants.len() < 2,
-                            onclick: move |_| on_start.call(()),
-                            "Start tournament"
-                        }
-                    }
                     Button {
                         variant: ButtonVariant::Destructive,
                         size: ButtonSize::Sm,
@@ -2165,17 +2155,6 @@ fn SetupTab(
                                     selected: value == tournament.default_first_to,
                                     "First to {value}"
                                 }
-                            }
-                        }
-                    }
-                    Field { label: "Status".to_owned(),
-                        div { class: "fgc-tournament-status-field",
-                            span {
-                                class: "fgc-tournament__status fgc-tournament__status--{status_key(tournament.status)}",
-                                "{status_label(tournament.status)}"
-                            }
-                            span { class: "fgc-field__hint",
-                                "Updates automatically from match results."
                             }
                         }
                     }
@@ -2364,6 +2343,7 @@ fn SetupTab(
                     }
                 }
                 Button {
+                    id: "fgc-start-tournament",
                     variant: ButtonVariant::Primary,
                     disabled: entrants.len() < 2,
                     onclick: move |_| {
@@ -2515,12 +2495,13 @@ fn BoardTab(
             if playoff_locked {
                 Panel {
                     title: "Playoff locked".to_owned(),
-                    description: if groups_complete {
-                        "Could not seed the playoff. Check Qualifiers per group in Settings.".to_owned()
-                    } else {
-                        "Finish every group fixture first.".to_owned()
-                    },
-                    div { class: "fgc-empty", "Complete the group stage to seed the playoff." }
+                    div { class: "fgc-empty",
+                        if groups_complete {
+                            "Could not seed the playoff. Check Qualifiers per group in Settings."
+                        } else {
+                            "Finish every group fixture to seed the playoff."
+                        }
+                    }
                 }
             } else if !has_board {
                 Panel {
@@ -3551,7 +3532,6 @@ fn SettingsTab(tournament: Tournament, teams: Vec<Team>) -> Element {
             if matches!(tournament.format, BracketFormat::RoundRobin | BracketFormat::MultiStage) {
             CollapsiblePanel {
                 title: "Tiebreakers".to_owned(),
-                description: "Applied in order to sort the standings.".to_owned(),
                 ol { class: "fgc-tiebreakers",
                     for (index, item) in tiebreakers.iter().enumerate() {
                         {

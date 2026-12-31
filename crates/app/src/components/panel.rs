@@ -177,17 +177,17 @@ pub fn Field(
 pub fn ToggleRow(
     /// Row title.
     title: String,
-    /// Explanation of what the toggle does, shown on hover.
+    /// Explanation of what the toggle does, shown under the title.
     #[props(default)]
     hint: Option<String>,
     children: Element,
 ) -> Element {
     rsx! {
         div { class: "fgc-toggle-row",
-            div { class: "fgc-toggle-row__text fgc-toggle-row__text--inline",
+            div { class: "fgc-toggle-row__text",
                 p { class: "fgc-toggle-row__title", "{title}" }
                 if let Some(hint) = hint {
-                    HelpTip { text: hint }
+                    p { class: "fgc-toggle-row__hint", "{hint}" }
                 }
             }
             {children}

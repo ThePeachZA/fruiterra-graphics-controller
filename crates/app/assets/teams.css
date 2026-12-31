@@ -55,7 +55,7 @@
 .fgc-team-list__swatch {
     width: 0.35rem;
     align-self: stretch;
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-sm);
 }
 
 .fgc-team-list__info,
@@ -98,7 +98,7 @@
     place-items: center;
     min-width: 1.6rem;
     height: 1.6rem;
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-bg-elevated);
 }
 
@@ -113,7 +113,6 @@
     border-radius: var(--fgc-radius-md);
     font-size: var(--fgc-text-xs);
     font-weight: 800;
-    letter-spacing: 0.04em;
     overflow: hidden;
 }
 
@@ -681,7 +680,7 @@
     flex-shrink: 0;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-md);
     background: var(--fgc-panel);
     overflow: hidden;
 }

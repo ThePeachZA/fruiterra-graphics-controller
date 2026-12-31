@@ -1,7 +1,7 @@
 //! Settings destination: access, control, and project defaults.
 
 use dioxus::prelude::*;
-use dioxus_icons::lucide::CircleAlert;
+use dioxus_icons::lucide::{CircleAlert, Network, Waypoints};
 use fgc_server::ServerStatus;
 
 use crate::app::UpdateProgressTrack;
@@ -169,16 +169,15 @@ pub fn SettingsView() -> Element {
             div { class: "fgc-stack",
             Panel {
                 title: "Remote access".to_owned(),
-                description: "Choose who can open overlays and the remote page.".to_owned(),
                 div { class: "fgc-access-grid",
                     section { class: "fgc-access-card fgc-access-card--local",
                         div { class: "fgc-access-card__head",
                             div { class: "fgc-access-card__identity",
-                                span { class: "fgc-access-card__icon", aria_hidden: "true", "⌂" }
+                                span { class: "fgc-access-card__icon", aria_hidden: "true", Network { size: 16 } }
                                 div {
                                     h3 { class: "fgc-access-card__title", "Local network" }
                                     p { class: "fgc-access-card__hint",
-                                        "Devices on this network. Allow the app through Windows firewall."
+                                        "Devices on this network. Allow through Windows firewall."
                                     }
                                 }
                             }
@@ -188,15 +187,24 @@ pub fn SettingsView() -> Element {
                                 on_checked_change: move |value| store.set_local_network(value),
                             }
                         }
+                        div { class: "fgc-access-card__diagnostics",
+                            p { class: "fgc-note", role: "status",
+                                if local_enabled {
+                                    "Reachable on this network"
+                                } else {
+                                    "This computer only"
+                                }
+                            }
+                        }
                     }
                     section { class: "fgc-access-card fgc-access-card--tailscale",
                         div { class: "fgc-access-card__head",
                             div { class: "fgc-access-card__identity",
-                                span { class: "fgc-access-card__icon", aria_hidden: "true", "⇄" }
+                                span { class: "fgc-access-card__icon", aria_hidden: "true", Waypoints { size: 16 } }
                                 div {
                                     h3 { class: "fgc-access-card__title", "Tailscale" }
                                     p { class: "fgc-access-card__hint",
-                                        "Devices on your tailnet. Needs Tailscale connected."
+                                        "Devices on your tailnet. Requires Tailscale connected."
                                     }
                                 }
                             }
@@ -234,7 +242,6 @@ pub fn SettingsView() -> Element {
             }
             Panel {
                 title: "Control".to_owned(),
-                description: "Local endpoint for hardware and the browser control page.".to_owned(),
                 KeyValues {
                     KeyValue {
                         label: "Endpoint".to_owned(),
@@ -380,7 +387,6 @@ pub fn SettingsView() -> Element {
             div { class: "fgc-stack",
             Panel {
                 title: "Asset storage".to_owned(),
-                description: "Images stored for this project.".to_owned(),
                 KeyValues {
                     KeyValue {
                         label: "Unused asset data".to_owned(),
@@ -407,7 +413,6 @@ pub fn SettingsView() -> Element {
             }
             Panel {
                 title: "Project folder".to_owned(),
-                description: "Where this build stores its data.".to_owned(),
                 KeyValues {
                     KeyValue {
                         label: "Project folder".to_owned(),
@@ -420,7 +425,6 @@ pub fn SettingsView() -> Element {
             }
             Panel {
                 title: "Project backup".to_owned(),
-                description: "Export or import this project.".to_owned(),
                 div { class: "fgc-actions",
                     Button {
                         variant: ButtonVariant::Outline,
@@ -436,7 +440,7 @@ pub fn SettingsView() -> Element {
                     }
                 }
                 p { class: "fgc-note",
-                    "Export creates a folder with project data and images. Import replaces the current project. To add art without replacing the project, use a content pack in Assets."
+                    "Export creates a folder with project data and images. Import replaces the current project; use a content pack in Assets to add art only."
                 }
             }
             }
@@ -446,12 +450,9 @@ pub fn SettingsView() -> Element {
             div { class: "fgc-stack",
             Panel {
                 title: "Updates".to_owned(),
-                description: "Check GitHub for a newer release.".to_owned(),
                 ToggleRow {
                     title: "Check for updates on startup".to_owned(),
-                    hint: Some(
-                        "Look for a newer release when the application opens.".to_owned(),
-                    ),
+                    hint: None,
                     Switch {
                         checked: settings.updates.check_on_startup,
                         aria_label: "Check for updates on startup",

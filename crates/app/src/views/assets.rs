@@ -211,97 +211,8 @@ pub fn AssetsView() -> Element {
 
     rsx! {
         div { class: "fgc-view fgc-assets",
-            div { class: "fgc-grid fgc-grid--two fgc-assets__top",
-                Panel {
-                    title: "Import assets".to_owned(),
-                    description: "Add images to the project library.".to_owned(),
-                    Field {
-                        label: "Category".to_owned(),
-                        select {
-                            class: "fgc-native-select",
-                            value: "{import_category().slug()}",
-                            aria_label: "Import category",
-                            onchange: move |event| {
-                                if let Some(category) = AssetCategory::from_slug(&event.value()) {
-                                    import_category.set(category);
-                                }
-                            },
-                            for option in AssetCategory::ALL {
-                                option {
-                                    value: "{option.slug()}",
-                                    selected: option == import_category(),
-                                    "{option.label()}"
-                                }
-                            }
-                        }
-                    }
-                    div { class: "fgc-actions",
-                        Button {
-                            variant: ButtonVariant::Primary,
-                            size: ButtonSize::Lg,
-                            disabled: busy,
-                            onclick: move |_| store.import_assets_from_files(import_category()),
-                            if busy { "Working…" } else { "Import files…" }
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            size: ButtonSize::Lg,
-                            disabled: busy,
-                            onclick: move |_| {
-                                url_error.set(None);
-                                show_url_dialog.set(true);
-                            },
-                            "Import from URL…"
-                        }
-                    }
-                    p { class: "fgc-note",
-                        "PNG, JPEG, WebP, GIF and SVG up to 20 MB. Identical files are stored once."
-                    }
-                }
-                Panel {
-                    title: "Content packs".to_owned(),
-                    description: "Share artwork without touching anybody's teams or settings.".to_owned(),
-                    div { class: "fgc-actions",
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            size: ButtonSize::Lg,
-                            disabled: busy,
-                            onclick: move |_| {
-                                pack_name.set(String::new());
-                                pack_description.set(String::new());
-                                pack_author.set(String::new());
-                                pack_license.set(String::new());
-                                pack_homepage.set(String::new());
-                                show_pack_export.set(true);
-                            },
-                            "Export pack…"
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            size: ButtonSize::Lg,
-                            disabled: busy,
-                            onclick: move |_| store.import_content_pack(),
-                            "Import pack…"
-                        }
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            size: ButtonSize::Lg,
-                            disabled: busy,
-                            onclick: move |_| {
-                                pack_url_error.set(None);
-                                show_pack_url.set(true);
-                            },
-                            "Import pack from URL…"
-                        }
-                    }
-                    p { class: "fgc-note",
-                        "A pack holds images only. Installing one adds its artwork to the library and leaves teams, players, tournaments and the running match exactly as they are. To move a whole project, use Settings → Project backup instead."
-                    }
-                }
-            }
             Panel {
                 title: format!("Library ({})", filtered.len()),
-                description: "Bundled and imported images for this project.".to_owned(),
                 div { class: "fgc-asset-toolbar",
                     Input {
                         r#type: "search",
@@ -408,6 +319,93 @@ pub fn AssetsView() -> Element {
                     }
                 }
             }
+
+            div { class: "fgc-grid fgc-grid--two fgc-assets__top",
+                Panel {
+                    title: "Import assets".to_owned(),
+                    Field {
+                        label: "Category".to_owned(),
+                        select {
+                            class: "fgc-native-select",
+                            value: "{import_category().slug()}",
+                            aria_label: "Import category",
+                            onchange: move |event| {
+                                if let Some(category) = AssetCategory::from_slug(&event.value()) {
+                                    import_category.set(category);
+                                }
+                            },
+                            for option in AssetCategory::ALL {
+                                option {
+                                    value: "{option.slug()}",
+                                    selected: option == import_category(),
+                                    "{option.label()}"
+                                }
+                            }
+                        }
+                    }
+                    div { class: "fgc-actions",
+                        Button {
+                            variant: ButtonVariant::Primary,
+                            size: ButtonSize::Lg,
+                            disabled: busy,
+                            onclick: move |_| store.import_assets_from_files(import_category()),
+                            if busy { "Working…" } else { "Import files…" }
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
+                            disabled: busy,
+                            onclick: move |_| {
+                                url_error.set(None);
+                                show_url_dialog.set(true);
+                            },
+                            "Import from URL…"
+                        }
+                    }
+                    p { class: "fgc-note",
+                        "PNG, JPEG, WebP, GIF and SVG up to 20 MB."
+                    }
+                }
+                Panel {
+                    title: "Content packs".to_owned(),
+                    div { class: "fgc-actions",
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
+                            disabled: busy,
+                            onclick: move |_| {
+                                pack_name.set(String::new());
+                                pack_description.set(String::new());
+                                pack_author.set(String::new());
+                                pack_license.set(String::new());
+                                pack_homepage.set(String::new());
+                                show_pack_export.set(true);
+                            },
+                            "Export pack…"
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
+                            disabled: busy,
+                            onclick: move |_| store.import_content_pack(),
+                            "Import pack…"
+                        }
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Lg,
+                            disabled: busy,
+                            onclick: move |_| {
+                                pack_url_error.set(None);
+                                show_pack_url.set(true);
+                            },
+                            "Import pack from URL…"
+                        }
+                    }
+                    p { class: "fgc-note",
+                        "Images only. Project settings stay untouched; use Project backup in Settings to move a whole project."
+                    }
+                }
+            }
         }
 
         Dialog {
@@ -416,7 +414,7 @@ pub fn AssetsView() -> Element {
             if let Some(asset) = preview() {
                 DialogTitle { "{asset.name}" }
                 DialogDescription {
-                    "{asset.category.label()} · {asset.ext.to_uppercase()} · {short_hash(&asset.hash)}"
+                    "{asset.category.label()}, {asset.ext.to_uppercase()}, {short_hash(&asset.hash)}"
                 }
                 div { class: "fgc-asset-preview",
                     if let Some(url) = preview_url().flatten() {
@@ -560,7 +558,7 @@ pub fn AssetsView() -> Element {
                             class: "fgc-asset-properties__image".to_owned(),
                             placeholder_class: "fgc-asset-properties__placeholder".to_owned(),
                         }
-                        p { class: "fgc-note", "{asset.category.label()} · {asset.ext.to_uppercase()} · {short_hash(&asset.hash)}" }
+                        p { class: "fgc-note", "{asset.category.label()}, {asset.ext.to_uppercase()}, {short_hash(&asset.hash)}" }
                     }
                     div { class: "fgc-asset-properties__section",
                         h3 { "Ban icon" }

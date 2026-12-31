@@ -15,13 +15,11 @@
 .fgc-placeholder__badge {
     padding: var(--fgc-space-1) var(--fgc-space-2);
     border: 1px solid rgb(255 122 26 / 35%);
-    border-radius: var(--fgc-radius-pill);
+    border-radius: var(--fgc-radius-sm);
     background: var(--fgc-accent-soft);
     color: var(--fgc-accent);
     font-size: var(--fgc-text-xs);
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .fgc-placeholder__title {
