@@ -28,7 +28,7 @@ show-hours settings. With **Show hours** off, hours are added to the minutes
 add it as its own Browser Source.
 
 The ending overlay is another plain source: `<base>/overlays/ending.html`. It
-shows the text set under **Overlay → Setup → Stream ending** (default
+shows the text set under **Overlay → Screens & scenes → Stream ending** (default
 `Thanks for watching!`) in the active theme; clear the text for a blank ending
 screen. Edits reach the source live. It is also the tenth scene in the
 **Auto-overlay scenes** switcher, on key `0`. **Show credits** rolls large,
@@ -63,7 +63,7 @@ own Browser Source.
 
 The Starting and Intermission downtime overlays are plain sources too:
 `<base>/overlays/starting.html` and `<base>/overlays/intermission.html`. Each has
-its own panel under **Overlay → Setup** with an editable title, switches to show
+its own panel under **Overlay → Screens & scenes** with an editable title, switches to show
 the existing match timer, the schedule, and rotating images or 16:9 videos every
 15 seconds. Adverts come from a local folder path or an http(s) URL entered in
 that screen's **Advert folder or URL** box; a local folder is served only by the
@@ -89,7 +89,7 @@ them under reduced motion, while the break screens always play their reveals,
 ticker and advert transition and only the shared FX block freezes under reduced
 motion. No sponsor logos are drawn.
 
-**Screen heading** in **Overlay → Setup** makes all four downtime screens follow
+**Screen heading** in **Overlay → Screens & scenes** makes all four downtime screens follow
 a tournament heading. In Auto mode with exactly one tournament selected, that
 tournament's name is used automatically. Otherwise the combined / custom heading
 text wins, then the explicitly picked tournament, then the first Auto

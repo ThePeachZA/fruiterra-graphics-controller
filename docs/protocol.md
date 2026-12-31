@@ -458,7 +458,7 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   URLs of allowed files (`png`, `jpg`, `jpeg`, `webp`, `gif`, `mp4`, `webm`) from
   a local folder served at `/media/{starting|intermission}/{file}` by the local
   overlay server. The overlays rotate adverts every 15 seconds.
-- `advertTransition` is chosen per screen in **Overlay → Setup**. `crossfade`
+- `advertTransition` is chosen per screen in **Overlay → Screens & scenes**. `crossfade`
   The next advert is preloaded while detached. `crossfade` (the default) fades
   the ready incoming advert over the still opaque outgoing advert so the two mix
   seamlessly with no grey frame; `cut` swaps straight to the ready advert with
