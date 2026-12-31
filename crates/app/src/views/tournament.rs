@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use dioxus::html::InteractionLocation;
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{ArrowDown, ArrowUp};
+use dioxus_icons::lucide::{ArrowDown, ArrowUp, GripVertical};
 use fgc_core::{
     BracketFormat, BracketMatch, BracketMatchStatus, BracketSection, BracketSlot, Group, GroupId,
     GroupMatch, LinkKind, MatchId, MatchLink, Round, Standing, Team, TeamId, Tiebreaker,
@@ -874,7 +874,7 @@ fn DragGhost(pointer: Signal<Option<(f64, f64)>>, label: Signal<Option<String>>)
             class: "fgc-drag-ghost",
             style: "{style}",
             aria_hidden: "true",
-            span { class: "fgc-drag-ghost__grip", "↕" }
+            span { class: "fgc-drag-ghost__grip", GripVertical { size: 16 } }
             span { class: "fgc-drag-ghost__label", "{label}" }
         }
     }
@@ -968,7 +968,7 @@ fn GenerationPreviewDialog(
     let on_group_down =
         EventHandler::new(move |(group, team, label): (GroupId, TeamId, String)| {
             group_drag.set(Some((group, team)));
-            drag_label.set(Some(format!("↕ {label}")));
+            drag_label.set(Some(label));
         });
     let on_group_up = {
         let mut apply = apply_group_move;
@@ -1037,7 +1037,7 @@ fn GenerationPreviewDialog(
 
     let on_slot_down = EventHandler::new(move |(address, label): (BracketSlot, String)| {
         slot_drag.set(Some(address));
-        drag_label.set(Some(format!("↕ {label}")));
+        drag_label.set(Some(label));
     });
     let on_slot_up = EventHandler::new(move |target_address: BracketSlot| {
         let Some(source) = slot_drag() else {
@@ -1085,7 +1085,7 @@ fn GenerationPreviewDialog(
 
     let on_seed_down = EventHandler::new(move |(team, label): (TeamId, String)| {
         seed_drag.set(Some(team));
-        drag_label.set(Some(format!("↕ {label}")));
+        drag_label.set(Some(label));
     });
     let on_seed_hover = EventHandler::new(move |hovered: TeamId| {
         let Some(dragged) = seed_drag() else {
@@ -1220,7 +1220,7 @@ fn GenerationPreviewDialog(
                                                         on_seed_down.call((dragged.clone(), drag_name.clone()));
                                                     }
                                                 },
-                                                "⠿"
+                                                GripVertical { size: 16 }
                                             }
                                             input {
                                                 r#type: "number",
@@ -1351,7 +1351,7 @@ fn GenerationPreviewDialog(
                                                                         drag_label,
                                                                     )
                                                                 },
-                                                                "⠿ {name}"
+                                                                "{name}"
                                                             }
                                                         }
                                                     }
@@ -1688,9 +1688,9 @@ fn StartTournamentDialog(
                                                     onpointerdown: move |event: PointerEvent| {
                                                         event.prevent_default();
                                                         seed_drag.set(Some(drag_id.clone()));
-                                                        drag_label.set(Some(format!("↕ {drag_name}")));
+                                                        drag_label.set(Some(drag_name.clone()));
                                                     },
-                                                    "↕"
+                                                    GripVertical { size: 16 }
                                                 }
                                             }
                                             span { class: "fgc-start-tournament__seed-number", "{index + 1}" }
@@ -2268,9 +2268,9 @@ fn SetupTab(
                                                 onpointerdown: move |event: PointerEvent| {
                                                     event.prevent_default();
                                                     entrant_drag.set(Some(drag_id.clone()));
-                                                    drag_label.set(Some(format!("↕ {drag_name}")));
+                                                    drag_label.set(Some(drag_name.clone()));
                                                 },
-                                                "⠿"
+                                                GripVertical { size: 16 }
                                             }
                                         }
                                         span { class: "fgc-entrant__seed", "{entrant.seed}" }

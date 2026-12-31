@@ -356,7 +356,7 @@ pub fn fixture_state() -> AppState {
                 team_colors_enabled: true,
                 show_hero_bans: true,
                 team_abbreviations: false,
-                theme: ThemePreset::NightBroadcast,
+                theme: ThemePreset::HexNight,
                 theme_tokens: None,
                 tournament_logo: Some(AssetId::from_raw("asset-logo-t")),
                 watermark_logo: None,

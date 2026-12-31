@@ -145,13 +145,28 @@
 }
 
 .fgc-match-teams {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--fgc-space-3);
+}
+
+.fgc-match-teams__side {
     display: flex;
     flex-direction: column;
     gap: var(--fgc-space-3);
+    min-width: 0;
+}
+
+@media (max-width: 40rem) {
+    .fgc-match-teams {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .fgc-match-teams__swap {
     display: flex;
+    align-self: center;
     align-items: center;
     justify-content: center;
     gap: var(--fgc-space-3);

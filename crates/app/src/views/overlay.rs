@@ -267,6 +267,34 @@ pub fn OverlayView() -> Element {
             Panel {
                 title: "Stream ending".to_owned(),
                 class: "fgc-overlay__panel fgc-overlay__panel--ending".to_owned(),
+                actions: Some(rsx! {
+                    div { class: "fgc-panel-action-toggle-group",
+                        div { class: "fgc-panel-action-toggle",
+                            span { class: "fgc-panel-action-toggle__label", "Credits" }
+                            Switch {
+                                checked: ending_show_credits,
+                                aria_label: "Show credits on ending overlay",
+                                on_checked_change: move |checked| {
+                                    store.mutate(|state| {
+                                        state.settings.display.ending_show_credits = checked;
+                                    });
+                                }
+                            }
+                        }
+                        div { class: "fgc-panel-action-toggle",
+                            span { class: "fgc-panel-action-toggle__label", "Replays" }
+                            Switch {
+                                checked: ending_show_replays,
+                                aria_label: "Play replays on ending overlay",
+                                on_checked_change: move |checked| {
+                                    store.mutate(|state| {
+                                        state.settings.display.ending_show_replays = checked;
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }),
                 Field {
                     label: "Ending text".to_owned(),
                     hint: Some("Also the closing line after credits. Leave empty for a blank ending.".to_owned()),
@@ -282,19 +310,6 @@ pub fn OverlayView() -> Element {
                         }
                     }
                 }
-                ToggleRow {
-                    title: "Show credits".to_owned(),
-                    hint: None,
-                    Switch {
-                        checked: ending_show_credits,
-                        aria_label: "Show credits on ending overlay",
-                        on_checked_change: move |checked| {
-                            store.mutate(|state| {
-                                state.settings.display.ending_show_credits = checked;
-                            });
-                        }
-                    }
-                }
                 Field {
                     label: "Credits (Markdown)".to_owned(),
                     hint: Some("Supports # headings, - lists, **bold**, *italic* and --- dividers.".to_owned()),
@@ -302,23 +317,11 @@ pub fn OverlayView() -> Element {
                         class: "fgc-native-textarea",
                         value: "{ending_credits}",
                         aria_label: "Ending credits Markdown",
+                        disabled: !ending_show_credits,
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             store.mutate(|state| {
                                 state.settings.display.ending_credits = value;
-                            });
-                        }
-                    }
-                }
-                ToggleRow {
-                    title: "Play replays".to_owned(),
-                    hint: None,
-                    Switch {
-                        checked: ending_show_replays,
-                        aria_label: "Play replays on ending overlay",
-                        on_checked_change: move |checked| {
-                            store.mutate(|state| {
-                                state.settings.display.ending_show_replays = checked;
                             });
                         }
                     }
@@ -330,6 +333,7 @@ pub fn OverlayView() -> Element {
                         r#type: "text",
                         value: "{ending_replay_source}",
                         aria_label: "Ending replay source",
+                        disabled: !ending_show_replays,
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             store.mutate(|state| {
@@ -343,6 +347,7 @@ pub fn OverlayView() -> Element {
                     hint: None,
                     Switch {
                         checked: ending_replay_audio,
+                        disabled: !ending_show_replays,
                         aria_label: "Play ending replay audio",
                         on_checked_change: move |checked| {
                             store.mutate(|state| {
@@ -489,10 +494,10 @@ pub fn OverlayView() -> Element {
                         aria_label: "Overlay theme",
                         value: settings.display.theme.as_str(),
                         onchange: move |event| {
-                            let next = match event.value().as_str() {
-                                "light" => ThemePreset::Light,
-                                _ => ThemePreset::NightBroadcast,
-                            };
+                            let next = ThemePreset::all()
+                                .into_iter()
+                                .find(|preset| preset.as_str() == event.value())
+                                .unwrap_or_default();
                             store.set_theme(next);
                         },
                         for preset in ThemePreset::all() {
@@ -566,11 +571,7 @@ fn AutoOverlayController() -> Element {
                             let Some(number) = key.parse::<u8>().ok() else {
                                 return;
                             };
-                            let index = if number == 0 {
-                                SCENE_OVERLAY_FILES.len() - 1
-                            } else {
-                                usize::from(number - 1)
-                            };
+                            let index = if number == 0 { 9 } else { usize::from(number - 1) };
                             let Some(file) = SCENE_OVERLAY_FILES.get(index) else {
                                 return;
                             };
@@ -599,6 +600,13 @@ fn AutoOverlayController() -> Element {
                             let include_label = format!("Include {file} in the auto scene switcher");
                             let active_label = format!("Make {file} the active scene");
                             let active_file = file.clone();
+                            let key_badge = if index < 9 {
+                                (index + 1).to_string()
+                            } else if index == 9 {
+                                "0".to_owned()
+                            } else {
+                                "\u{2013}".to_owned()
+                            };
                             rsx! {
                                 div {
                                     key: "{file}",
@@ -619,7 +627,7 @@ fn AutoOverlayController() -> Element {
                                             }
                                             span { "Include" }
                                         }
-                                        span { class: "fgc-auto-scene__key", aria_hidden: "true", "{(index + 1) % 10}" }
+                                        span { class: "fgc-auto-scene__key", aria_hidden: "true", "{key_badge}" }
                                     }
                                     p { class: "fgc-auto-scene__file", "{file}" }
                                     label { class: "fgc-auto-scene__active",
@@ -644,7 +652,7 @@ fn AutoOverlayController() -> Element {
                     Disclosure {
                         title: "Keyboard shortcuts".to_owned(),
                         hint: None,
-                        p { class: "fgc-note", "With this controller focused, press 1-9 or 0 for the tenth scene." }
+                        p { class: "fgc-note", "With this controller focused, press 1-9 or 0 for the first ten scenes. Later scenes have no number key." }
                         p { class: "fgc-note", "Left and Right arrows cycle through included overlays." }
                     }
                     p { class: "fgc-note",
@@ -845,6 +853,25 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
         Panel {
             title: title.clone(),
             class: "fgc-overlay__panel fgc-overlay__panel--downtime".to_owned(),
+            actions: Some(rsx! {
+                div { class: "fgc-panel-action-toggle",
+                    span { class: "fgc-panel-action-toggle__label", "Adverts" }
+                    Switch {
+                        checked: screen.show_adverts,
+                        aria_label: "{title} show adverts",
+                        on_checked_change: move |checked| {
+                            store.mutate(|state| {
+                                let target = if slot == "starting" {
+                                    &mut state.settings.display.downtime.starting
+                                } else {
+                                    &mut state.settings.display.downtime.intermission
+                                };
+                                target.show_adverts = checked;
+                            });
+                        },
+                    }
+                }
+            }),
             Field { label: "Title".to_owned(),
                 Input {
                     r#type: "text",
@@ -899,24 +926,6 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                     },
                 }
             }
-            ToggleRow {
-                title: "Show adverts".to_owned(),
-                hint: Some("Rotates images and 16:9 videos every 15 seconds.".to_owned()),
-                Switch {
-                    checked: screen.show_adverts,
-                    aria_label: "{title} show adverts",
-                    on_checked_change: move |checked| {
-                        store.mutate(|state| {
-                            let target = if slot == "starting" {
-                                &mut state.settings.display.downtime.starting
-                            } else {
-                                &mut state.settings.display.downtime.intermission
-                            };
-                            target.show_adverts = checked;
-                        });
-                    },
-                }
-            }
             Field {
                 label: "Advert folder or URL".to_owned(),
                 hint: Some(advert_hint.to_owned()),
@@ -924,6 +933,7 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                     r#type: "text",
                     value: "{screen.advert_source}",
                     aria_label: "{title} advert folder or URL",
+                    disabled: !screen.show_adverts,
                     placeholder: "C:\\Adverts or https://example.com/ad.png",
                     oninput: move |event: FormEvent| {
                         let value = event.value();
@@ -944,6 +954,7 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                 select {
                     class: "fgc-native-select",
                     aria_label: "{title} advert transition",
+                    disabled: !screen.show_adverts,
                     value: match screen.advert_transition {
                         AdvertTransition::Crossfade => "crossfade",
                         AdvertTransition::Cut => "cut",

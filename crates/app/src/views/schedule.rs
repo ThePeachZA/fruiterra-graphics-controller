@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
+use dioxus_icons::lucide::GripVertical;
 use fgc_core::{
     GroupId, MAX_SCHEDULE_MATCHES, MatchId, ScheduleMatch, ScheduleOverride, ScheduleWinner, Team,
     TeamId, Tournament, TournamentId,
@@ -89,18 +90,19 @@ pub fn ScheduleView() -> Element {
             Panel {
                 title: "Schedule overlay".to_owned(),
                 class: "fgc-schedule-view__panel".to_owned(),
-                div { class: "fgc-schedule-view__toggles",
-                ToggleRow {
-                    title: "Auto bracket schedule".to_owned(),
-                    hint: Some("Fill from tournament brackets; off uses only manual matches below.".to_owned()),
-                    Switch {
-                        checked: auto_bracket,
-                        aria_label: "Fill the schedule from tournament brackets automatically",
-                        on_checked_change: move |checked| {
-                            store.mutate(|state| state.settings.display.schedule.auto_bracket = checked);
-                        },
+                actions: Some(rsx! {
+                    div { class: "fgc-panel-action-toggle",
+                        span { class: "fgc-panel-action-toggle__label", "Auto bracket" }
+                        Switch {
+                            checked: auto_bracket,
+                            aria_label: "Fill the schedule from tournament brackets automatically",
+                            on_checked_change: move |checked| {
+                                store.mutate(|state| state.settings.display.schedule.auto_bracket = checked);
+                            },
+                        }
                     }
-                }
+                }),
+                div { class: "fgc-schedule-view__toggles",
                 ToggleRow {
                     title: "Show dates".to_owned(),
                     hint: None,
@@ -366,7 +368,7 @@ fn MatchOrganizer(
                                 class: "fgc-schedule-organizer__handle",
                                 aria_label: "Drag match to reorder",
                                 title: "Drag to reorder",
-                                "\u{2195}"
+                                GripVertical { size: 16 }
                             }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
                             div {
@@ -435,7 +437,7 @@ fn ScheduleDragGhost(
             class: "fgc-drag-ghost",
             style: "{style}",
             aria_hidden: "true",
-            span { class: "fgc-drag-ghost__grip", "\u{2195}" }
+            span { class: "fgc-drag-ghost__grip", GripVertical { size: 16 } }
             span { class: "fgc-drag-ghost__label", "{label}" }
         }
     }
@@ -928,7 +930,7 @@ fn FixtureOrganizer(
                                 class: "fgc-schedule-organizer__handle",
                                 aria_label: "Drag fixture to reorder",
                                 title: "Drag to reorder",
-                                "\u{2195}"
+                                GripVertical { size: 16 }
                             }
                             span { class: "fgc-schedule-organizer__label", "{summary}" }
                             div {

@@ -1247,17 +1247,17 @@ impl Default for OverlaySettings {
 
 /// The built-in overlay themes.
 ///
-/// The overlays inline the Night Broadcast tokens as their stylesheet
+/// The overlays inline the Hex Night tokens as their stylesheet
 /// defaults. A different preset is delivered as a set of CSS custom property
 /// overrides, so switching a theme never needs a rebuild.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ThemePreset {
-    /// The dark Night Broadcast theme.
+    /// The dark Hex Night theme. Older builds called it Night Broadcast,
+    /// and the removed Light preset also lands here.
     #[default]
-    NightBroadcast,
-    /// The light Daylight theme.
-    Light,
+    #[serde(alias = "nightBroadcast", alias = "light")]
+    HexNight,
 }
 
 impl ThemePreset {
@@ -1265,8 +1265,7 @@ impl ThemePreset {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::NightBroadcast => "nightBroadcast",
-            Self::Light => "light",
+            Self::HexNight => "hexNight",
         }
     }
 
@@ -1274,15 +1273,14 @@ impl ThemePreset {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::NightBroadcast => "Night Broadcast",
-            Self::Light => "Light",
+            Self::HexNight => "Hex Night",
         }
     }
 
     /// Every preset, in the order the app lists them.
     #[must_use]
-    pub const fn all() -> [Self; 2] {
-        [Self::NightBroadcast, Self::Light]
+    pub const fn all() -> [Self; 1] {
+        [Self::HexNight]
     }
 }
 
@@ -1957,21 +1955,22 @@ mod tests {
     }
 
     #[test]
-    fn theme_preset_defaults_to_night_broadcast_and_round_trips() {
-        assert_eq!(
-            DisplaySettings::default().theme,
-            ThemePreset::NightBroadcast
-        );
+    fn theme_preset_defaults_to_hex_night_and_round_trips() {
+        assert_eq!(DisplaySettings::default().theme, ThemePreset::HexNight);
 
         let legacy: DisplaySettings = serde_json::from_str("{}").expect("legacy display settings");
-        assert_eq!(legacy.theme, ThemePreset::NightBroadcast);
+        assert_eq!(legacy.theme, ThemePreset::HexNight);
         assert!(legacy.theme_tokens.is_none());
 
         let light: DisplaySettings =
             serde_json::from_str(r#"{"theme":"light"}"#).expect("light display settings");
-        assert_eq!(light.theme, ThemePreset::Light);
+        assert_eq!(light.theme, ThemePreset::HexNight);
         let json = serde_json::to_string(&light).expect("serialise display settings");
-        assert!(json.contains("\"theme\":\"light\""), "{json}");
+        assert!(json.contains("\"theme\":\"hexNight\""), "{json}");
+
+        let old_name: DisplaySettings =
+            serde_json::from_str(r#"{"theme":"nightBroadcast"}"#).expect("old preset name");
+        assert_eq!(old_name.theme, ThemePreset::HexNight);
 
         let imported: DisplaySettings =
             serde_json::from_str(r##"{"themeTokens":{"--fgc-surface":"#ffffff"}}"##)
@@ -1985,9 +1984,9 @@ mod tests {
 
     #[test]
     fn theme_preset_names_are_stable() {
-        assert_eq!(ThemePreset::NightBroadcast.as_str(), "nightBroadcast");
-        assert_eq!(ThemePreset::Light.as_str(), "light");
-        assert_eq!(ThemePreset::all().len(), 2);
+        assert_eq!(ThemePreset::HexNight.as_str(), "hexNight");
+        assert_eq!(ThemePreset::HexNight.label(), "Hex Night");
+        assert_eq!(ThemePreset::all().len(), 1);
     }
 
     #[test]

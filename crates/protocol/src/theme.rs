@@ -1,44 +1,19 @@
 //! The overlay theme: a preset plus optional imported token overrides.
 //!
-//! The overlays inline the Night Broadcast tokens as their stylesheet
+//! The overlays inline the Hex Night tokens as their stylesheet
 //! defaults. A different theme arrives as a `theme` message carrying the CSS
 //! custom properties to override, so switching a theme is a live message and
 //! never needs a rebuild.
 
 use std::collections::BTreeMap;
 
-use fgc_core::{DisplaySettings, ThemePreset};
+use fgc_core::DisplaySettings;
 use serde::{Deserialize, Serialize};
 
 use crate::Message;
 
 /// The message type the overlays listen for.
 pub const THEME_MESSAGE: &str = "theme";
-
-/// The built-in Light theme's token overrides.
-///
-/// Only the colour tokens change. Spacing, radii, durations and easing stay
-/// with the stylesheet, so a theme never moves a box.
-pub const LIGHT_THEME_TOKENS: &[(&str, &str)] = &[
-    ("--fgc-surface", "#f4f6fb"),
-    ("--fgc-surface-raised", "#ffffff"),
-    ("--fgc-surface-inverse", "#11151d"),
-    ("--fgc-surface-muted", "#e4e8f1"),
-    ("--fgc-line", "#d3d9e4"),
-    ("--fgc-line-strong", "#b4bdcd"),
-    ("--fgc-line-on-inverse", "#eef2f8"),
-    ("--fgc-text", "#11151d"),
-    ("--fgc-text-muted", "#586274"),
-    ("--fgc-text-faint", "#7c8697"),
-    ("--fgc-text-inverse", "#eef2f8"),
-    ("--fgc-accent", "#c2410c"),
-    ("--fgc-accent-strong", "#e2610a"),
-    ("--fgc-accent-soft", "rgb(194 65 12 / 14%)"),
-    ("--fgc-on-accent", "#ffffff"),
-    ("--fgc-success", "#1f8a5b"),
-    ("--fgc-warning", "#a86f12"),
-    ("--fgc-danger", "#c93a3a"),
-];
 
 /// The `theme` payload.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,16 +31,12 @@ pub struct ThemeDto {
 
 /// Builds the effective token overrides for the current display settings.
 ///
-/// The built-in preset contributes its tokens and an imported theme file
-/// overrides them, so a file may set only the tokens it cares about.
+/// The built-in Hex Night preset is the overlays' stylesheet default and
+/// contributes no overrides; an imported theme file may set only the tokens
+/// it cares about.
 #[must_use]
 pub fn effective_tokens(display: &DisplaySettings) -> BTreeMap<String, String> {
     let mut tokens = BTreeMap::new();
-    if display.theme == ThemePreset::Light {
-        for (name, value) in LIGHT_THEME_TOKENS {
-            tokens.insert((*name).to_owned(), (*value).to_owned());
-        }
-    }
     if let Some(imported) = &display.theme_tokens {
         for (name, value) in imported {
             tokens.insert(name.clone(), value.clone());
@@ -189,36 +160,15 @@ fn is_safe_value(value: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn light_display() -> DisplaySettings {
-        DisplaySettings {
-            theme: ThemePreset::Light,
-            ..DisplaySettings::default()
-        }
-    }
-
     #[test]
-    fn night_broadcast_has_no_overrides() {
+    fn hex_night_has_no_overrides() {
         let tokens = effective_tokens(&DisplaySettings::default());
         assert!(tokens.is_empty());
     }
 
     #[test]
-    fn the_light_theme_overrides_the_colour_tokens() {
-        let tokens = effective_tokens(&light_display());
-        assert_eq!(
-            tokens.get("--fgc-surface").map(String::as_str),
-            Some("#f4f6fb")
-        );
-        assert_eq!(
-            tokens.get("--fgc-text").map(String::as_str),
-            Some("#11151d")
-        );
-        assert!(!tokens.contains_key("--fgc-space-1"));
-    }
-
-    #[test]
     fn an_imported_theme_overrides_the_preset() {
-        let mut display = light_display();
+        let mut display = DisplaySettings::default();
         let mut imported = BTreeMap::new();
         imported.insert("--fgc-surface".to_owned(), "#010203".to_owned());
         display.theme_tokens = Some(imported);
@@ -228,17 +178,14 @@ mod tests {
             tokens.get("--fgc-surface").map(String::as_str),
             Some("#010203")
         );
-        assert_eq!(
-            tokens.get("--fgc-text").map(String::as_str),
-            Some("#11151d")
-        );
+        assert_eq!(tokens.len(), 1);
     }
 
     #[test]
     fn the_theme_message_names_the_preset() {
-        let message = theme_message(&light_display());
+        let message = theme_message(&DisplaySettings::default());
         assert_eq!(message.kind, "theme");
-        assert_eq!(message.data.preset, "light");
+        assert_eq!(message.data.preset, "hexNight");
     }
 
     #[test]

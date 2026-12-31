@@ -22,6 +22,7 @@
     var(--dark, var(--primary-color-7));
   color: var(--secondary-color-4);
   gap: 0.25rem;
+  min-height: var(--fgc-control-h, 2.25rem);
   transition: background-color 100ms ease-out;
 }
 

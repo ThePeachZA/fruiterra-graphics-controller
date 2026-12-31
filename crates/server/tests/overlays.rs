@@ -360,7 +360,7 @@ fn pick_overlays_show_a_tag_placeholder_for_empty_logo_slots() {
 }
 
 #[test]
-fn game_overlay_uses_night_broadcast_tokens() {
+fn game_overlay_uses_hex_night_tokens() {
     let text = overlay_text("game-overlay.html");
 
     assert!(
@@ -874,7 +874,7 @@ fn every_overlay_declares_exactly_the_five_display_faces() {
 }
 
 #[test]
-fn roster_overlays_use_night_broadcast_tokens() {
+fn roster_overlays_use_hex_night_tokens() {
     let home = overlay_text("team-roster-home.html");
     let away = overlay_text("team-roster-away.html");
 
@@ -1118,7 +1118,7 @@ fn roster_overlays_apply_a82_team_bar_divider_and_colour_options() {
 }
 
 #[test]
-fn timer_overlay_uses_night_broadcast_tokens_and_keeps_hour_rollup() {
+fn timer_overlay_uses_hex_night_tokens_and_keeps_hour_rollup() {
     let text = overlay_text("timer.html");
 
     assert!(
@@ -1153,7 +1153,7 @@ fn timer_overlay_uses_night_broadcast_tokens_and_keeps_hour_rollup() {
 }
 
 #[test]
-fn map_pool_overlay_uses_night_broadcast_tokens() {
+fn map_pool_overlay_uses_hex_night_tokens() {
     let text = overlay_text("map-pool.html");
 
     assert!(
@@ -1376,7 +1376,7 @@ fn map_pool_lifts_dark_team_colours_for_the_pick_glow() {
 }
 
 #[test]
-fn map_select_overlay_uses_night_broadcast_tokens() {
+fn map_select_overlay_uses_hex_night_tokens() {
     let text = overlay_text("map-select.html");
 
     assert!(
@@ -1701,7 +1701,7 @@ fn map_select_reconciles_live_data_without_replaying_the_opening() {
 }
 
 #[test]
-fn row_casters_overlay_uses_night_broadcast_tokens() {
+fn row_casters_overlay_uses_hex_night_tokens() {
     let text = overlay_text("row-casters.html");
 
     assert!(
@@ -1873,7 +1873,7 @@ fn talent_rows_fit_transparent_portraits_by_subject_box() {
 }
 
 #[test]
-fn hero_bans_overlay_uses_night_broadcast_tokens() {
+fn hero_bans_overlay_uses_hex_night_tokens() {
     let text = overlay_text("hero-bans.html");
 
     assert!(
@@ -1978,7 +1978,20 @@ fn the_timer_overlay_applies_the_theme_message() {
 }
 
 #[test]
-fn the_light_theme_only_names_tokens_the_overlays_declare() {
+fn overlay_token_values_are_consistent_across_overlays() {
+    // Hex Night is the only preset now, so theming relies on every overlay
+    // declaring the same shared token values. Any drift here means one
+    // overlay silently renders the wrong colours.
+    const CORE: [&str; 6] = [
+        "--fgc-surface",
+        "--fgc-surface-raised",
+        "--fgc-text",
+        "--fgc-text-muted",
+        "--fgc-accent",
+        "--fgc-line",
+    ];
+    let mut shared: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+
     for spec in OVERLAYS {
         let bytes = embedded_overlay(spec.file).expect("overlay should be embedded");
         let text = String::from_utf8(bytes.into_owned()).expect("overlay should be UTF-8");
@@ -1989,13 +2002,30 @@ fn the_light_theme_only_names_tokens_the_overlays_declare() {
         let end = rest.find('}').expect("the :root block should close");
         let root = &rest[..=end];
 
-        for (name, _value) in fgc_protocol::LIGHT_THEME_TOKENS {
-            assert!(
-                root.contains(&format!("{name}:")),
-                "{} should declare the {name} token",
-                spec.file
-            );
+        for segment in root.split(';') {
+            let Some(pos) = segment.find("--fgc-") else {
+                continue;
+            };
+            let decl = &segment[pos..];
+            let Some((name, value)) = decl.split_once(':') else {
+                continue;
+            };
+            let (name, value) = (name.trim(), value.trim());
+            match shared.get(name) {
+                Some(existing) => assert_eq!(
+                    existing, value,
+                    "{name} differs in {} ({value}) from another overlay ({existing})",
+                    spec.file
+                ),
+                None => {
+                    shared.insert(name.to_owned(), value.to_owned());
+                }
+            }
         }
+    }
+
+    for name in CORE {
+        assert!(shared.contains_key(name), "no overlay declares {name}");
     }
 }
 

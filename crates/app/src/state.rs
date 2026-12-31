@@ -1663,10 +1663,10 @@ impl AppStore {
     }
 
     /// Activates the fixed bundled-overlay position for controller key `1`–`9`
-    /// and `0` (tenth scene).
+    /// and `0` (tenth scene). Scenes past the tenth have no number key.
     pub fn activate_auto_overlay_number(&self, number: u8) {
         let index = if number == 0 {
-            SCENE_OVERLAY_FILES.len() - 1
+            9
         } else {
             usize::from(number - 1)
         };
@@ -5706,7 +5706,7 @@ mod tests {
         match &outbound[0] {
             Outbound::Message { kind, data } => {
                 assert_eq!(kind, "theme");
-                assert_eq!(data["preset"], "nightBroadcast");
+                assert_eq!(data["preset"], "hexNight");
             }
             other => panic!("expected the theme frame, got {other:?}"),
         }

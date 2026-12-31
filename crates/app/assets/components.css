@@ -440,7 +440,7 @@
 
 .fgc-native-select {
     width: 100%;
-    min-height: 2.25rem;
+    min-height: var(--fgc-control-h, 2.25rem);
     padding: var(--fgc-space-2) var(--fgc-space-3);
     border: 1px solid var(--fgc-line-strong);
     border-radius: var(--fgc-radius-sm);
@@ -485,7 +485,7 @@
 
 .fgc-color-field input[type="color"] {
     width: 3rem;
-    height: 2.25rem;
+    height: var(--fgc-control-h, 2.25rem);
     padding: var(--fgc-space-1);
     border: 1px solid var(--fgc-line-strong);
     border-radius: var(--fgc-radius-sm);

@@ -145,7 +145,7 @@
 }
 
 .fgc-asset-card__body .fgc-native-select {
-    min-height: 2.5rem;
+    min-height: var(--fgc-control-h, 2.25rem);
     padding: var(--fgc-space-1) var(--fgc-space-2);
     font-size: var(--fgc-text-xs);
 }

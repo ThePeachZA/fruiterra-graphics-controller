@@ -414,6 +414,7 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                     }
                     p { class: "fgc-note", "{record_note}" }
                     div { class: "fgc-match-teams",
+                        div { class: "fgc-match-teams__side",
                         label { class: "fgc-field",
                             span { class: "fgc-field__label", "Team A" }
                             select {
@@ -452,9 +453,11 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                                 },
                             }
                         }
+                        }
                         div { class: "fgc-match-teams__swap",
                             span { class: "fgc-match-teams__vs", "VS" }
                         }
+                        div { class: "fgc-match-teams__side",
                         label { class: "fgc-field",
                             span { class: "fgc-field__label", "Team B" }
                             select {
@@ -492,6 +495,7 @@ fn MatchSetupTab(match_state: Match, teams: Vec<Team>) -> Element {
                                     });
                                 },
                             }
+                        }
                         }
                     }
                 }

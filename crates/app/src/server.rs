@@ -658,7 +658,7 @@ pub const OVERLAY_FILES: [&str; 15] = [
 ///
 /// The background is a persistent source beneath these scenes, so it keeps its
 /// own Browser Source URL without joining the scene selection or its hotkeys.
-pub const SCENE_OVERLAY_FILES: [&str; 10] = [
+pub const SCENE_OVERLAY_FILES: [&str; 13] = [
     "game-overlay.html",
     "map-select.html",
     "hero-bans.html",
@@ -669,6 +669,9 @@ pub const SCENE_OVERLAY_FILES: [&str; 10] = [
     "row-hosts.html",
     "row-interviews.html",
     "ending.html",
+    "starting.html",
+    "intermission.html",
+    "schedule.html",
 ];
 
 /// The post-v1 Browser Source that switches between bundled overlays.
