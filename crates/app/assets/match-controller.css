@@ -246,11 +246,19 @@
     gap: var(--fgc-space-3);
 }
 
-.fgc-map-slot .fgc-native-select,
+.fgc-map-slot .fgc-native-select {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--fgc-control-h, 2.5rem);
+    padding: 0 var(--fgc-space-3);
+    padding-right: 2rem;
+    font-size: var(--fgc-text-sm);
+}
+
 .fgc-map-slot .fgc-field > input {
     box-sizing: border-box;
     width: 100%;
-    height: 2.75rem;
+    height: var(--fgc-control-h, 2.5rem);
     padding: var(--fgc-space-2) var(--fgc-space-3);
     font-size: var(--fgc-text-sm);
 }
