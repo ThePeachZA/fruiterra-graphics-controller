@@ -100,11 +100,11 @@ Markdown (headings, lists, bold, italic, inline code, quotes and `---` rules)
 upward and then shows the ending text. Credits are large, centred, keep the line
 breaks and blank lines typed in the editor, and leave generous space before and
 after headings. With credits off or empty, the ending text
-appears straight away. **Play replays** adds a 16:9 replay stage on the right,
+appears straight away. **Play media** adds a 16:9 media stage on the right,
 playing a single video or cycling a folder of `.mp4`/`.webm` clips, a single
 local video file, or an http(s) video URL. Credits scroll centred on the left
-and the replays play beside them; when credits finish the centred closing text
-sits beside the replay stage. **Replay sound** switches replay audio on or off
+and the media plays beside them; when credits finish the centred closing text
+sits beside the media stage. **Media sound** switches media audio on or off
 and the last choice is saved with your settings.
 
 The schedule overlay shows up to five matches from one source chosen in the
@@ -125,9 +125,9 @@ The **Schedule** tab builds that board on one page. Its panel header carries
 three switches: **Auto bracket** chooses the bracket feed instead of the
 hand-entered rows, **Show dates** adds the date to each row, and **Full team
 names** chooses between the full team name and the short tag on the board. With
-Auto bracket on, a **Bracket schedule** section appears above the manual rows
-for picking tournaments and setting fixture times; the **Manual matches**
-section stays editable either way. In Auto mode, turn specific tournaments on to
+Auto bracket on, a **Bracket schedule** section appears for picking
+tournaments and setting fixture times and the **Manual matches** section
+hides; with Auto bracket off, only the manual rows show. In Auto mode, turn specific tournaments on to
 use only those brackets, or leave them all off to use every tournament; each
 manual row card carries a **Label** field for the round or match label above the
 time (non-bracket matches), Complete or Reopen, score/winner fields once
@@ -146,7 +146,9 @@ or 16:9 videos (every 15 seconds) from a local folder or an http(s) URL, and a
 is off). The next media item is fully loaded before it is shown. **Crossfade**
 is the default and fades the ready media over the still opaque outgoing media
 so the two mix seamlessly with no grey frame; **Clean cut** swaps straight to
-the ready media. With no media the title and countdown are centred on the full
+the ready media. **Media sound** plays video media with sound (muted by default,
+falling back to muted when the browser refuses unmuted autoplay). With no media
+the title and countdown are centred on the full
 canvas; with media on, the big media stage dominates and a compact title and
 countdown sit above the match ticker, which holds each of the next matches for
 about five seconds before stepping to the next. There is no progress bar. A

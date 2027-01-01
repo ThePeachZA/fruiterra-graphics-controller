@@ -2316,3 +2316,27 @@ off, renamed adverts to Media for general use, asked for Show dates and Full
 team names to move into the Schedule header with Manual and Bracket merged into
 one page, asked for Tournament on its own card, and still found form-control
 heights uneven.
+
+### D54 - Round-8 owner QA: Media sound everywhere, ending replays become Media, schedule manual hides in Auto, Match card order, fixed control heights
+
+**Decision.** Starting and Intermission gain a persisted `mediaSound` switch
+(default off, labelled **Media sound**): when on, video media plays unmuted
+with a muted fallback if the browser refuses unmuted autoplay, and toggling it
+applies to the currently playing media. The ending screen's replay section is
+renamed Media in the UI (**Media** header switch, **Media folder or video**,
+**Media sound**); the wire keys `showReplays`, `replays` and `replayAudio` are
+unchanged, like the break screens' advert keys. The Schedule page hides the
+Manual matches section while Auto bracket is on (shown when off), and the
+Schedule panel's extra header gap is removed so its spacing matches every
+other panel. The Match tab cards are ordered Match Info, Teams, Score,
+Tournament (CSS order; Teams and Score stay separate side-by-side cards). Text
+inputs, selects, the seed-order input and the bracket round name switch from
+`min-height` to a fixed `height: var(--fgc-control-h)` with a set line-height,
+because their intrinsic content height exceeded the token unevenly and
+stretched rows under Match Info; buttons already used fixed heights.
+
+**Reason.** Round-8 owner QA asked for replays renamed to Media as well, a
+Media sound option on all three media screens, Manual matches hidden while
+Auto bracket is enabled with card spacing fixed, Teams higher in the Match
+tab hierarchy (Info, Teams, Score, Tournament), and still found control
+heights uneven under Match Info.

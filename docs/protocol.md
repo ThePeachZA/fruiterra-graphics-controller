@@ -333,21 +333,22 @@ no match is loaded.
 - `showCredits`, `credits`, `showReplays` and `replays` are omitted when their
   default value is in force. `showCredits` is only true when the switch is on
   and the credits text is not empty; `showReplays` is only true when the switch
-  is on and at least one replay URL resolved. `credits` is pure Markdown read by
+  is on and at least one media URL resolved. `credits` is pure Markdown read by
   `ending.html` (headings, lists, bold, italic, inline code, block quotes and
   `---` rules). `ending.html` scrolls the credits upward, centred and sized
   large, keeping the editor's line breaks and blank lines (each blank line is a
   spacer row) and leaving extra space before and after headings, then shows the
   centred `text`.
-- `replays` holds either one http(s) video URL or sorted `.mp4`/`.webm` files
-  from a local folder or single video file served at `/media/ending/{file}` by
-  the local overlay server. When present, the replay stage sits side by side
-  with the credits (or with the ending text when credits are off) and cycles
-  through the list as each video ends. Local files play only on the machine
-  running the app; remote OBS machines need an http(s) URL.
-- `replayAudio` is sent only when replays are active. It mirrors the persisted
-  `settings.display.endingReplayAudio` switch (default `true`); when omitted or
-  `true` replays play with sound, and `false` mutes them.
+- `replays` (labelled **Media** in the UI) holds either one http(s) video URL or
+  sorted `.mp4`/`.webm` files from a local folder or single video file served at
+  `/media/ending/{file}` by the local overlay server. When present, the media
+  stage sits side by side with the credits (or with the ending text when credits
+  are off) and cycles through the list as each video ends. Local files play only
+  on the machine running the app; remote OBS machines need an http(s) URL.
+- `replayAudio` is sent only when media is active. It mirrors the persisted
+  `settings.display.endingReplayAudio` switch (labelled **Media sound** in the
+  UI, default `true`); when omitted or `true` media plays with sound, and
+  `false` mutes it.
 - The key is also present in `init` as `data.endingOverlay` and is re-broadcast
   live on every edit.
 
@@ -444,7 +445,8 @@ match is loaded. Both screens reuse the existing `matchTimer` and
       "showSchedule": true,
       "showAdverts": false,
       "adverts": [],
-      "advertTransition": "crossfade"
+      "advertTransition": "crossfade",
+      "mediaSound": false
     },
     "intermission": {
       "title": "Be Right Back",
@@ -452,7 +454,8 @@ match is loaded. Both screens reuse the existing `matchTimer` and
       "showSchedule": true,
       "showAdverts": false,
       "adverts": [],
-      "advertTransition": "crossfade"
+      "advertTransition": "crossfade",
+      "mediaSound": false
     }
   }
 }
@@ -468,6 +471,11 @@ match is loaded. Both screens reuse the existing `matchTimer` and
   the still opaque outgoing media so the two mix seamlessly with no grey frame;
   `cut` swaps straight to the ready media with nothing in between. With media
   off the break-screen title and countdown are centred on the full canvas.
+- `mediaSound` (default `false`, labelled **Media sound** in the UI) controls
+  video media audio: when true the overlay un-mutes video media and tries to
+  play it with sound, falling back to muted playback if the browser refuses
+  unmuted autoplay; when false media stays muted. Toggling it applies to the
+  currently playing video immediately.
 - Local folders are reachable only on the machine running the app; remote OBS
   machines need an http(s) URL.
 - The key is also present in `init` as `data.downtimeOverlay` and is re-broadcast

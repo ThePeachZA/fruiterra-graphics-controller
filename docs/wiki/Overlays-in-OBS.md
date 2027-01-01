@@ -36,10 +36,10 @@ centred pure Markdown credits (headings, lists, bold, italic, inline code,
 quotes and `---` rules) upward and then shows the ending text; line breaks and
 blank lines in the editor are kept on screen, with extra space around headings.
 With credits off or empty the text appears
-straight away. **Play replays** adds a 16:9 replay stage on the right, playing
+straight away. **Play media** adds a 16:9 media stage on the right, playing
 one video or cycling a folder of `.mp4`/`.webm` clips, a single local video
-file, or an http(s) video URL. **Replay sound** switches replay audio on or off
-and remembers the last choice. Local replays are served at
+file, or an http(s) video URL. **Media sound** switches media audio on or off
+and remembers the last choice. Local media is served at
 `/media/ending/<file>` and work only on the machine running the app; a remote
 OBS machine needs an http(s) URL.
 
@@ -71,7 +71,9 @@ machine running the app, so a remote OBS machine needs an http(s) URL. The
 per-screen **Media transition** choice sets **Crossfade** (default), which
 preloads the next media item and fades it over the still opaque outgoing media
 with no grey frame, or **Clean cut**, which swaps straight to the ready media.
-With media off, the title and countdown are centred on the full canvas; with media on, the big framed
+**Media sound** plays video media with sound instead of muted (the default);
+if the browser refuses unmuted autoplay it falls back to muted. With media
+off, the title and countdown are centred on the full canvas; with media on, the big framed
 media stage dominates and a compact title and countdown sit above the match
 ticker, which holds each of the next matches for about five seconds before
 stepping to the next. There is no progress bar. These two sources are also
