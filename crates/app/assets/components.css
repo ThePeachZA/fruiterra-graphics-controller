@@ -441,9 +441,10 @@
 .fgc-native-select {
     width: 100%;
     height: var(--fgc-control-h, 2.5rem);
-    /* Full-height line box (minus the 1px borders) optically centres the
-       label and keeps descenders inside the field at the fixed height. */
-    line-height: calc(var(--fgc-control-h, 2.5rem) - 2px);
+    /* Near-full-height line box (minus the 1px borders and a 0.4em optical
+       lift, since the text ink centre sits above the em-box centre) keeps
+       descenders inside the field at the fixed height, centred. */
+    line-height: calc(var(--fgc-control-h, 2.5rem) - 2px - 0.4em);
     padding: 0 var(--fgc-space-3);
     padding-right: 2rem;
     border: 1px solid var(--fgc-line-strong);

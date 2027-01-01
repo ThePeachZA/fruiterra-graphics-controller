@@ -146,7 +146,7 @@
 
 .fgc-asset-card__body .fgc-native-select {
     height: var(--fgc-control-h, 2.5rem);
-    line-height: calc(var(--fgc-control-h, 2.5rem) - 2px);
+    line-height: calc(var(--fgc-control-h, 2.5rem) - 2px - 0.4em);
     padding: 0 var(--fgc-space-2);
     padding-right: 1.75rem;
     font-size: var(--fgc-text-xs);
