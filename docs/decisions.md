@@ -2340,3 +2340,19 @@ Media sound option on all three media screens, Manual matches hidden while
 Auto bracket is enabled with card spacing fixed, Teams higher in the Match
 tab hierarchy (Info, Teams, Score, Tournament), and still found control
 heights uneven under Match Info.
+
+### D55 - Round-9 owner QA: break-screen Media sound actually un-mutes; taller control height
+
+**Decision.** Starting and Intermission copy `mediaSound` from each wire
+payload into their local screen state (`screen.mediaSound = data.mediaSound === true`),
+matching the copy lines for the other per-screen fields; a server overlay test
+pins the line in both files. The shared `--fgc-control-h` token rises from
+2.25rem to 2.5rem (and every CSS fallback follows), keeping the fixed-height
+rule from D54: all ordinary form controls stay one uniform height, now tall
+enough for picker text at its set line-height.
+
+**Reason.** Round-9 owner QA found the Media sound switch had no effect on the
+break screens (video always muted; the ending screen worked) because the
+round-8 media-sound wiring never copied the wire field into screen state, and
+found control heights even but picker text clipped at 2.25rem, asking for
+pickers at the original text-input height instead.
