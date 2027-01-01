@@ -2392,3 +2392,18 @@ off-centre. Line-box centring centres the em box, whose centre sits above the
 text ink centre for Inter (ascender 0.969em, descender 0.241em), leaving
 labels roughly 3px low — the same low seat that spilled descenders out of the
 field in round 9.
+
+### D58 - Maps & Bans pickers join the shared control height
+
+**Decision.** The `.fgc-map-slot` override on native selects and field inputs
+no longer pins its own `2.75rem` height and block padding. Map selects take
+the shared `--fgc-control-h` height, zero block padding and the reserved
+chevron padding of D56/D57 (split from the input rule so score inputs keep
+their text padding at the same shared height). No other picker changes.
+
+**Reason.** Round-12 owner QA found picker labels still off-centre with
+descenders trailing only on Match Controller **Maps & Bans**, while the same
+`fgc-native-select` class centred correctly elsewhere. The contextual
+override's taller height shrank the content box the D56 full-height line box
+was tuned for, defeating the centring; aligning the override to the token
+restores it and keeps every control at one height.
