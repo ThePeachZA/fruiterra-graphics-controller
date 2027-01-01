@@ -901,12 +901,12 @@
           media.className = 'media-stage__media';
           if (isVideo) {
             media.autoplay = true;
-            media.muted = true;
+            media.muted = screen.mediaSound !== true;
             media.loop = true;
             media.playsInline = true;
             media.preload = 'auto';
             media.setAttribute('playsinline', '');
-            media.setAttribute('muted', '');
+            if (media.muted) media.setAttribute('muted', '');
           } else {
             media.alt = '';
           }
@@ -947,10 +947,45 @@
 
       function startMedia(media) {
         if (!media || media.tagName !== 'VIDEO') return;
-        try {
-          const played = media.play();
-          if (played && played.catch) played.catch(() => {});
-        } catch (_) {}
+        const playMuted = () => {
+          media.muted = true;
+          media.setAttribute('muted', '');
+          try {
+            const played = media.play();
+            if (played && played.catch) played.catch(() => {});
+          } catch (_) {}
+        };
+        if (screen.mediaSound === true) {
+          media.muted = false;
+          media.removeAttribute('muted');
+          try { media.volume = 1; } catch (_) {}
+          try {
+            const played = media.play();
+            if (played && played.catch) played.catch(playMuted);
+            return;
+          } catch (_) {
+            playMuted();
+            return;
+          }
+        }
+        playMuted();
+      }
+
+      function applyMediaSound() {
+        const sound = screen.mediaSound === true;
+        advertSlot.querySelectorAll('video').forEach((video) => {
+          video.muted = !sound;
+          if (sound) {
+            video.removeAttribute('muted');
+            try { video.volume = 1; } catch (_) {}
+            try {
+              const played = video.play();
+              if (played && played.catch) played.catch(() => {});
+            } catch (_) {}
+          } else {
+            video.setAttribute('muted', '');
+          }
+        });
       }
 
       function mountAdvert(candidates, animate) {
@@ -997,6 +1032,7 @@
         root.dataset.adverts = visible ? 'on' : 'off';
         const signature = list.map((candidates) => candidates[0]).join('\n');
         if (signature === advertSignature) {
+          applyMediaSound();
           fitHeadlines();
           return;
         }

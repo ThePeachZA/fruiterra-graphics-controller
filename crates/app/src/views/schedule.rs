@@ -134,6 +134,7 @@ pub fn ScheduleView() -> Element {
                         }
                     }
                 }
+                if !auto_bracket {
                 h3 { class: "fgc-schedule-view__heading", "Manual matches" }
                 if reordering {
                     MatchOrganizer {
@@ -228,6 +229,7 @@ pub fn ScheduleView() -> Element {
                             p { class: "fgc-note", "{matches.len()} / {MAX_SCHEDULE_MATCHES} shown" }
                         }
                     }
+                }
                 }
             }
             if auto_bracket && !auto_tournaments.is_empty() {

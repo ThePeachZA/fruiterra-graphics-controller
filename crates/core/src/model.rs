@@ -1535,6 +1535,9 @@ pub struct DowntimeScreen {
     /// How one advert changes to the next.
     #[serde(default)]
     pub advert_transition: AdvertTransition,
+    /// Whether advert videos play with sound (muted by default).
+    #[serde(default)]
+    pub media_sound: bool,
 }
 
 impl DowntimeScreen {
@@ -1547,6 +1550,7 @@ impl DowntimeScreen {
             show_adverts: false,
             advert_source: String::new(),
             advert_transition: AdvertTransition::Crossfade,
+            media_sound: false,
         }
     }
 }

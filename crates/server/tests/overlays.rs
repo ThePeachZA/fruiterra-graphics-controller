@@ -2267,6 +2267,20 @@ fn auto_overlay_hosts_every_scene_including_the_downtime_screens() {
 }
 
 #[test]
+fn downtime_media_sound_unmutes_only_when_enabled_and_falls_back_to_muted() {
+    for file in ["starting.html", "intermission.html"] {
+        let text = overlay_text(file);
+        assert!(
+            text.contains("screen.mediaSound !== true")
+                && text.contains("screen.mediaSound === true")
+                && text.contains("function applyMediaSound()")
+                && text.contains("played.catch(playMuted)"),
+            "{file} should stay muted unless media sound is on, then fall back to muted playback"
+        );
+    }
+}
+
+#[test]
 fn background_overlay_is_broadcast_safe_and_supports_url_variants() {
     let text = overlay_text("background.html");
 

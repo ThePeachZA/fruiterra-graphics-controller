@@ -575,7 +575,8 @@ div.fgc-start-tournament-dialog.fgc-start-tournament-dialog {
 .fgc-bracket-round__name {
     flex: 1;
     min-width: 0;
-    min-height: var(--fgc-control-h, 2.25rem);
+    height: var(--fgc-control-h, 2.25rem);
+    line-height: 1.4;
     padding: var(--fgc-space-1) var(--fgc-space-2);
     border: 1px solid transparent;
     border-radius: var(--fgc-radius-sm);
@@ -1242,7 +1243,8 @@ div.fgc-generation-preview-dialog.fgc-generation-preview-dialog {
 
 .fgc-generation-preview__seed-input {
     width: 3rem;
-    min-height: var(--fgc-control-h, 2.25rem);
+    height: var(--fgc-control-h, 2.25rem);
+    line-height: 1.4;
     flex: none;
     padding: 0.15rem 0.3rem;
     border: 1px solid var(--fgc-line);

@@ -282,10 +282,10 @@ pub fn OverlayView() -> Element {
                             }
                         }
                         div { class: "fgc-panel-action-toggle",
-                            span { class: "fgc-panel-action-toggle__label", "Replays" }
+                            span { class: "fgc-panel-action-toggle__label", "Media" }
                             Switch {
                                 checked: ending_show_replays,
-                                aria_label: "Play replays on ending overlay",
+                                aria_label: "Play media on ending overlay",
                                 on_checked_change: move |checked| {
                                     store.mutate(|state| {
                                         state.settings.display.ending_show_replays = checked;
@@ -329,12 +329,12 @@ pub fn OverlayView() -> Element {
                 }
                 if ending_show_replays {
                 Field {
-                    label: "Replays folder or video".to_owned(),
+                    label: "Media folder or video".to_owned(),
                     hint: Some("Local folder of .mp4/.webm clips, local video file, or http(s) URL.".to_owned()),
                     Input {
                         r#type: "text",
                         value: "{ending_replay_source}",
-                        aria_label: "Ending replay source",
+                        aria_label: "Ending media source",
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             store.mutate(|state| {
@@ -344,11 +344,11 @@ pub fn OverlayView() -> Element {
                     }
                 }
                 ToggleRow {
-                    title: "Replay sound".to_owned(),
+                    title: "Media sound".to_owned(),
                     hint: None,
                     Switch {
                         checked: ending_replay_audio,
-                        aria_label: "Play ending replay audio",
+                        aria_label: "Play ending media audio",
                         on_checked_change: move |checked| {
                             store.mutate(|state| {
                                 state.settings.display.ending_replay_audio = checked;
@@ -983,6 +983,24 @@ fn DowntimeScreenPanel(slot: &'static str, title: String, screen: DowntimeScreen
                         selected: screen.advert_transition == AdvertTransition::Cut,
                         "Clean cut"
                     }
+                }
+            }
+            ToggleRow {
+                title: "Media sound".to_owned(),
+                hint: Some("Play video media with sound. OBS may keep the source muted by default.".to_owned()),
+                Switch {
+                    checked: screen.media_sound,
+                    aria_label: "{title} media sound",
+                    on_checked_change: move |checked| {
+                        store.mutate(|state| {
+                            let target = if slot == "starting" {
+                                &mut state.settings.display.downtime.starting
+                            } else {
+                                &mut state.settings.display.downtime.intermission
+                            };
+                            target.media_sound = checked;
+                        });
+                    },
                 }
             }
             }

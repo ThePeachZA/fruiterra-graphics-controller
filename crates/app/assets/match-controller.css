@@ -121,6 +121,7 @@
 
 .fgc-match-setup__panel--info {
     grid-column: span 2;
+    order: 1;
 }
 
 .fgc-match-setup__panel--info .fgc-form-row {
@@ -131,6 +132,18 @@
 .fgc-match-setup__panel--teams,
 .fgc-match-setup__panel--tournament {
     grid-column: span 1;
+}
+
+.fgc-match-setup__panel--teams {
+    order: 2;
+}
+
+.fgc-match-setup__panel--score {
+    order: 3;
+}
+
+.fgc-match-setup__panel--tournament {
+    order: 4;
 }
 
 @media (max-width: 1000px) {

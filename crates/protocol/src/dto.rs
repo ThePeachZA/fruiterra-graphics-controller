@@ -243,6 +243,8 @@ pub struct DowntimeScreenDto {
     pub adverts: Vec<String>,
     /// How one advert changes to the next.
     pub advert_transition: AdvertTransition,
+    /// Whether advert videos play with sound (muted by default).
+    pub media_sound: bool,
 }
 
 /// Payload for the `downtimeOverlay` page.
