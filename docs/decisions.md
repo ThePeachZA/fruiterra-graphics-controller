@@ -2376,3 +2376,19 @@ tails trailing out of the field and arrows clustered against the right wall:
 at the fixed height the browser top-aligns a native select's text line in the
 padding-shrunken content box, clipping descenders, and draws its chevron
 flush at the edge.
+
+### D57 - Picker labels optically lifted to the field centre
+
+**Decision.** The native select line box shortens by 0.4em
+(`line-height: calc(var(--fgc-control-h) - 2px - 0.4em)`, asset-card override
+mirrored) and the custom select trigger's bottom padding grows by 0.4em, so
+both label styles rise 0.2em from line-box centring toward optical centring.
+Chevron inset, reserved right padding, descender room and control heights
+from D56 are unchanged.
+
+**Reason.** Round-11 owner QA confirmed descenders now stay inside the field,
+chevron spacing is good and heights are even, but labels still looked
+off-centre. Line-box centring centres the em box, whose centre sits above the
+text ink centre for Inter (ascender 0.969em, descender 0.241em), leaving
+labels roughly 3px low — the same low seat that spilled descenders out of the
+field in round 9.
