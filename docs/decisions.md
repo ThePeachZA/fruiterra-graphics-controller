@@ -2356,3 +2356,23 @@ break screens (video always muted; the ending screen worked) because the
 round-8 media-sound wiring never copied the wire field into screen state, and
 found control heights even but picker text clipped at 2.25rem, asking for
 pickers at the original text-input height instead.
+
+### D56 - Round-10 owner QA: centred picker labels with inset arrows
+
+**Decision.** Native selects (`.fgc-native-select`, the class on every picker in
+the app) drop the browser chevron (`appearance: none`) for a custom chevron
+inset by `--fgc-space-3` from the right wall, reserve 2rem of right padding so
+long labels clear the arrow, and use a full-height line box
+(`line-height: calc(var(--fgc-control-h) - 2px)`, zero block padding) so the
+label sits optically centred in the fixed-height field with descenders inside
+it; the asset-card select override mirrors this. The custom select trigger
+already centred its label with flexbox and keeps that, gaining wider end
+padding (16px) and gap (0.5rem) so its arrow no longer clusters at the wall.
+Control heights are unchanged from D55.
+
+**Reason.** Round-10 owner QA confirmed break-screen Media sound plays and
+control heights are even, but picker labels looked off-centre with descender
+tails trailing out of the field and arrows clustered against the right wall:
+at the fixed height the browser top-aligns a native select's text line in the
+padding-shrunken content box, clipping descenders, and draws its chevron
+flush at the edge.
