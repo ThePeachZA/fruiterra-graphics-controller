@@ -441,13 +441,21 @@
 .fgc-native-select {
     width: 100%;
     height: var(--fgc-control-h, 2.5rem);
-    line-height: 1.4;
-    padding: var(--fgc-space-2) var(--fgc-space-3);
+    /* Full-height line box (minus the 1px borders) optically centres the
+       label and keeps descenders inside the field at the fixed height. */
+    line-height: calc(var(--fgc-control-h, 2.5rem) - 2px);
+    padding: 0 var(--fgc-space-3);
+    padding-right: 2rem;
     border: 1px solid var(--fgc-line-strong);
     border-radius: var(--fgc-radius-sm);
     background: var(--fgc-bg-elevated);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238d99ad' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--fgc-space-3) center;
+    background-size: 1rem;
     color: var(--fgc-text);
     font-size: var(--fgc-text-sm);
+    appearance: none;
 }
 
 .fgc-native-select:focus-visible {
