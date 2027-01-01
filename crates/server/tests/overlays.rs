@@ -2271,7 +2271,8 @@ fn downtime_media_sound_unmutes_only_when_enabled_and_falls_back_to_muted() {
     for file in ["starting.html", "intermission.html"] {
         let text = overlay_text(file);
         assert!(
-            text.contains("screen.mediaSound !== true")
+            text.contains("screen.mediaSound = data.mediaSound === true;")
+                && text.contains("screen.mediaSound !== true")
                 && text.contains("screen.mediaSound === true")
                 && text.contains("function applyMediaSound()")
                 && text.contains("played.catch(playMuted)"),

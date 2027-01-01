@@ -10,7 +10,7 @@
 .dx-select-trigger {
   display: flex;
   box-sizing: border-box;
-  height: var(--fgc-control-h, 2.25rem);
+  height: var(--fgc-control-h, 2.5rem);
   line-height: 1.4;
   flex-direction: row;
   align-items: center;

@@ -740,6 +740,7 @@
         showTimer: false,
         showSchedule: false,
         showAdverts: false,
+        mediaSound: false,
         adverts: [],
         advertTransition: 'crossfade',
       };
@@ -1234,6 +1235,7 @@
         screen.showTimer = data.showTimer === true;
         screen.showSchedule = data.showSchedule === true;
         screen.showAdverts = data.showAdverts === true;
+        screen.mediaSound = data.mediaSound === true;
         screen.adverts = Array.isArray(data.adverts) ? data.adverts : [];
         screen.advertTransition = data.advertTransition === 'cut' ? 'cut' : 'crossfade';
         renderText();

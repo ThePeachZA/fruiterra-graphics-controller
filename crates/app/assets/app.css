@@ -748,8 +748,8 @@
 
 .fgc-float-timer__icon-button {
     display: grid;
-    width: var(--fgc-control-h, 2.25rem);
-    height: var(--fgc-control-h, 2.25rem);
+    width: var(--fgc-control-h, 2.5rem);
+    height: var(--fgc-control-h, 2.5rem);
     place-items: center;
     padding: 0;
     border: 0;
